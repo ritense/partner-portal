@@ -1,0 +1,16 @@
+
+# Riptide artifacts (cloud-synced)
+.humanlayer/tasks/
+
+# Research inputs — shallow clones, not ours to version
+.research-sources/
+
+# Build output
+backend/build/
+backend/.gradle/
+frontend/node_modules/
+frontend/dist/
+
+# Local environment
+**/.env
+**/.env-override.env

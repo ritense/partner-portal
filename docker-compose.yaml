@@ -1,0 +1,131 @@
+name: partner-portal
+
+services:
+    keycloak:
+        image: quay.io/keycloak/keycloak:26.2.2
+        container_name: pp-keycloak
+        depends_on:
+            - keycloak-database
+        # 8081 inside AND outside, so the port never changes — only the hostname does:
+        # containers reach Keycloak at keycloak:8081, the browser and anything on the host at
+        # localhost:8081. Keycloak runs in dynamic-hostname mode and advertises whichever host
+        # the request arrived on, so each consumer sees a self-consistent set of URLs.
+        # See the deviation from Resolved Design Question E in the plan: no /etc/hosts entry.
+        ports:
+            - "8081:8081"
+        environment:
+            KEYCLOAK_ADMIN: admin
+            KEYCLOAK_ADMIN_PASSWORD: admin
+            KC_DB: postgres
+            KC_DB_URL: jdbc:postgresql://keycloak-database/keycloak
+            KC_DB_USERNAME: keycloak
+            KC_DB_PASSWORD: keycloak
+            KC_HTTP_RELATIVE_PATH: /auth
+        volumes:
+            - ./imports/keycloak:/opt/keycloak/data/import
+        command: "start-dev --import-realm --http-port=8081"
+        healthcheck:
+            # Copied verbatim from valtimo-docker-compose, retargeted at 8081.
+            test: ['CMD-SHELL', '[ -f /tmp/HealthCheck.java ] || echo "public class HealthCheck { public static void main(String[] args) throws java.lang.Throwable { System.exit(((java.net.HttpURLConnection)new java.net.URL(args[0]).openConnection()).getResponseCode() == 200 ? 0 : 1); } }" > /tmp/HealthCheck.java && java /tmp/HealthCheck.java http://localhost:8081/auth']
+            interval: 10s
+            timeout: 5s
+            retries: 5
+            start_period: 5s
+
+    keycloak-database:
+        image: postgres:17.4
+        container_name: pp-keycloak-database
+        ports: ["54329:5432"]
+        environment:
+            POSTGRES_USER: keycloak
+            POSTGRES_PASSWORD: keycloak
+
+    valtimo-database:
+        image: postgres:17.4
+        container_name: pp-valtimo-database
+        ports: ["54320:5432"]
+        environment:
+            POSTGRES_USER: valtimo
+            POSTGRES_PASSWORD: password
+            POSTGRES_DB: valtimo
+        healthcheck:
+            test: ["CMD-SHELL", "pg_isready -U valtimo -d valtimo"]
+            interval: 5s
+            retries: 10
+        volumes:
+            - valtimo-database-data:/var/lib/postgresql/data
+
+    valtimo-backend:
+        image: ritense/valtimo-backend:13.53.0
+        container_name: pp-valtimo-backend
+        # The stock valtimo-frontend image's nginx config hard-codes
+        # `proxy_pass http://gzac-backend:8080;` (GZAC = Valtimo's former product name) — it is
+        # the only part of that image's nginx config NOT rewritten by envsubst at container
+        # start. This alias lets Docker's embedded DNS resolve that literal name to this
+        # service without renaming it away from "valtimo-backend" everywhere else.
+        networks:
+            default:
+                aliases:
+                    - gzac-backend
+        environment:
+            - SPRING_PROFILES_ACTIVE=dev
+            - SPRING_DATASOURCE_URL=jdbc:postgresql://valtimo-database:5432/valtimo
+            - SPRING_DATASOURCE_NAME=valtimo
+            - SPRING_DATASOURCE_USERNAME=valtimo
+            - SPRING_DATASOURCE_PASSWORD=password
+            - VALTIMO_APP_HOSTNAME=http://localhost:4200
+            - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWKSETURI=http://keycloak:8081/auth/realms/valtimo/protocol/openid-connect/certs
+            - SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_KEYCLOAKAPI_ISSUERURI=http://keycloak:8081/auth/realms/valtimo
+            - SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_KEYCLOAKJWT_ISSUERURI=http://keycloak:8081/auth/realms/valtimo
+            - SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_KEYCLOAKJWT_CLIENTID=valtimo-console
+            - SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_KEYCLOAKAPI_CLIENTID=valtimo-user-m2m-client
+            - SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_KEYCLOAKAPI_CLIENTSECRET=6ef6ca16-6b86-482a-a3d9-0561704c1db9
+            - VALTIMO_PLUGIN_ENCRYPTION-SECRET=abcdefghijklmnop
+            # Valtimo's own Angular frontend is cross-origin to its API; the PP is not and needs none.
+            - VALTIMO_WEB_CORS_CORSCONFIGURATION_ALLOWEDORIGINS=http://localhost:4200
+            - VALTIMO_WEB_CORS_CORSCONFIGURATION_ALLOWEDMETHODS=*
+            - VALTIMO_WEB_CORS_CORSCONFIGURATION_ALLOWEDHEADERS=*
+            - VALTIMO_WEB_CORS_PATHS=/**
+            # Multipart defaults are 1MB/10MB in apps/valtimo; the case-import zip needs headroom.
+            - SPRING_SERVLET_MULTIPART_MAXFILESIZE=25MB
+            - SPRING_SERVLET_MULTIPART_MAXREQUESTSIZE=25MB
+        ports: ["8080:8080"]
+        depends_on:
+            keycloak:
+                condition: service_healthy      # Valtimo fails startup if JWKS is not up
+            valtimo-database:
+                condition: service_healthy
+
+    valtimo-frontend:
+        image: ritense/valtimo-frontend:13.53.0
+        container_name: pp-valtimo-frontend
+        environment:
+            - API_URI=http://localhost:8080/api
+            # Browser-facing: this URL is baked into assets/config.js and used by the user's
+            # browser, which cannot resolve Docker service names. Valtimo's backend fetches JWKS
+            # at keycloak:8081 instead; the resulting issuer mismatch is harmless because the
+            # backend validates signature and expiry only (no JwtIssuerValidator anywhere in it).
+            - KEYCLOAK_URL=http://localhost:8081/auth
+            - KEYCLOAK_REALM=valtimo
+            - KEYCLOAK_CLIENT_ID=valtimo-console
+            - KEYCLOAK_REDIRECT_URI=http://localhost:4200/keycloak/callback
+            - KEYCLOAK_LOGOUT_REDIRECT_URI=http://localhost:4200
+        ports: ["4200:8080"]
+        depends_on:
+            - valtimo-backend
+
+    pp-database:
+        image: postgres:17.4
+        container_name: pp-database
+        ports: ["54321:5432"]
+        environment:
+            POSTGRES_USER: partnerportal
+            POSTGRES_PASSWORD: partnerportal
+            POSTGRES_DB: partnerportal
+        healthcheck:
+            test: ["CMD-SHELL", "pg_isready -U partnerportal -d partnerportal"]
+            interval: 5s
+            retries: 10
+
+volumes:
+    valtimo-database-data:
