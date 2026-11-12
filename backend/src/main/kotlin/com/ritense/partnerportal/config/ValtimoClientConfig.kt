@@ -1,0 +1,72 @@
+/*
+ * Copyright 2026 Ritense BV, the Netherlands.
+ *
+ * Licensed under EUPL, Version 1.2 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" basis,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.ritense.partnerportal.config
+
+import org.springframework.beans.factory.annotation.Value
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
+import org.springframework.security.oauth2.client.OAuth2AuthorizedClientManager
+import org.springframework.security.oauth2.client.OAuth2AuthorizedClientProviderBuilder
+import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository
+import org.springframework.security.oauth2.client.web.DefaultOAuth2AuthorizedClientManager
+import org.springframework.security.oauth2.client.web.OAuth2AuthorizedClientRepository
+import org.springframework.security.oauth2.client.web.client.OAuth2ClientHttpRequestInterceptor
+import org.springframework.web.client.RestClient
+
+@Configuration
+class ValtimoClientConfig {
+    /**
+     * Attaches the *end user's* access token to every Valtimo call, server-side, and refreshes it
+     * when it lapses. The browser never holds a token. Because Valtimo validates signature and
+     * expiry only — no issuer, no audience (grepped: zero validators in the backend) — the same
+     * access token works against it unchanged; no RFC 8693 token exchange is needed.
+     *
+     * [OAuth2ClientHttpRequestInterceptor]'s default `principalResolver` is
+     * `SecurityContextHolderPrincipalResolver` (verified by inspecting Spring Security 7.1.0's
+     * class file: the no-arg constructor path installs it directly), so it resolves the
+     * authenticated principal from `SecurityContextHolder` without any extra wiring. The suspend
+     * Wirespec handlers in this app run on the servlet request thread (the existing
+     * `exchange-rebuild` scaffold already reads `SecurityContextHolder` from inside its own
+     * suspend controller functions), so the thread-local security context is present when this
+     * interceptor fires. No manual fallback was needed.
+     */
+    @Bean
+    fun valtimoRestClient(
+        builder: RestClient.Builder,
+        authorizedClientManager: OAuth2AuthorizedClientManager,
+        @Value("\${partnerportal.valtimo.base-url}") baseUrl: String,
+    ): RestClient {
+        val interceptor = OAuth2ClientHttpRequestInterceptor(authorizedClientManager)
+        interceptor.setClientRegistrationIdResolver { _ -> "keycloak" }
+        return builder.baseUrl(baseUrl).requestInterceptor(interceptor).build()
+    }
+
+    @Bean
+    fun authorizedClientManager(
+        clients: ClientRegistrationRepository,
+        authorizedClients: OAuth2AuthorizedClientRepository,
+    ): OAuth2AuthorizedClientManager =
+        DefaultOAuth2AuthorizedClientManager(clients, authorizedClients).apply {
+            setAuthorizedClientProvider(
+                OAuth2AuthorizedClientProviderBuilder
+                    .builder()
+                    .authorizationCode()
+                    .refreshToken()
+                    .build(),
+            )
+        }
+}

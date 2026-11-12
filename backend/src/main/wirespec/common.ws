@@ -1,0 +1,3 @@
+type ErrorResponseDto {
+    message: String
+}

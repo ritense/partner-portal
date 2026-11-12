@@ -1,0 +1,73 @@
+spring:
+    application:
+        name: partnerportal
+    security:
+        oauth2:
+            client:
+                provider:
+                    keycloak:
+                        # Default is the dev loop, where the backend runs on the host and so
+                        # shares the browser's view of Keycloak. The demo profile overrides it —
+                        # see Phase 5, where the containerised backend needs a split client.
+                        issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8081/auth/realms/valtimo}
+                registration:
+                    keycloak:
+                        client-id: partner-portal
+                        client-secret: ${KEYCLOAK_CLIENT_SECRET:partner-portal-poc-secret}
+                        authorization-grant-type: authorization_code
+                        scope: openid,profile,email
+                        # Pinned rather than derived: nginx (demo) and Vite (dev) both front the
+                        # backend on :3000, and a derived URI would name the backend's own port.
+                        redirect-uri: ${PP_PUBLIC_URL:http://localhost:3000}/login/oauth2/code/keycloak
+    datasource:
+        url: ${PP_DATASOURCE_URL:jdbc:postgresql://localhost:54321/partnerportal}
+        username: ${PP_DATASOURCE_USERNAME:partnerportal}
+        password: ${PP_DATASOURCE_PASSWORD:partnerportal}
+    jpa:
+        hibernate: { ddl-auto: none }
+        open-in-view: false
+    flyway:
+        enabled: true
+
+server:
+    port: 8090
+    forward-headers-strategy: framework
+    servlet:
+        session:
+            cookie:
+                http-only: true
+                # Lax, not Strict: the OIDC callback is a top-level cross-site GET navigation
+                # and a Strict cookie would not be sent with it.
+                same-site: lax
+
+partnerportal:
+    public-url: ${PP_PUBLIC_URL:http://localhost:3000}
+    valtimo:
+        base-url: ${VALTIMO_BASE_URL:http://localhost:8080}
+        page-size: 200
+        # MINE = "tasks waiting on you". ALL would make Open taken a case-level count.
+        task-filter: MINE
+    case:
+        definition-key: tsg-instroom
+        document-definition-name: tsg-instroom
+        zaaknummer-prefix: ZAAK
+        # The keys of the list columns configured in Valtimo's case-list config. The PP renders
+        # whatever those columns contain; these names are the only coupling between the two.
+        columns:
+            naam: naam
+            sequence: sequence
+            soort: soort
+            status: status
+            created-on: createdOn
+            modified-on: modifiedOn
+    tasks:
+        section-task-prefix: "sectie-"
+
+management:
+    endpoints:
+        web: { exposure: { include: health,info } }
+
+logging:
+    level:
+        root: INFO
+        com.ritense.partnerportal: DEBUG

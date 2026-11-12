@@ -1,0 +1,76 @@
+/*
+ * Copyright 2026 Ritense BV, the Netherlands.
+ *
+ * Licensed under EUPL, Version 1.2 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" basis,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.ritense.partnerportal.config
+
+import com.ritense.partnerportal.api.generated.endpoint.GetCases
+import com.ritense.partnerportal.api.generated.endpoint.GetCurrentUser
+import org.springframework.beans.factory.annotation.Value
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
+import org.springframework.http.HttpMethod
+import org.springframework.http.HttpStatus
+import org.springframework.security.config.annotation.web.builders.HttpSecurity
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity
+import org.springframework.security.oauth2.client.oidc.web.logout.OidcClientInitiatedLogoutSuccessHandler
+import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository
+import org.springframework.security.web.SecurityFilterChain
+import org.springframework.security.web.authentication.HttpStatusEntryPoint
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher
+
+/**
+ * The BFF session. A Spring Boot confidential OIDC client: the browser gets an httpOnly session
+ * cookie, the user's access token never leaves the server.
+ */
+@Configuration
+@EnableWebSecurity
+class SecurityConfig(
+    private val clientRegistrationRepository: ClientRegistrationRepository,
+    @param:Value("\${partnerportal.public-url}") private val publicUrl: String,
+) {
+    @Bean
+    fun securityFilterChain(http: HttpSecurity): SecurityFilterChain =
+        http
+            // No browser ever calls this API cross-origin: nginx (demo) and Vite (dev) proxy
+            // /api, /login and /oauth2 from the SPA's own origin. No CORS anywhere in the PP.
+            .cors { it.disable() }
+            // The slice is read-only. CSRF goes back on with the first write endpoint — note it.
+            .csrf { it.disable() }
+            .authorizeHttpRequests { auth ->
+                auth
+                    .requestMatchers("/actuator/health", "/actuator/info")
+                    .permitAll()
+                    .requestMatchers(HttpMethod.GET, GetCases.Handler.pathTemplate)
+                    .authenticated()
+                    .requestMatchers(HttpMethod.GET, GetCurrentUser.Handler.pathTemplate)
+                    .authenticated()
+                    .anyRequest()
+                    .denyAll()
+            }.oauth2Login { login -> login.defaultSuccessUrl(publicUrl, true) }
+            .logout { logout -> logout.logoutSuccessHandler(oidcLogoutSuccessHandler()) }
+            // An expired session on an XHR must be a 401 the SPA can act on, not a 302 to
+            // Keycloak that fetch() would silently follow and fail to parse.
+            .exceptionHandling {
+                it.defaultAuthenticationEntryPointFor(
+                    HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED),
+                    PathPatternRequestMatcher.pathPattern("/api/**"),
+                )
+            }.build()
+
+    private fun oidcLogoutSuccessHandler() =
+        OidcClientInitiatedLogoutSuccessHandler(clientRegistrationRepository)
+            .apply { setPostLogoutRedirectUri(publicUrl) }
+}
