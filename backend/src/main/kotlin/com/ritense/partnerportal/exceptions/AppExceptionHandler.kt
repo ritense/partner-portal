@@ -18,9 +18,11 @@ package com.ritense.partnerportal.exceptions
 
 import com.ritense.partnerportal.api.generated.model.ErrorResponseDto
 import io.github.oshai.kotlinlogging.KotlinLogging
+import jakarta.servlet.http.HttpServletRequest
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.security.access.AccessDeniedException
+import org.springframework.security.oauth2.client.ClientAuthorizationException
 import org.springframework.web.bind.annotation.ControllerAdvice
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.client.RestClientResponseException
@@ -60,6 +62,30 @@ class AppExceptionHandler {
     @ExceptionHandler(AccessDeniedException::class)
     fun handleAccessDenied(): ResponseEntity<ErrorResponseDto> =
         ResponseEntity.status(HttpStatus.FORBIDDEN).body(ErrorResponseDto(message = "Forbidden"))
+
+    /**
+     * The session outlived its authorization: Keycloak's SSO session hit `ssoSessionIdleTimeout`
+     * (30 minutes in the demo realm), so the refresh token died with it and the access token can
+     * no longer be renewed. Spring raises this from the client manager, deep inside a Valtimo call.
+     *
+     * It must answer **401**, not 500. The SPA re-authenticates on a 401 and only on a 401 — a 500
+     * leaves a logged-out user staring at a page that never loads, which is exactly what happens
+     * to a demo laptop left idle between the rehearsal and the room.
+     *
+     * The session is invalidated first so the next request starts a clean authorization-code flow
+     * rather than reusing a half-dead one.
+     */
+    @ExceptionHandler(ClientAuthorizationException::class)
+    fun handleAuthorizationExpired(
+        exception: ClientAuthorizationException,
+        request: HttpServletRequest,
+    ): ResponseEntity<ErrorResponseDto> {
+        logger.info { "Authorization lapsed (${exception.error.errorCode}); session invalidated" }
+        request.getSession(false)?.invalidate()
+        return ResponseEntity
+            .status(HttpStatus.UNAUTHORIZED)
+            .body(ErrorResponseDto(message = "Authorization expired"))
+    }
 
     @ExceptionHandler(Exception::class)
     fun handleUnexpected(exception: Exception): ResponseEntity<ErrorResponseDto> {
