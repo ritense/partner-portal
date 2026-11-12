@@ -1,0 +1,23 @@
+{
+  "processDefinitionKey": "tsg-instroom",
+  "request": {
+    "definition": "tsg-instroom",
+    "caseDefinitionKey": "tsg-instroom",
+    "caseDefinitionVersionTag": "1.0.0",
+    "content": {
+      "naam": "Olaritinib – colorectaal carcinoom",
+      "soort": "Horizonscan",
+      "geneesmiddel": "Olaritinib",
+      "indicatie": "Colorectaal carcinoom",
+      "startStatus": "intake",
+      "participants": [
+        "m.devries@neurologie.nl", "s.bakker@zn.nl"
+      ],
+      "formConfig": { "sections": ["fms", "zn"] },
+      "secties": {
+        "fms": { "behandelaar": "m.devries@neurologie.nl" },
+        "zn":  { "behandelaar": "s.bakker@zn.nl" }
+      }
+    }
+  }
+}

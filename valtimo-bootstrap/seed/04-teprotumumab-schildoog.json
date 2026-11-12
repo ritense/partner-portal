@@ -1,0 +1,25 @@
+{
+  "processDefinitionKey": "tsg-instroom",
+  "request": {
+    "definition": "tsg-instroom",
+    "caseDefinitionKey": "tsg-instroom",
+    "caseDefinitionVersionTag": "1.0.0",
+    "content": {
+      "naam": "Teprotumumab – schildoogziekte",
+      "soort": "Horizonscan",
+      "geneesmiddel": "Teprotumumab",
+      "indicatie": "Schildoogziekte",
+      "startStatus": "aanvullende-informatie",
+      "participants": [
+        "j.jansen@farmabv.nl", "m.devries@neurologie.nl", "s.bakker@zn.nl", "p.willems@hoofdpijnvereniging.nl"
+      ],
+      "formConfig": { "sections": ["fms", "zn", "farma", "patienten"] },
+      "secties": {
+        "fms":       { "behandelaar": "m.devries@neurologie.nl" },
+        "zn":        { "behandelaar": "s.bakker@zn.nl" },
+        "farma":     { "behandelaar": "j.jansen@farmabv.nl" },
+        "patienten": { "behandelaar": "p.willems@hoofdpijnvereniging.nl" }
+      }
+    }
+  }
+}

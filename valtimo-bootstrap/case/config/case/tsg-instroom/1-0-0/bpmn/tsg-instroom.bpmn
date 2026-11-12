@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                   xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+                   xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+                   xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   xmlns:operaton="http://operaton.org/schema/1.0/bpmn"
+                   id="Definitions_tsg-instroom"
+                   targetNamespace="http://bpmn.io/schema/bpmn"
+                   exporter="partner-portal-poc bootstrap"
+                   exporterVersion="1.0.0">
+  <bpmn:process id="tsg-instroom" name="TSG-instroom" isExecutable="true">
+    <bpmn:startEvent id="start" name="Start">
+      <bpmn:outgoing>flow-start-to-set-status</bpmn:outgoing>
+    </bpmn:startEvent>
+
+    <!-- There is no REST endpoint that sets an internal status; this is the only way in. -->
+    <bpmn:serviceTask id="set-status" name="Status zetten"
+        operaton:expression="${documentDelegateService.setInternalStatus(execution, documentDelegateService.findValueByJsonPointer('/startStatus', execution))}">
+      <bpmn:incoming>flow-start-to-set-status</bpmn:incoming>
+      <bpmn:outgoing>flow-set-status-to-split</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <bpmn:inclusiveGateway id="split" name="Secties bepalen">
+      <bpmn:incoming>flow-set-status-to-split</bpmn:incoming>
+      <bpmn:outgoing>flow-split-to-fms</bpmn:outgoing>
+      <bpmn:outgoing>flow-split-to-zn</bpmn:outgoing>
+      <bpmn:outgoing>flow-split-to-farma</bpmn:outgoing>
+      <bpmn:outgoing>flow-split-to-patienten</bpmn:outgoing>
+    </bpmn:inclusiveGateway>
+
+    <bpmn:sequenceFlow id="flow-start-to-set-status" sourceRef="start" targetRef="set-status"/>
+    <bpmn:sequenceFlow id="flow-set-status-to-split" sourceRef="set-status" targetRef="split"/>
+
+    <bpmn:sequenceFlow id="flow-split-to-fms" sourceRef="split" targetRef="sectie-fms">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression"><![CDATA[${documentDelegateService.findValueByJsonPointer('/formConfig/sections', execution).contains('fms')}]]></bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="flow-split-to-zn" sourceRef="split" targetRef="sectie-zn">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression"><![CDATA[${documentDelegateService.findValueByJsonPointer('/formConfig/sections', execution).contains('zn')}]]></bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="flow-split-to-farma" sourceRef="split" targetRef="sectie-farma">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression"><![CDATA[${documentDelegateService.findValueByJsonPointer('/formConfig/sections', execution).contains('farma')}]]></bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="flow-split-to-patienten" sourceRef="split" targetRef="sectie-patienten">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression"><![CDATA[${documentDelegateService.findValueByJsonPointer('/formConfig/sections', execution).contains('patienten')}]]></bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+
+    <bpmn:userTask id="sectie-fms" name="Sectie beroepsvereniging invullen"
+        operaton:assignee="${documentDelegateService.findValueByJsonPointer('/secties/fms/behandelaar', execution)}">
+      <bpmn:incoming>flow-split-to-fms</bpmn:incoming>
+      <bpmn:outgoing>flow-fms-to-join</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="sectie-zn" name="Sectie zorgverzekeraar invullen"
+        operaton:assignee="${documentDelegateService.findValueByJsonPointer('/secties/zn/behandelaar', execution)}">
+      <bpmn:incoming>flow-split-to-zn</bpmn:incoming>
+      <bpmn:outgoing>flow-zn-to-join</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="sectie-farma" name="Sectie farmaceut invullen"
+        operaton:assignee="${documentDelegateService.findValueByJsonPointer('/secties/farma/behandelaar', execution)}">
+      <bpmn:incoming>flow-split-to-farma</bpmn:incoming>
+      <bpmn:outgoing>flow-farma-to-join</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="sectie-patienten" name="Sectie patiëntenvereniging invullen"
+        operaton:assignee="${documentDelegateService.findValueByJsonPointer('/secties/patienten/behandelaar', execution)}">
+      <bpmn:incoming>flow-split-to-patienten</bpmn:incoming>
+      <bpmn:outgoing>flow-patienten-to-join</bpmn:outgoing>
+    </bpmn:userTask>
+
+    <bpmn:sequenceFlow id="flow-fms-to-join" sourceRef="sectie-fms" targetRef="join"/>
+    <bpmn:sequenceFlow id="flow-zn-to-join" sourceRef="sectie-zn" targetRef="join"/>
+    <bpmn:sequenceFlow id="flow-farma-to-join" sourceRef="sectie-farma" targetRef="join"/>
+    <bpmn:sequenceFlow id="flow-patienten-to-join" sourceRef="sectie-patienten" targetRef="join"/>
+
+    <bpmn:inclusiveGateway id="join" name="Secties samenvoegen">
+      <bpmn:incoming>flow-fms-to-join</bpmn:incoming>
+      <bpmn:incoming>flow-zn-to-join</bpmn:incoming>
+      <bpmn:incoming>flow-farma-to-join</bpmn:incoming>
+      <bpmn:incoming>flow-patienten-to-join</bpmn:incoming>
+      <bpmn:outgoing>flow-join-to-end</bpmn:outgoing>
+    </bpmn:inclusiveGateway>
+
+    <bpmn:sequenceFlow id="flow-join-to-end" sourceRef="join" targetRef="end"/>
+
+    <bpmn:endEvent id="end" name="Einde">
+      <bpmn:incoming>flow-join-to-end</bpmn:incoming>
+    </bpmn:endEvent>
+  </bpmn:process>
+
+  <bpmndi:BPMNDiagram id="BPMNDiagram_tsg-instroom">
+    <bpmndi:BPMNPlane id="BPMNPlane_tsg-instroom" bpmnElement="tsg-instroom">
+      <bpmndi:BPMNShape id="start_di" bpmnElement="start">
+        <dc:Bounds x="152" y="202" width="36" height="36"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="set-status_di" bpmnElement="set-status">
+        <dc:Bounds x="240" y="180" width="100" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="split_di" bpmnElement="split" isMarkerVisible="true">
+        <dc:Bounds x="395" y="195" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="sectie-fms_di" bpmnElement="sectie-fms">
+        <dc:Bounds x="500" y="40" width="100" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="sectie-zn_di" bpmnElement="sectie-zn">
+        <dc:Bounds x="500" y="160" width="100" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="sectie-farma_di" bpmnElement="sectie-farma">
+        <dc:Bounds x="500" y="280" width="100" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="sectie-patienten_di" bpmnElement="sectie-patienten">
+        <dc:Bounds x="500" y="400" width="100" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="join_di" bpmnElement="join" isMarkerVisible="true">
+        <dc:Bounds x="660" y="195" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="end_di" bpmnElement="end">
+        <dc:Bounds x="760" y="202" width="36" height="36"/>
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNEdge id="flow-start-to-set-status_di" bpmnElement="flow-start-to-set-status">
+        <di:waypoint x="188" y="220"/>
+        <di:waypoint x="240" y="220"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-set-status-to-split_di" bpmnElement="flow-set-status-to-split">
+        <di:waypoint x="340" y="220"/>
+        <di:waypoint x="395" y="220"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-split-to-fms_di" bpmnElement="flow-split-to-fms">
+        <di:waypoint x="420" y="195"/>
+        <di:waypoint x="420" y="80"/>
+        <di:waypoint x="500" y="80"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-split-to-zn_di" bpmnElement="flow-split-to-zn">
+        <di:waypoint x="445" y="210"/>
+        <di:waypoint x="500" y="200"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-split-to-farma_di" bpmnElement="flow-split-to-farma">
+        <di:waypoint x="445" y="235"/>
+        <di:waypoint x="500" y="320"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-split-to-patienten_di" bpmnElement="flow-split-to-patienten">
+        <di:waypoint x="420" y="245"/>
+        <di:waypoint x="420" y="440"/>
+        <di:waypoint x="500" y="440"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-fms-to-join_di" bpmnElement="flow-fms-to-join">
+        <di:waypoint x="600" y="80"/>
+        <di:waypoint x="685" y="80"/>
+        <di:waypoint x="685" y="195"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-zn-to-join_di" bpmnElement="flow-zn-to-join">
+        <di:waypoint x="600" y="200"/>
+        <di:waypoint x="660" y="210"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-farma-to-join_di" bpmnElement="flow-farma-to-join">
+        <di:waypoint x="600" y="320"/>
+        <di:waypoint x="685" y="320"/>
+        <di:waypoint x="685" y="245"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-patienten-to-join_di" bpmnElement="flow-patienten-to-join">
+        <di:waypoint x="600" y="440"/>
+        <di:waypoint x="685" y="440"/>
+        <di:waypoint x="685" y="245"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-join-to-end_di" bpmnElement="flow-join-to-end">
+        <di:waypoint x="710" y="220"/>
+        <di:waypoint x="760" y="220"/>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

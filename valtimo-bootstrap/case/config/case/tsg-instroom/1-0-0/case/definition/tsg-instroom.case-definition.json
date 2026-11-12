@@ -1,0 +1,8 @@
+{
+  "key": "tsg-instroom",
+  "versionTag": "1.0.0",
+  "name": "TSG-instroom",
+  "description": "Risicogestuurde instroom van een geneesmiddel x indicatie (POC)",
+  "canHaveAssignee": true,
+  "autoAssignTasks": false
+}

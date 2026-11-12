@@ -1,0 +1,23 @@
+{
+  "processDefinitionKey": "tsg-instroom",
+  "request": {
+    "definition": "tsg-instroom",
+    "caseDefinitionKey": "tsg-instroom",
+    "caseDefinitionVersionTag": "1.0.0",
+    "content": {
+      "naam": "Semaglutide – chronische migraine",
+      "soort": "Wijziging indicatie",
+      "geneesmiddel": "Semaglutide",
+      "indicatie": "Chronische migraine",
+      "startStatus": "intake",
+      "participants": [
+        "j.jansen@farmabv.nl", "p.willems@hoofdpijnvereniging.nl"
+      ],
+      "formConfig": { "sections": ["farma", "patienten"] },
+      "secties": {
+        "farma":     { "behandelaar": "j.jansen@farmabv.nl" },
+        "patienten": { "behandelaar": "p.willems@hoofdpijnvereniging.nl" }
+      }
+    }
+  }
+}

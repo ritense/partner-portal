@@ -1,0 +1,28 @@
+[
+  {
+    "resourceType": "com.ritense.document.domain.impl.JsonSchemaDocument",
+    "actions": ["view", "view_list"],
+    "conditions": [
+      { "type": "expression", "field": "content.content", "path": "$.participants",
+        "operator": "list_contains", "value": "${currentUsername}",
+        "clazz": "java.util.Collection" }
+    ]
+  },
+  {
+    "resourceType": "com.ritense.valtimo.operaton.domain.OperatonTask",
+    "actions": ["view", "view_list"],
+    "conditions": [
+      { "type": "container",
+        "resourceType": "com.ritense.document.domain.impl.JsonSchemaDocument",
+        "conditions": [
+          { "type": "expression", "field": "content.content", "path": "$.participants",
+            "operator": "list_contains", "value": "${currentUsername}",
+            "clazz": "java.util.Collection" }
+        ]}
+    ]
+  },
+  { "resourceType": "com.ritense.case_.domain.definition.CaseDefinition",
+    "actions": ["view", "view_list"], "conditions": [] },
+  { "resourceType": "com.ritense.document.domain.impl.JsonSchemaDocumentDefinition",
+    "actions": ["view", "view_list"], "conditions": [] }
+]

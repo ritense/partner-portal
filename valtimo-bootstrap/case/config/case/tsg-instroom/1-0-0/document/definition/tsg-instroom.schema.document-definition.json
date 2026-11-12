@@ -1,0 +1,32 @@
+{
+  "$id": "tsg-instroom.schema",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "TSG-instroom",
+  "type": "object",
+  "properties": {
+    "naam":         { "type": "string", "maxLength": 255 },
+    "soort":        { "type": "string", "maxLength": 100 },
+    "geneesmiddel": { "type": "string", "maxLength": 255 },
+    "indicatie":    { "type": "string", "maxLength": 255 },
+    "startStatus":  { "type": "string", "maxLength": 100 },
+    "participants": { "type": "array", "items": { "type": "string" } },
+    "formConfig": {
+      "type": "object",
+      "properties": { "sections": { "type": "array", "items": { "type": "string" } } },
+      "additionalProperties": false
+    },
+    "secties": {
+      "type": "object",
+      "properties": {
+        "fms":       { "type": "object", "properties": { "behandelaar": { "type": "string" } } },
+        "zn":        { "type": "object", "properties": { "behandelaar": { "type": "string" } } },
+        "farma":     { "type": "object", "properties": { "behandelaar": { "type": "string" } } },
+        "patienten": { "type": "object", "properties": { "behandelaar": { "type": "string" } } }
+      },
+      "additionalProperties": false
+    },
+    "horizonScan":    { "type": "object" },
+    "controlActions": { "type": "array", "items": { "type": "object" } }
+  },
+  "additionalProperties": false
+}

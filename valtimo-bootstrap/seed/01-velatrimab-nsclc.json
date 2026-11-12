@@ -1,0 +1,24 @@
+{
+  "processDefinitionKey": "tsg-instroom",
+  "request": {
+    "definition": "tsg-instroom",
+    "caseDefinitionKey": "tsg-instroom",
+    "caseDefinitionVersionTag": "1.0.0",
+    "content": {
+      "naam": "Velatrimab – niet-kleincellig longcarcinoom",
+      "soort": "Horizonscan",
+      "geneesmiddel": "Velatrimab",
+      "indicatie": "Niet-kleincellig longcarcinoom (NSCLC)",
+      "startStatus": "beoordeling",
+      "participants": [
+        "j.jansen@farmabv.nl", "m.devries@neurologie.nl", "s.bakker@zn.nl"
+      ],
+      "formConfig": { "sections": ["fms", "zn", "farma"] },
+      "secties": {
+        "fms":   { "behandelaar": "m.devries@neurologie.nl" },
+        "zn":    { "behandelaar": "s.bakker@zn.nl" },
+        "farma": { "behandelaar": "j.jansen@farmabv.nl" }
+      }
+    }
+  }
+}
