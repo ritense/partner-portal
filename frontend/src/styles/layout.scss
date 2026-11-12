@@ -1,0 +1,418 @@
+// ---------------------------------------------------------------------------
+// Shell
+// ---------------------------------------------------------------------------
+.pp-shell {
+  min-height: 100vh;
+  background-color: var(--pp-page-bg);
+}
+
+.pp-shell__body {
+  display: flex;
+  gap: 2.5rem;
+  max-width: var(--pp-content-max);
+  margin: 0 auto;
+  padding: 2.5rem 1.5rem 4rem;
+  align-items: flex-start;
+}
+
+.pp-shell__content {
+  flex: 1;
+  min-width: 0;
+}
+
+// ---------------------------------------------------------------------------
+// Header — a tall white masthead with a centred logo and a navy rule under it.
+// ---------------------------------------------------------------------------
+.pp-header {
+  position: relative;
+  background-color: #ffffff;
+  border-bottom: 4px solid var(--pp-navy);
+}
+
+.pp-header__logo {
+  width: 3.25rem;
+  height: 4.75rem;
+  margin: 0 auto;
+  background-color: var(--pp-navy);
+}
+
+.pp-header__bar {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  max-width: var(--pp-content-max);
+  margin: 0 auto;
+  padding: 0.75rem 1.5rem 1.5rem;
+}
+
+.pp-header__title {
+  font-size: 2rem;
+  font-weight: 300;
+  line-height: 1.2;
+  color: var(--pp-text);
+  text-decoration: none;
+  white-space: nowrap;
+
+  &:hover {
+    color: var(--pp-navy);
+  }
+}
+
+// The global search is disabled — the in-table search on Dossiers is the one that works.
+.pp-header__search {
+  display: flex;
+  margin-left: auto;
+  width: 100%;
+  max-width: 18rem;
+}
+
+.pp-header__search-input {
+  flex: 1;
+  min-width: 0;
+  height: 2.75rem;
+  padding: 0 0.875rem;
+  font-size: 0.9375rem;
+  font-family: inherit;
+  color: var(--pp-text);
+  background-color: #ffffff;
+  border: 1px solid #9aa2ae;
+  border-right: none;
+
+  &::placeholder {
+    color: var(--pp-text-muted);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    background-color: #ffffff;
+  }
+}
+
+.pp-header__search-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  background-color: var(--pp-navy);
+
+  svg {
+    fill: #ffffff;
+  }
+}
+
+.pp-header__actions {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  white-space: nowrap;
+}
+
+.pp-header__icon-button {
+  display: flex;
+  align-items: center;
+  padding: 0.5rem;
+  background: transparent;
+  border: none;
+  color: var(--pp-text);
+  cursor: pointer;
+
+  svg {
+    fill: var(--pp-text);
+  }
+
+  &:hover svg {
+    fill: var(--pp-navy);
+  }
+}
+
+.pp-header__user {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  font-size: 1rem;
+
+  svg {
+    fill: var(--pp-text);
+  }
+}
+
+.pp-header__logout {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.5rem;
+  background: transparent;
+  border: none;
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--pp-text);
+  cursor: pointer;
+
+  svg {
+    fill: var(--pp-text);
+  }
+
+  &:hover {
+    color: var(--pp-navy);
+
+    svg {
+      fill: var(--pp-navy);
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Side nav — rounded pills, active item in pale blue with navy bold type.
+// ---------------------------------------------------------------------------
+.pp-nav {
+  flex: 0 0 var(--pp-nav-width);
+  width: var(--pp-nav-width);
+  padding-top: 0.5rem;
+}
+
+.pp-nav__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.pp-nav__link {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  padding: 0.75rem 1rem;
+  margin-bottom: 0.25rem;
+  border-radius: 6px;
+  font-size: 1rem;
+  color: var(--pp-text);
+  text-decoration: none;
+
+  svg {
+    flex: 0 0 auto;
+    fill: var(--pp-text);
+  }
+
+  &:hover {
+    background-color: #ebeef3;
+  }
+
+  &--active {
+    background-color: var(--pp-nav-active-bg);
+    color: var(--pp-navy);
+    font-weight: 600;
+
+    svg {
+      fill: var(--pp-navy);
+    }
+  }
+}
+
+.pp-nav__label {
+  flex: 1;
+}
+
+// The open-task count beside "Taken".
+.pp-nav__badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.5rem;
+  height: 1.5rem;
+  padding: 0 0.5rem;
+  border-radius: 999px;
+  background-color: var(--pp-navy);
+  color: #ffffff;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.pp-nav__divider {
+  margin: 0.75rem 1rem;
+  border: none;
+  border-top: 1px solid #c9cdd4;
+}
+
+// ---------------------------------------------------------------------------
+// Dossiers
+// ---------------------------------------------------------------------------
+.dossiers-page {
+  h1 {
+    font-size: 2rem;
+    font-weight: 300;
+    margin: 0 0 1.75rem;
+  }
+
+  &__filters {
+    display: flex;
+    align-items: flex-end;
+    gap: 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+
+  &__search {
+    max-width: 35rem;
+    margin-bottom: 1.75rem;
+  }
+
+  // The table lives on a white card against the grey page, with the row count inside it.
+  &__card {
+    background-color: var(--pp-card-bg);
+    border: 1px solid var(--pp-border);
+    border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(16, 24, 40, 0.06);
+    padding: 0.5rem 1.5rem 1.25rem;
+  }
+
+  &__count {
+    margin: 1rem 0 0;
+    color: var(--pp-text);
+    font-size: 0.9375rem;
+  }
+
+  &__empty {
+    padding: 2.5rem 0;
+  }
+
+  // Carbon's DataTable ships a grey header band and full-bleed borders; the prototype has
+  // neither — blue column labels on white, hairline row rules, name as a link.
+  .cds--data-table-container,
+  .cds--data-table {
+    background-color: transparent;
+  }
+
+  .cds--data-table thead {
+    background-color: transparent;
+  }
+
+  .cds--data-table th {
+    background-color: transparent;
+    border-bottom: 1px solid var(--pp-border);
+
+    .cds--table-header-label {
+      color: var(--pp-link);
+      font-size: 0.9375rem;
+      font-weight: 600;
+    }
+  }
+
+  // Carbon fills rows with layer-01 grey; the prototype's rows are white on the card.
+  .cds--data-table tbody tr,
+  .cds--data-table tbody tr td {
+    background-color: var(--pp-card-bg);
+  }
+
+  .cds--data-table td {
+    border-top: none;
+    border-bottom: 1px solid #f0f1f4;
+    font-size: 0.9375rem;
+    color: var(--pp-text);
+    padding-top: 1rem;
+    padding-bottom: 1rem;
+  }
+
+  .cds--data-table tbody tr {
+    height: auto;
+
+    &:hover td {
+      background-color: #f7f9fc;
+    }
+
+    &:last-of-type td {
+      border-bottom: none;
+    }
+  }
+
+  // The prototype keeps every cell on one line; only Naam is allowed the room to need it.
+  .cds--data-table th,
+  .cds--data-table td {
+    white-space: nowrap;
+  }
+
+  .cds--data-table th:first-child,
+  .cds--data-table td:first-child {
+    white-space: normal;
+    width: 36%;
+  }
+
+  // Naam reads as a link: in the prototype it opens the case, which this slice does not
+  // build yet — so it is styled, not linked.
+  &__name {
+    color: var(--pp-link);
+  }
+
+  // Numeric columns right-align, as in the prototype.
+  .cds--data-table th:nth-child(5) .cds--table-header-label,
+  .cds--data-table td:nth-child(5) {
+    text-align: right;
+  }
+}
+
+// Status pills — pale fill, fully rounded. The colour comes from Valtimo's internal-status
+// configuration, so the vocabulary stays runtime-configurable.
+.cds--tag {
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  min-height: 1.75rem;
+  padding: 0 0.75rem;
+}
+
+// ---------------------------------------------------------------------------
+// Filters — white fields with a visible border, label above.
+// ---------------------------------------------------------------------------
+.dossiers-page {
+  .cds--label {
+    font-size: 0.875rem;
+    color: var(--pp-text-muted);
+    margin-bottom: 0.375rem;
+  }
+
+  .cds--dropdown,
+  .cds--text-input {
+    background-color: #ffffff;
+    border: 1px solid #9aa2ae;
+    border-radius: 6px;
+    height: 2.75rem;
+  }
+
+  .cds--dropdown {
+    min-width: 15rem;
+  }
+
+  .cds--list-box__field {
+    height: 100%;
+  }
+
+  .cds--text-input {
+    font-size: 0.9375rem;
+  }
+
+  .cds--checkbox-label {
+    font-size: 0.9375rem;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Empty state (also used by every placeholder page)
+// ---------------------------------------------------------------------------
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 4rem 1rem;
+  text-align: center;
+
+  &__title {
+    font-size: 1.25rem;
+    font-weight: 400;
+    margin: 0;
+  }
+
+  &__desc {
+    color: var(--pp-text-muted);
+    margin: 0;
+  }
+}

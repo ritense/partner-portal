@@ -1,0 +1,82 @@
+/*
+ * Copyright 2026 Ritense BV, the Netherlands.
+ *
+ * Licensed under EUPL, Version 1.2 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" basis,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+import type {ComponentType, ReactElement} from 'react'
+import {Chat, Email, Folder, Home, Task, UserMultiple} from '@carbon/react/icons'
+import {PlaceholderPage} from '@/pages/PlaceholderPage'
+import {DossiersPage} from '@/pages/DossiersPage'
+
+type CarbonIcon = ComponentType<{size?: number}>
+
+export type AppRoute = {
+    path: string
+    key: string
+    labelKey: string
+    icon: CarbonIcon
+    element: ReactElement
+    /** Rendered next to the nav label (currently only Taken's open-task count). */
+    showBadge?: boolean
+}
+
+// Declarative route table that also drives the side nav, in the prototype's order.
+export const routes: AppRoute[] = [
+    {
+        path: '/',
+        key: 'home',
+        labelKey: 'nav.home',
+        icon: Home,
+        element: <PlaceholderPage titleKey="nav.home" />,
+    },
+    {
+        path: '/dossiers',
+        key: 'dossiers',
+        labelKey: 'nav.dossiers',
+        icon: Folder,
+        element: <DossiersPage />,
+    },
+    {
+        path: '/taken',
+        key: 'taken',
+        labelKey: 'nav.taken',
+        icon: Task,
+        element: <PlaceholderPage titleKey="nav.taken" />,
+        showBadge: true,
+    },
+    {
+        path: '/berichten',
+        key: 'berichten',
+        labelKey: 'nav.berichten',
+        icon: Email,
+        element: <PlaceholderPage titleKey="nav.berichten" />,
+    },
+    {
+        path: '/gesprekken',
+        key: 'gesprekken',
+        labelKey: 'nav.gesprekken',
+        icon: Chat,
+        element: <PlaceholderPage titleKey="nav.gesprekken" />,
+    },
+]
+
+// Beheer sits below a divider, separate from the main section above.
+export const beheerRoute: AppRoute = {
+    path: '/beheer',
+    key: 'beheer',
+    labelKey: 'nav.beheer',
+    icon: UserMultiple,
+    element: <PlaceholderPage titleKey="nav.beheer" />,
+}
+
+export const allRoutes: AppRoute[] = [...routes, beheerRoute]

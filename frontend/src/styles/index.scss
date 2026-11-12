@@ -1,0 +1,55 @@
+@use '@carbon/react' with (
+  $css--body: true,
+  $css--reset: true,
+  $css--font-face: false
+);
+
+:root {
+  --pp-content-max: 1340px;
+  --pp-nav-width: 15rem;
+
+  // Brand colours sampled from the prototype.
+  --pp-navy: #1d3a63;
+  --pp-navy-hover: #27508a;
+  --pp-navy-active: #14294a;
+  --pp-link: #1f4e9c;
+  --pp-nav-active-bg: #dfe8f6;
+
+  --pp-page-bg: #f4f5f7;
+  --pp-card-bg: #ffffff;
+  --pp-border: #e3e5e9;
+  --pp-text: #1a1a1a;
+  --pp-text-muted: #5a6472;
+
+  --cds-interactive: var(--pp-navy);
+  --cds-link-primary: var(--pp-link);
+  --cds-link-primary-hover: var(--pp-navy-active);
+  --cds-border-interactive: var(--pp-navy);
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  font-family: 'IBM Plex Sans', 'Helvetica Neue', Arial, sans-serif;
+  color: var(--pp-text);
+  background-color: var(--pp-page-bg);
+  overflow-x: hidden;
+}
+
+.cds--btn--primary {
+  --cds-button-primary: var(--pp-navy);
+  --cds-button-primary-hover: var(--pp-navy-hover);
+  --cds-button-primary-active: var(--pp-navy-active);
+  background-color: var(--pp-navy);
+
+  &:hover {
+    background-color: var(--pp-navy-hover);
+  }
+
+  &:active {
+    background-color: var(--pp-navy-active);
+  }
+}
+
+@import './layout.scss';
+@import './toast.scss';

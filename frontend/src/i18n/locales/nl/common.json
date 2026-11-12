@@ -1,0 +1,25 @@
+{
+  "app": { "title": "Partnerportaal", "search": "Zoeken", "logout": "Uitloggen", "notifications": "Meldingen" },
+  "nav": {
+    "home": "Home", "dossiers": "Dossiers", "taken": "Taken",
+    "berichten": "Berichten", "gesprekken": "Gesprekken", "beheer": "Beheer"
+  },
+  "dossiers": {
+    "title": "Dossiers",
+    "filters": {
+      "soort": "Soort dossier", "soortAll": "Alle dossiers",
+      "status": "Status", "statusAll": "Alle statussen",
+      "onlyOpenTasks": "Alleen met open taken",
+      "search": "Zoeken in dossiers",
+      "searchPlaceholder": "Naam, zaaknummer of medicijn"
+    },
+    "columns": {
+      "naam": "Naam", "zaaknummer": "Zaaknummer", "soort": "Soort",
+      "status": "Status", "openTaken": "Open taken", "bijgewerkt": "Bijgewerkt"
+    },
+    "count_one": "{{count}} dossier",
+    "count_other": "{{count}} dossiers",
+    "empty": "Er zijn geen dossiers die aan uw selectie voldoen."
+  },
+  "placeholder": { "title": "Nog niet beschikbaar", "body": "Dit onderdeel is nog niet gebouwd." }
+}
