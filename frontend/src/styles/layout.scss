@@ -58,53 +58,11 @@
   }
 }
 
-// The global search is disabled — the in-table search on Dossiers is the one that works.
-.pp-header__search {
-  display: flex;
-  margin-left: auto;
-  width: 100%;
-  max-width: 18rem;
-}
-
-.pp-header__search-input {
-  flex: 1;
-  min-width: 0;
-  height: 2.75rem;
-  padding: 0 0.875rem;
-  font-size: 0.9375rem;
-  font-family: inherit;
-  color: var(--pp-text);
-  background-color: #ffffff;
-  border: 1px solid #9aa2ae;
-  border-right: none;
-
-  &::placeholder {
-    color: var(--pp-text-muted);
-  }
-
-  &:disabled {
-    cursor: not-allowed;
-    background-color: #ffffff;
-  }
-}
-
-.pp-header__search-button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.75rem;
-  height: 2.75rem;
-  background-color: var(--pp-navy);
-
-  svg {
-    fill: #ffffff;
-  }
-}
-
 .pp-header__actions {
   display: flex;
   align-items: center;
   gap: 1.25rem;
+  margin-left: auto;
   white-space: nowrap;
 }
 

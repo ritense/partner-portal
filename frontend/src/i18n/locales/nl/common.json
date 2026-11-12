@@ -1,5 +1,5 @@
 {
-  "app": { "title": "Partnerportaal", "search": "Zoeken", "logout": "Uitloggen", "notifications": "Meldingen" },
+  "app": { "title": "Partnerportaal", "logout": "Uitloggen", "notifications": "Meldingen" },
   "nav": {
     "home": "Home", "dossiers": "Dossiers", "taken": "Taken",
     "berichten": "Berichten", "gesprekken": "Gesprekken", "beheer": "Beheer"

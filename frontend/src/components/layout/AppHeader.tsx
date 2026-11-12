@@ -13,7 +13,6 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import {Search as SearchIcon} from '@carbon/react/icons'
 import {Logout, Notification, UserAvatar} from '@carbon/react/icons'
 import {useTranslation} from 'react-i18next'
 import {useCurrentUser} from '@/api/currentUser'
@@ -24,10 +23,12 @@ import {useCurrentUser} from '@/api/currentUser'
  * centred logo and a navy rule under it. Fighting the shell's styling costs more than not
  * using it, and nothing else in the slice depends on it.
  *
- * Contents: logo, "Partnerportaal", a disabled global search (the in-table search on Dossiers
- * is the one that works), a notification bell with deliberately no badge (notifications are
- * out of scope, and a fake count is the kind of thing an assessor would ask about), the
+ * Contents: logo, "Partnerportaal", a notification bell with deliberately no badge, the
  * signed-in partner's name and organisation, and "Uitloggen".
+ *
+ * The prototype's global search box is deliberately absent, as is a count on the bell: neither
+ * is built in this slice, and a control that does nothing is a question asked in the demo room
+ * for no benefit. The search that works is the one above the Dossiers table.
  */
 export function AppHeader() {
     const {t} = useTranslation()
@@ -49,19 +50,6 @@ export function AppHeader() {
                 <a className="pp-header__title" href="/dossiers">
                     {t('app.title')}
                 </a>
-
-                <div className="pp-header__search">
-                    <input
-                        type="text"
-                        className="pp-header__search-input"
-                        placeholder={t('app.search')}
-                        aria-label={t('app.search')}
-                        disabled
-                    />
-                    <span className="pp-header__search-button" aria-hidden="true">
-                        <SearchIcon size={20} />
-                    </span>
-                </div>
 
                 <div className="pp-header__actions">
                     <button
