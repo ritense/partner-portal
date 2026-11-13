@@ -1,0 +1,51 @@
+name: Validate Build
+on:
+    pull_request:
+        branches:
+            - "main"
+    push:
+        branches:
+            - "main"
+concurrency:
+    group: ${{ github.workflow }}-${{ github.ref || github.run_id }}
+    cancel-in-progress: true
+env:
+    javaVersion: "25"
+    nodeVersion: "24.x"
+jobs:
+    build-be:
+        runs-on: ubuntu-latest
+        defaults:
+            run:
+                working-directory: "./backend"
+        steps:
+            - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+            - name: Set up JDK ${{ env.javaVersion }}
+              uses: actions/setup-java@be666c2fcd27ec809703dec50e508c2fdc7f6654 # v5
+              with:
+                  java-version: "${{ env.javaVersion }}"
+                  distribution: "temurin"
+            - name: Set up Gradle
+              uses: gradle/actions/setup-gradle@48b5f213c81028ace310571dc5ec0fbbca0b2947 # v4
+            # Covers the EUPL header + ktlint check (spotlessCheck) and the unit tests.
+            - name: Build
+              run: ./gradlew build
+
+    build-fe:
+        runs-on: ubuntu-latest
+        defaults:
+            run:
+                working-directory: "./frontend"
+        steps:
+            - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+            - name: Set up Node.js ${{ env.nodeVersion }}
+              uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6
+              with:
+                  node-version: ${{ env.nodeVersion }}
+            - name: Install
+              run: npm install -g pnpm@10 && pnpm install
+            - name: Lint
+              run: pnpm lint
+            # The generated API client is committed, so this needs no backend.
+            - name: Build
+              run: pnpm build

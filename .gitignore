@@ -14,3 +14,9 @@ frontend/dist/
 # Local environment
 **/.env
 **/.env-override.env
+
+# Editors
+.idea/
+.vscode/
+*.iml
+.DS_Store
