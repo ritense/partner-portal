@@ -5,9 +5,11 @@
 # Research inputs — shallow clones, not ours to version
 .research-sources/
 
-# Build output
-backend/build/
-backend/.gradle/
+# Build output — every module, not just the root one: `backend/build/` alone missed
+# `backend/domain/build/`, which is how 169 class files were committed once already.
+**/build/
+**/.gradle/
+**/.kotlin/
 frontend/node_modules/
 frontend/dist/
 
