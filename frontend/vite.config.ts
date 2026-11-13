@@ -4,6 +4,12 @@ import path from 'path'
 
 export default defineConfig({
   plugins: [react()],
+  // Stamp a placeholder nonce on emitted <script>/<style>/preload tags and the
+  // <meta property="csp-nonce"> tag. nginx swaps PLACEHOLDER_NONCE for a real per-request value
+  // (see frontend/conf/nginx.conf) so the CSP can use nonce-based script-src.
+  html: {
+    cspNonce: 'PLACEHOLDER_NONCE',
+  },
   server: {
     port: 3000,
     proxy: {

@@ -8,8 +8,7 @@ services:
             - keycloak-database
         # 8081 inside AND outside, so the port never changes — only the hostname does:
         # containers reach Keycloak at keycloak:8081, the browser and anything on the host at
-        # localhost:8081. Keycloak runs in dynamic-hostname mode and advertises whichever host
-        # the request arrived on, so each consumer sees a self-consistent set of URLs.
+        # localhost:8081.
         # See the deviation from Resolved Design Question E in the plan: no /etc/hosts entry.
         ports:
             - "8081:8081"
@@ -21,6 +20,17 @@ services:
             KC_DB_USERNAME: keycloak
             KC_DB_PASSWORD: keycloak
             KC_HTTP_RELATIVE_PATH: /auth
+            # Kept in fully dynamic-hostname mode (no KC_HOSTNAME) through Phase 5 too. The
+            # plan's prescribed fix for the containerised BFF — KC_HOSTNAME pinned to
+            # localhost:8081 plus KC_HOSTNAME_BACKCHANNEL_DYNAMIC — was tried and reverted: it
+            # breaks valtimo-backend's *own* OIDC client registrations, which do Spring Boot's
+            # standard issuer-uri discovery against keycloak:8081 at boot. With KC_HOSTNAME set,
+            # the `issuer` field Keycloak reports in that discovery document is unconditionally
+            # the pinned localhost:8081 value, even though hostname-backchannel-dynamic
+            # correctly resolves token_endpoint/jwks_uri to keycloak:8081 in the same document —
+            # so Spring's self-consistency check ("the issuer must match the URI used for
+            # discovery") fails and valtimo-backend refuses to start. See pp-backend's own
+            # environment block below for how this is solved instead, entirely on the PP side.
         volumes:
             - ./imports/keycloak:/opt/keycloak/data/import
         command: "start-dev --import-realm --http-port=8081"
@@ -126,6 +136,79 @@ services:
             test: ["CMD-SHELL", "pg_isready -U partnerportal -d partnerportal"]
             interval: 5s
             retries: 10
+
+    # Containerised PP. Default compose stays the infra-only loop (Gradle/Vite on the host); these
+    # two are behind the demo profile so `docker compose up -d` is unaffected.
+    pp-backend:
+        build: ./backend
+        container_name: pp-backend
+        profiles: ["demo"]
+        environment:
+            # The containerised BFF is the one component that cannot use a single Keycloak URL:
+            # it must redirect the *browser* somewhere the browser can resolve (localhost:8081),
+            # but it fetches tokens and JWKS itself, from inside its own container
+            # (keycloak:8081). There is no userinfo call at all — see OidcClientConfig.kt.
+            #
+            # Keycloak here runs in the same fully dynamic-hostname mode as Phases 1-4 (no
+            # KC_HOSTNAME). Empirically (verified by running the full authorization-code flow
+            # with a curl cookie jar): for that flow, the `iss` Keycloak mints is pinned to the
+            # host that made the *front-channel* authorization request — i.e. the browser's
+            # localhost:8081 — not to whichever host later redeems the code at the token
+            # endpoint. (A bare direct-access-grant token request, with no browser session
+            # behind it, dynamically resolves per-request instead — that is a different code
+            # path and does not apply here.) So issuerUri is pinned to the browser-facing value,
+            # the same as authorizationUri, while tokenUri/jwkSetUri stay container-facing,
+            # because those are literal network calls this container makes.
+            #
+            # The plan's originally prescribed fix (KC_HOSTNAME + KC_HOSTNAME_BACKCHANNEL_DYNAMIC
+            # on the keycloak service) was tried first and reverted: it breaks valtimo-backend's
+            # *own* OIDC client registrations (keycloakjwt/keycloakapi), which do Spring Boot's
+            # standard issuer-uri discovery against keycloak:8081 at boot. With KC_HOSTNAME set,
+            # the issuer Keycloak reports in that discovery document is unconditionally the
+            # pinned localhost:8081 value — even though hostname-backchannel-dynamic correctly
+            # resolves token_endpoint/jwks_uri to keycloak:8081 in the same document — so
+            # Spring's `ClientRegistrations.fromIssuerLocation` self-consistency check ("the
+            # issuer returned must match the URI used for discovery") fails and valtimo-backend
+            # refuses to start. Leaving Keycloak's hostname alone and relying on this bean's own
+            # hand-built registration (which never calls that discovery endpoint at all) is what
+            # actually works, without touching anything Valtimo-side.
+            - KEYCLOAK_ISSUER_URI=http://localhost:8081/auth/realms/valtimo
+            - KEYCLOAK_AUTHORIZATION_URI=http://localhost:8081/auth/realms/valtimo/protocol/openid-connect/auth
+            - KEYCLOAK_TOKEN_URI=http://keycloak:8081/auth/realms/valtimo/protocol/openid-connect/token
+            - KEYCLOAK_JWK_SET_URI=http://keycloak:8081/auth/realms/valtimo/protocol/openid-connect/certs
+            - KEYCLOAK_CLIENT_SECRET=partner-portal-poc-secret
+            - PP_PUBLIC_URL=http://localhost:3000
+            - VALTIMO_BASE_URL=http://valtimo-backend:8080
+            - PP_DATASOURCE_URL=jdbc:postgresql://pp-database:5432/partnerportal
+            # Container-facing, for the demo reset endpoint (POST /api/demo/reset), which re-runs
+            # the bootstrap script from inside the container.
+            - BOOTSTRAP_KEYCLOAK_URL=http://keycloak:8081/auth
+            - BOOTSTRAP_VALTIMO_URL=http://valtimo-backend:8080
+            - SPRING_PROFILES_ACTIVE=demo # enables the reset endpoint
+        volumes:
+            # The same script that configures Valtimo from scratch is the demo reset; the image
+            # carries no copy of its own so the two can never drift.
+            - ./valtimo-bootstrap:/valtimo-bootstrap:ro
+        ports: ["8090:8090"]
+        depends_on:
+            keycloak:
+                condition: service_healthy
+            pp-database:
+                condition: service_healthy
+            valtimo-backend:
+                condition: service_started
+
+    pp-frontend:
+        build: ./frontend
+        container_name: pp-frontend
+        profiles: ["demo"]
+        environment:
+            - BACKEND_HOST=pp-backend
+            - BACKEND_PORT=8090
+            - PP_VALTIMO_FRONTEND_URL=http://localhost:4200
+        ports: ["3000:3000"]
+        depends_on:
+            - pp-backend
 
 volumes:
     valtimo-database-data:

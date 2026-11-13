@@ -53,6 +53,11 @@ class SecurityConfig(
                 auth
                     .requestMatchers("/actuator/health", "/actuator/info")
                     .permitAll()
+                    // DemoResetController itself is @Profile("demo"), so this path 404s outside
+                    // the demo image; permitAll rather than authenticated is deliberate — see
+                    // that controller's doc comment.
+                    .requestMatchers(HttpMethod.POST, "/api/demo/reset")
+                    .permitAll()
                     .requestMatchers(HttpMethod.GET, GetCases.Handler.pathTemplate)
                     .authenticated()
                     .requestMatchers(HttpMethod.GET, GetCurrentUser.Handler.pathTemplate)
