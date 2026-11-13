@@ -39,7 +39,12 @@ Either way, run the bootstrap once the world is up:
 
 ```bash
 ./valtimo-bootstrap/bootstrap.sh   # case definition, permissions, seed cases — also the demo reset
+./scripts/smoke.sh                 # logs in as all four personas and asserts they see different cases
 ```
+
+`smoke.sh` is the acceptance test for the whole slice: if it prints `All checks passed`, the
+claim the demo makes is true of the running system. Read `docs/demo.md` before giving the demo —
+it is the runbook, including what to do twenty minutes beforehand.
 
 | | URL | Login |
 |---|---|---|
