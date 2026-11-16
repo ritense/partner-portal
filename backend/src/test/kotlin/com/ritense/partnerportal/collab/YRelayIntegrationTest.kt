@@ -18,6 +18,8 @@ package com.ritense.partnerportal.collab
 
 import com.ritense.partnerportal.documents.DocumentSessionService
 import io.kotest.matchers.shouldBe
+import jakarta.websocket.ContainerProvider
+import jakarta.websocket.WebSocketContainer
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
@@ -133,6 +135,34 @@ class YRelayIntegrationTest {
     }
 
     @Test
+    fun `an import-sized frame is relayed and stored instead of closing the socket`() {
+        val a = Peer()
+        val b = Peer()
+        connect(a)
+        connect(b)
+
+        // The first update a document ever gets is the whole imported file in one frame: the
+        // browser converts the Valtimo file, calls `setContent`, and Yjs emits a single update of
+        // roughly 1.5x the source text. Tomcat's default binary buffer is 8 KB, so this used to
+        // be answered with a 1009 close — and since the content existed only in that browser's
+        // Y.Doc and nothing resends it, the document stayed blank forever.
+        val payload = ByteArray(1_500_000) { (it % 251).toByte() }
+        a.session!!.sendMessage(BinaryMessage(YFrames.updateFrame(payload)))
+
+        val relayed = (YFrames.parse(b.take()) as YFrames.Frame.Sync).payload
+        relayed.size shouldBe payload.size
+        relayed.contentEquals(payload) shouldBe true
+
+        verify(updates).append(eq(documentId), org.mockito.kotlin.check { it.size shouldBe payload.size })
+        // The point of the test: nobody was closed for sending a document.
+        a.closed.poll(250, TimeUnit.MILLISECONDS) shouldBe null
+        b.closed.poll(250, TimeUnit.MILLISECONDS) shouldBe null
+
+        a.session!!.close()
+        b.session!!.close()
+    }
+
+    @Test
     fun `syncStep1 against an empty log is answered with one syncStep2, so the client reaches synced`() {
         val a = Peer()
         connect(a)
@@ -191,10 +221,19 @@ class YRelayIntegrationTest {
 
     private fun connect(peer: Peer) {
         peer.session =
-            StandardWebSocketClient()
+            StandardWebSocketClient(largeFrameContainer())
                 .execute(peer, "ws://localhost:$port/ws/documents/$documentId")
                 .get(5, TimeUnit.SECONDS)
     }
+
+    /**
+     * A client that can *receive* a document-sized frame, so the only limit this test exercises is
+     * the server's. A browser has no such setting; this is the test harness standing in for one.
+     */
+    private fun largeFrameContainer(): WebSocketContainer =
+        ContainerProvider.getWebSocketContainer().apply {
+            defaultMaxBinaryMessageBufferSize = 4 * 1024 * 1024
+        }
 
     /** A client that does nothing but record what the server sent it. */
     private class Peer : BinaryWebSocketHandler() {

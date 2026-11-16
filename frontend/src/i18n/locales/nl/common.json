@@ -99,7 +99,9 @@
         "connecting": "Verbinden met het document…",
         "saved": "Alle wijzigingen opgeslagen",
         "disconnected": "Geen verbinding — wijzigingen worden niet opgeslagen",
-        "denied": "U heeft geen toegang meer tot dit document."
+        "denied": "U heeft geen toegang meer tot dit document.",
+        "rejected": "Niet opgeslagen — de laatste wijziging is geweigerd",
+        "rejectedBody": "De laatste wijziging kon niet worden opgeslagen: deze was te groot om te versturen. Wat u nu op het scherm ziet, staat niet in het dossier. Bewaar de tekst elders voordat u dit document sluit."
       },
       "presence_one": "{{count}} persoon aan het werk",
       "presence_other": "{{count}} mensen aan het werk",

@@ -38,8 +38,26 @@ interface PpDocumentRepository : JpaRepository<PpDocument, UUID> {
      * Read-then-write would let two clients that opened the same `.docx` in the same second both
      * see `seeded_on IS NULL`, both run mammoth, and both append an import — leaving the document
      * with its own contents twice over, permanently, because a CRDT merges rather than overwrites.
-     * `WHERE seeded_on IS NULL` makes the database pick exactly one winner: the update affects one
-     * row for the first caller and zero for everybody after.
+     * The `WHERE` makes the database pick exactly one winner: the update affects one row for the
+     * first caller and zero for everybody after.
+     *
+     * The claim is a **lease**, not a brand. A claim is burnt the moment it is taken, which is
+     * before the import it authorizes has reached the database — so a client that wins it and
+     * then fails to deliver its update (a dropped socket, a closed tab, a frame the transport
+     * refused) leaves a document that is marked seeded and is empty, with nothing able to import
+     * it ever again. That is unrecoverable data loss caused by a transient failure.
+     *
+     * So a claim may be retaken when, and only when, both of these hold:
+     *  - the document has **no stored updates at all**, i.e. the previous claimant demonstrably
+     *    delivered nothing. One row in `pp_doc_update` and the claim is permanent: anything after
+     *    that is a real document and a second import would duplicate its contents; and
+     *  - the existing claim is **stale** ([seededOn] older than [staleBefore], 30 seconds in
+     *    practice). An import takes a second or two, so a fresh claim is somebody still working,
+     *    and the second opener of a `.docx` must still lose.
+     *
+     * The emptiness test is a correlated `NOT EXISTS` inside this same statement rather than a
+     * count read beforehand, for the same reason the claim is one statement in the first place:
+     * between a read and a write, the thing read can change.
      *
      * Returns the number of rows updated — 1 for the winner, 0 for everyone else.
      */
@@ -48,13 +66,17 @@ interface PpDocumentRepository : JpaRepository<PpDocument, UUID> {
         """
         UPDATE PpDocument d
            SET d.seededOn = :seededOn, d.updatedBy = :seededBy, d.updatedOn = :seededOn
-         WHERE d.id = :id AND d.seededOn IS NULL
+         WHERE d.id = :id
+           AND (d.seededOn IS NULL
+                OR (d.seededOn < :staleBefore
+                    AND NOT EXISTS (SELECT u.seq FROM PpDocUpdate u WHERE u.documentId = d.id)))
         """,
     )
     fun claimSeed(
         @Param("id") id: UUID,
         @Param("seededBy") seededBy: String,
         @Param("seededOn") seededOn: Instant,
+        @Param("staleBefore") staleBefore: Instant,
     ): Int
 
     /**

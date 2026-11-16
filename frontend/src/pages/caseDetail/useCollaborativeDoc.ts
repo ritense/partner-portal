@@ -51,6 +51,16 @@ export interface CollaborativeDoc {
      * panel re-reads the thread through the ordinary authorized GET.
      */
     commentsRevision: number
+    /**
+     * True once the transport has refused something this browser sent (close code 1009): the
+     * frame was larger than the server's buffer, so it was never stored and nothing resends it.
+     *
+     * Sticky for as long as the document is open, because the reconnect that follows looks
+     * exactly like a healthy connection and would otherwise go back to claiming everything is
+     * saved. Only the user can repair this — by retyping or re-importing — so the one thing the
+     * UI must not do is hide it.
+     */
+    saveRejected: boolean
 }
 
 /**
@@ -95,6 +105,9 @@ export function useCollaborativeDoc(
     }>({status: 'connecting', synced: false})
 
     const [peers, setPeers] = useState<PresentUser[]>([])
+    // Carries the document it is about, like the nudges below: a refusal on the file somebody
+    // navigated away from is not a warning about the one they are reading now.
+    const [rejectedIn, setRejectedIn] = useState<string>()
     // Carries the document it counts: a nudge for the file somebody just navigated away from is
     // not news about the one they opened.
     const [nudges, setNudges] = useState<{documentId?: string; count: number}>({count: 0})
@@ -143,6 +156,13 @@ export function useCollaborativeDoc(
         provider.on('closed', ({code}: {code: number}) => {
             if (code === POLICY_VIOLATION) {
                 setConnection({doc, status: 'denied', synced: false})
+            } else if (code === MESSAGE_TOO_BIG) {
+                // The server threw away a frame this browser sent because it did not fit in its
+                // buffer. Unlike every other close on this socket, something was lost: the update
+                // lived only in this Y.Doc, the provider does not replay it on reconnect, and the
+                // header would otherwise go back to saying everything is saved. Reconnecting is
+                // still right — the rest of the document keeps working — but silently is not.
+                setRejectedIn(documentId)
             } else if (code === AUTHORIZATION_EXPIRED) {
                 // Exactly what a 401 on any other request does. Every keystroke is already on
                 // the server, so nothing is lost.
@@ -185,6 +205,7 @@ export function useCollaborativeDoc(
         synced: current && connection.synced,
         peers,
         commentsRevision: nudges.documentId === documentId ? nudges.count : 0,
+        saveRejected: rejectedIn === documentId,
     }
 }
 
@@ -216,6 +237,12 @@ const POLICY_VIOLATION = 1008
 
 /** The relay's own code for "your authorization lapsed" — see YRelayHandler.EXPIRED. */
 const AUTHORIZATION_EXPIRED = 4401
+
+/**
+ * RFC 6455's "message too big": the server could not buffer a frame this browser sent, and
+ * dropped the socket rather than the frame. The update is gone — see `saveRejected`.
+ */
+const MESSAGE_TOO_BIG = 1009
 
 /**
  * The portal's own message type on this socket: "the comments on this document changed". Well

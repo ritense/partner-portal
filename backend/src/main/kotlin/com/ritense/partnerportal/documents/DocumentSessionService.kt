@@ -20,6 +20,7 @@ import com.ritense.partnerportal.api.generated.model.DocumentSeedClaimDto
 import com.ritense.partnerportal.api.generated.model.DocumentSessionDto
 import com.ritense.partnerportal.cases.CaseDetailService
 import com.ritense.partnerportal.config.CurrentUser
+import com.ritense.partnerportal.documents.persistence.PpDocUpdateRepository
 import com.ritense.partnerportal.documents.persistence.PpDocument
 import com.ritense.partnerportal.documents.persistence.PpDocumentRepository
 import io.github.oshai.kotlinlogging.KotlinLogging
@@ -27,6 +28,7 @@ import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.security.access.AccessDeniedException
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import java.time.Duration
 import java.time.Instant
 import java.util.UUID
 
@@ -45,6 +47,7 @@ import java.util.UUID
 @Service
 class DocumentSessionService(
     private val documents: PpDocumentRepository,
+    private val updates: PpDocUpdateRepository,
     private val caseDetail: CaseDetailService,
     private val documentList: DocumentListService,
 ) {
@@ -101,14 +104,30 @@ class DocumentSessionService(
      *
      * The loser is not an error worth apologising for, but it must not look like a win: it gets a
      * 409 and does nothing, and the winner's import reaches it over the socket like any other edit.
+     *
+     * The claim is a lease rather than a one-time brand: a winner that never delivers its import
+     * must not leave the document blank forever. See [PpDocumentRepository.claimSeed] for the
+     * two conditions under which a claim can be retaken, and why both are needed.
      */
     @Transactional
     fun claimSeed(documentId: UUID): DocumentSeedClaimDto {
         val document = documents.findById(documentId).orElse(null) ?: denied(documentId)
         caseDetail.requireVisible(document.caseId.toString())
 
+        // One stored update and the question is closed: this document has real content, and an
+        // import on top of it would merge rather than replace — the document would hold its own
+        // contents twice, irreversibly. Asked here, where it reads as the rule it is, and asked
+        // again inside the UPDATE below, where it is the thing that settles a race.
+        if (updates.hasUpdates(documentId)) throw SeedAlreadyClaimedException(documentId)
+
         val seededOn = Instant.now()
-        val claimed = documents.claimSeed(documentId, currentUsername(), seededOn)
+        // A claim older than this on a document that still has nothing stored is a claim whose
+        // import never arrived, and may be taken over. Long enough that an import in progress is
+        // never interrupted — converting a file and sending the first update is a second or two
+        // — and short enough that somebody who reopens the document after a failure does not
+        // wait for it. The second opener of a `.docx` is well inside it and still loses.
+        val claimed =
+            documents.claimSeed(documentId, currentUsername(), seededOn, seededOn.minus(SEED_LEASE))
         if (claimed == 0) throw SeedAlreadyClaimedException(documentId)
 
         logger.info { "Seed claim for document $documentId won by ${currentUsername()}" }
@@ -136,7 +155,15 @@ class DocumentSessionService(
             documentId = id.toString(),
             // False means "nobody has imported the Valtimo file yet", which is the client's cue
             // to try the claim once it has synced and found the document empty.
-            seeded = seededOn != null,
+            //
+            // A claim is not an import. `seeded_on` is set before the content is sent and stays
+            // set if the sending fails, so a document can be marked seeded and be empty — and
+            // answering `true` for one of those is what makes a transient failure permanent:
+            // every client is told not to import, forever, and nothing ever writes the file's
+            // contents. The log is the evidence; only a document that has actually stored
+            // something is seeded. The read is skipped entirely for the unclaimed case, which is
+            // every first open.
+            seeded = seededOn != null && updates.hasUpdates(id),
         )
 
     /**
@@ -155,5 +182,11 @@ class DocumentSessionService(
 
     companion object {
         private val logger = KotlinLogging.logger {}
+
+        /**
+         * How long a seed claim holds before an empty document may be imported by somebody else.
+         * See [PpDocumentRepository.claimSeed] for why a claim expires at all.
+         */
+        private val SEED_LEASE: Duration = Duration.ofSeconds(30)
     }
 }

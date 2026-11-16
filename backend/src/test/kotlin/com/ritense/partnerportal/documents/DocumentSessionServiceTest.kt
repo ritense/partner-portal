@@ -18,6 +18,7 @@ package com.ritense.partnerportal.documents
 
 import com.ritense.partnerportal.api.generated.model.CaseDocumentDto
 import com.ritense.partnerportal.cases.CaseDetailService
+import com.ritense.partnerportal.documents.persistence.PpDocUpdateRepository
 import com.ritense.partnerportal.documents.persistence.PpDocument
 import com.ritense.partnerportal.documents.persistence.PpDocumentRepository
 import com.ritense.partnerportal.valtimo.ValtimoCaseRow
@@ -26,6 +27,7 @@ import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
+import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
@@ -33,12 +35,14 @@ import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.security.access.AccessDeniedException
+import java.time.Duration
 import java.time.Instant
 import java.util.Optional
 import java.util.UUID
 
 class DocumentSessionServiceTest {
     private val documents: PpDocumentRepository = mock()
+    private val updates: PpDocUpdateRepository = mock()
     private val caseDetail: CaseDetailService = mock()
     private val documentList: DocumentListService = mock()
     private lateinit var service: DocumentSessionService
@@ -69,7 +73,7 @@ class DocumentSessionServiceTest {
 
     @BeforeEach
     fun setUp() {
-        service = DocumentSessionService(documents, caseDetail, documentList)
+        service = DocumentSessionService(documents, updates, caseDetail, documentList)
         whenever(documentList.requireEditable(caseId.toString(), resourceId)).thenReturn(docx)
         whenever(caseDetail.requireVisible(caseId.toString())).thenReturn(ValtimoCaseRow(id = caseId.toString()))
     }
@@ -122,21 +126,75 @@ class DocumentSessionServiceTest {
     fun `an already-seeded session tells the client not to import`() {
         whenever(documents.findByCaseIdAndValtimoResourceId(caseId, resourceId))
             .thenReturn(row(seededOn = Instant.parse("2026-11-16T16:00:00Z")))
+        whenever(updates.hasUpdates(documentId)).thenReturn(true)
 
         service.open(caseId.toString(), resourceId).seeded shouldBe true
     }
 
     @Test
+    fun `a claimed document that stored nothing reports unseeded, so the next opener imports it`() {
+        // The shape every document is left in when an import is claimed and then never arrives:
+        // seeded_on set, pp_doc_update empty. Answering `true` here is what turned a dropped
+        // socket into a permanently blank document — nobody is ever told to import it again.
+        whenever(documents.findByCaseIdAndValtimoResourceId(caseId, resourceId))
+            .thenReturn(row(seededOn = Instant.parse("2026-11-16T16:00:00Z")))
+        whenever(updates.hasUpdates(documentId)).thenReturn(false)
+
+        service.open(caseId.toString(), resourceId).seeded shouldBe false
+    }
+
+    @Test
+    fun `an unclaimed document does not ask the log whether it was seeded`() {
+        whenever(documents.findByCaseIdAndValtimoResourceId(caseId, resourceId)).thenReturn(row())
+
+        service.open(caseId.toString(), resourceId).seeded shouldBe false
+
+        // Every first open takes this path; there is nothing to count.
+        verify(updates, never()).hasUpdates(any())
+    }
+
+    @Test
     fun `the first claim wins and every later one is a conflict`() {
         whenever(documents.findById(documentId)).thenReturn(Optional.of(row()))
-        whenever(documents.claimSeed(eq(documentId), any(), any())).thenReturn(1).thenReturn(0)
+        whenever(documents.claimSeed(eq(documentId), any(), any(), any())).thenReturn(1).thenReturn(0)
 
         service.claimSeed(documentId).documentId shouldBe documentId.toString()
 
-        // Zero rows updated means somebody else's UPDATE got there first. Answering with a
-        // success would have the loser import the .docx a second time, and a CRDT merges rather
-        // than overwrites, so the document would hold its own contents twice, permanently.
+        // Zero rows updated means somebody else's UPDATE got there first — and got there within
+        // the lease, since the statement would have granted a stale one. Answering with a success
+        // would have the loser import the .docx a second time, and a CRDT merges rather than
+        // overwrites, so the document would hold its own contents twice, permanently.
         shouldThrow<SeedAlreadyClaimedException> { service.claimSeed(documentId) }
+    }
+
+    @Test
+    fun `a stale claim on a document that stored nothing can be retaken`() {
+        whenever(documents.findById(documentId))
+            .thenReturn(Optional.of(row(seededOn = Instant.parse("2026-11-16T16:00:00Z"))))
+        whenever(updates.hasUpdates(documentId)).thenReturn(false)
+        whenever(documents.claimSeed(eq(documentId), any(), any(), any())).thenReturn(1)
+
+        service.claimSeed(documentId).documentId shouldBe documentId.toString()
+
+        // The claim the statement is allowed to overwrite is one older than the lease — not any
+        // claim, or the second opener of a .docx would take it from the first mid-import.
+        val takenAt = argumentCaptor<Instant>()
+        val staleBefore = argumentCaptor<Instant>()
+        verify(documents).claimSeed(eq(documentId), any(), takenAt.capture(), staleBefore.capture())
+        Duration.between(staleBefore.firstValue, takenAt.firstValue) shouldBe Duration.ofSeconds(30)
+    }
+
+    @Test
+    fun `a document that has stored updates can never be reclaimed, however old the claim`() {
+        whenever(documents.findById(documentId))
+            .thenReturn(Optional.of(row(seededOn = Instant.parse("2020-01-01T00:00:00Z"))))
+        // One stored update is a real document. Importing over it would merge, not replace.
+        whenever(updates.hasUpdates(documentId)).thenReturn(true)
+        // Even if the statement would have granted it, the claim is refused before it runs.
+        whenever(documents.claimSeed(eq(documentId), any(), any(), any())).thenReturn(1)
+
+        shouldThrow<SeedAlreadyClaimedException> { service.claimSeed(documentId) }
+        verify(documents, never()).claimSeed(any(), any(), any(), any())
     }
 
     @Test
@@ -145,7 +203,7 @@ class DocumentSessionServiceTest {
         whenever(caseDetail.requireVisible(caseId.toString())).thenThrow(AccessDeniedException("denied"))
 
         shouldThrow<AccessDeniedException> { service.claimSeed(documentId) }
-        verify(documents, never()).claimSeed(any(), any(), any())
+        verify(documents, never()).claimSeed(any(), any(), any(), any())
     }
 
     @Test

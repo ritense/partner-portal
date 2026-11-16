@@ -33,4 +33,18 @@ interface PpDocUpdateRepository : JpaRepository<PpDocUpdate, Long> {
     fun payloads(
         @Param("documentId") documentId: UUID,
     ): List<ByteArray>
+
+    /**
+     * Whether anything was ever durably stored for this document — the question `seeded_on` on
+     * its own cannot answer.
+     *
+     * `seeded_on` records that somebody was *allowed* to import, which is set before the import
+     * arrives and stays set whether or not it ever does. The log is the only evidence that it
+     * did. `EXISTS` rather than a count because no caller wants the number, and the payloads are
+     * large enough that nobody should read a row to learn that one exists.
+     */
+    @Query("SELECT COUNT(u) > 0 FROM PpDocUpdate u WHERE u.documentId = :documentId")
+    fun hasUpdates(
+        @Param("documentId") documentId: UUID,
+    ): Boolean
 }

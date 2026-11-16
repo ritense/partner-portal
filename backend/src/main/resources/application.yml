@@ -103,6 +103,16 @@ partnerportal:
         # of anyone who no longer qualifies. Shorter is safer and costs more Valtimo calls; the
         # typing path itself is unaffected either way, because it makes none.
         reauthorize-interval: ${PP_COLLAB_REAUTHORIZE_INTERVAL:PT5M}
+        # The largest single WebSocket frame the relay will accept, in bytes. 2 MiB.
+        #
+        # This is a limit on document size wearing transport clothes: importing a file is one Yjs
+        # update of roughly 1.5x the source text, so Tomcat's own 8 KB default silently capped
+        # documents at about 5 KB of text — over it, the socket was closed with 1009 and the
+        # import was lost with nothing to resend it. 2 MiB covers ~1.3 MB of source text.
+        #
+        # Tomcat allocates this per session, so the real cost is this number times the number of
+        # people editing at once, not times the number of documents. See CollabWebSocketConfig.
+        max-frame-bytes: ${PP_COLLAB_MAX_FRAME_BYTES:2097152}
     # The display half of `Betrokken:` — see PartnerPortalProperties.participants for why it is
     # config rather than data. Bracket keys because the usernames contain dots.
     #

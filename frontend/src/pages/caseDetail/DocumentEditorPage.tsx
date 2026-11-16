@@ -90,10 +90,8 @@ export function DocumentEditorPage() {
         [user],
     )
 
-    const {doc, awareness, status, synced, peers, commentsRevision} = useCollaborativeDoc(
-        session.data?.documentId,
-        me,
-    )
+    const {doc, awareness, status, synced, peers, commentsRevision, saveRejected} =
+        useCollaborativeDoc(session.data?.documentId, me)
 
     const file = useMemo(
         () => documents.data?.documents.find((row) => row.resourceId === resourceId),
@@ -334,7 +332,7 @@ export function DocumentEditorPage() {
                         </Tag>
                     )}
                     <span className="document-editor__status" role="status">
-                        {t(`caseDetail.editor.connection.${connectionKey(status, synced)}`)}
+                        {t(`caseDetail.editor.connection.${connectionKey(status, synced, saveRejected)}`)}
                     </span>
                     <PresenceBar people={peers} />
                 </div>
@@ -440,6 +438,14 @@ export function DocumentEditorPage() {
                 />
             </div>
 
+            {/* A line in the status area is too easy to miss for something the user has to act
+                on: this text is the only warning that what is on screen is not what is stored. */}
+            {saveRejected && (
+                <p className="document-editor__error" role="alert">
+                    {t('caseDetail.editor.connection.rejectedBody')}
+                </p>
+            )}
+
             {importError && (
                 <p className="document-editor__error" role="alert">
                     {importError}
@@ -462,8 +468,15 @@ export function DocumentEditorPage() {
     )
 }
 
-/** `connecting` and connected-but-not-synced read the same to a user: not ready. */
-function connectionKey(status: string, synced: boolean): string {
+/**
+ * `connecting` and connected-but-not-synced read the same to a user: not ready.
+ *
+ * A refused frame outranks all of them. The socket comes straight back up after a 1009 and every
+ * other signal says healthy, so reporting the connection would be reporting the wrong thing: what
+ * the user needs to know is not that the line is up but that something they wrote is not stored.
+ */
+function connectionKey(status: string, synced: boolean, saveRejected: boolean): string {
+    if (saveRejected) return 'rejected'
     if (status === 'disconnected') return 'disconnected'
     return synced && status === 'connected' ? 'saved' : 'connecting'
 }
