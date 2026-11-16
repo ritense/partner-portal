@@ -25,7 +25,11 @@
     "back": "Terug naar dossiers",
     "notFound": "Dit dossier is niet gevonden.",
     "error": "Er ging iets mis bij het laden van dit dossier.",
-    "placeholder": "De inhoud van dit dossier volgt."
+    "tabs": {
+      "label": "Dossieronderdelen",
+      "empty": "Er zijn voor dit dossier geen onderdelen beschikbaar.",
+      "unsupported": "Dit onderdeel is niet beschikbaar in het Partnerportaal."
+    }
   },
   "placeholder": { "title": "Nog niet beschikbaar", "body": "Dit onderdeel is nog niet gebouwd." }
 }
