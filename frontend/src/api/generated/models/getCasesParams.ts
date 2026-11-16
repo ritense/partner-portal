@@ -6,8 +6,8 @@
  */
 
 export type GetCasesParams = {
-    soort?: string;
-    status?: string;
-    onlyOpenTasks?: boolean;
-    q?: string;
-};
+    soort?: string
+    status?: string
+    onlyOpenTasks?: boolean
+    q?: string
+}

@@ -21,5 +21,34 @@
     "count_other": "{{count}} dossiers",
     "empty": "Er zijn geen dossiers die aan uw selectie voldoen."
   },
+  "caseDetail": {
+    "zaaknummer": "Zaaknummer {{zaaknummer}}",
+    "betrokken": "Betrokken:",
+    "betrokkenEmpty": "geen organisaties vastgelegd",
+    "tabsLabel": "Onderdelen van dit dossier",
+    "tabs": {
+      "gegevens": "Gegevens", "voortgang": "Voortgang", "formulieren": "Formulieren",
+      "documenten": "Documenten", "taken": "Taken", "gesprek": "Gesprek"
+    },
+    "documenten": {
+      "title": "Documenten",
+      "columns": {
+        "naam": "Naam", "status": "Status", "versie": "Versie",
+        "gewijzigdDoor": "Laatst gewijzigd door", "datum": "Datum"
+      },
+      "status": { "editable": "Bewerkbaar", "readonly": "Alleen lezen" },
+      "conceptVersion": "concept",
+      "empty": "Er zijn nog geen documenten bij dit dossier.",
+      "note": "U ziet de documenten die bij dit dossier horen.",
+      "errorTitle": "De documenten konden niet worden opgehaald.",
+      "downloadError": "Het bestand kon niet worden gedownload."
+    },
+    "errors": {
+      "deniedTitle": "U heeft geen toegang tot dit dossier.",
+      "deniedBody": "U bent geen betrokkene bij dit dossier. Neem contact op met Zorginstituut Nederland als dit niet klopt.",
+      "loadTitle": "Dit dossier kon niet worden geladen.",
+      "loadBody": "Probeer het later opnieuw."
+    }
+  },
   "placeholder": { "title": "Nog niet beschikbaar", "body": "Dit onderdeel is nog niet gebouwd." }
 }

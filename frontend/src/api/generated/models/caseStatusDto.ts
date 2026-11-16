@@ -6,7 +6,7 @@
  */
 
 export interface CaseStatusDto {
-    key: string;
-    title: string;
-    color: string;
+    key: string
+    title: string
+    color: string
 }

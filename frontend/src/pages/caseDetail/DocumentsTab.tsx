@@ -1,0 +1,187 @@
+/*
+ * Copyright 2026 Ritense BV, the Netherlands.
+ *
+ * Licensed under EUPL, Version 1.2 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" basis,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+import {useState} from 'react'
+import {useParams} from 'react-router-dom'
+import {useTranslation} from 'react-i18next'
+import {
+    DataTable,
+    DataTableSkeleton,
+    Table,
+    TableBody,
+    TableCell,
+    TableContainer,
+    TableHead,
+    TableHeader,
+    TableRow,
+    Tag,
+} from '@carbon/react'
+import {Document} from '@carbon/react/icons'
+import {downloadDocument, useCaseDocuments} from '@/api/documents'
+import type {CaseDocumentDto} from '@/api/generated/models/caseDocumentDto'
+import {EmptyState} from '@/components/EmptyState'
+import {ErrorState} from '@/components/ErrorState'
+import {documentTagType} from '@/pages/caseDetail/documentStatusTag'
+import {formatDate} from '@/utils/formatDate'
+
+interface TableCellShape {
+    info: {header: string}
+    value: unknown
+}
+
+/**
+ * The Documenten tab: Valtimo's `relatedFiles` for this case, as the prototype's table.
+ *
+ * Every row downloads for now. From Phase 4 an editable row opens the collaborative editor
+ * instead, which is why the status column exists before there is anything to edit.
+ *
+ * The footer copy is not the mockup's. The drawn sentence promises a virus scan and
+ * per-organisation sharing, and this stack does neither: files follow the case, and scanning
+ * belongs to whoever owns the store — which, by design, is Valtimo. A sentence that gets read
+ * aloud and then contradicted costs more than it buys.
+ */
+export function DocumentsTab() {
+    const {t} = useTranslation()
+    const {caseId = ''} = useParams()
+    const {data, isLoading, error} = useCaseDocuments(caseId)
+    const [downloadError, setDownloadError] = useState<string | null>(null)
+
+    const headers = [
+        {key: 'naam', header: t('caseDetail.documenten.columns.naam')},
+        {key: 'status', header: t('caseDetail.documenten.columns.status')},
+        {key: 'versie', header: t('caseDetail.documenten.columns.versie')},
+        {key: 'gewijzigdDoor', header: t('caseDetail.documenten.columns.gewijzigdDoor')},
+        {key: 'datum', header: t('caseDetail.documenten.columns.datum')},
+    ]
+
+    if (error) {
+        return (
+            <ErrorState
+                title={t('caseDetail.documenten.errorTitle')}
+                description={t('caseDetail.errors.loadBody')}
+            />
+        )
+    }
+
+    if (isLoading || !data) {
+        return (
+            <DataTableSkeleton headers={headers} columnCount={5} rowCount={4} showHeader={false} />
+        )
+    }
+
+    const documents = data.documents
+    const byId = new Map<string, CaseDocumentDto>(documents.map((doc) => [doc.resourceId, doc]))
+    const tableRows = documents.map((doc) => ({
+        id: doc.resourceId,
+        naam: doc.naam,
+        status: doc.editable
+            ? t('caseDetail.documenten.status.editable')
+            : t('caseDetail.documenten.status.readonly'),
+        versie: doc.versie === 'concept' ? t('caseDetail.documenten.conceptVersion') : doc.versie,
+        gewijzigdDoor: doc.gewijzigdDoor || '—',
+        datum: doc.datum ? formatDate(doc.datum) : '—',
+    }))
+
+    const download = (doc: CaseDocumentDto) => {
+        setDownloadError(null)
+        downloadDocument(caseId, doc.resourceId, doc.naam).catch((err: unknown) => {
+            setDownloadError(err instanceof Error ? err.message : t('caseDetail.documenten.downloadError'))
+        })
+    }
+
+    const renderCell = (cell: TableCellShape, original: CaseDocumentDto | undefined) => {
+        if (cell.info.header === 'naam' && original) {
+            return (
+                <span className="documents-tab__name">
+                    <Document size={16} />
+                    <button
+                        type="button"
+                        className="documents-tab__link"
+                        onClick={() => download(original)}
+                    >
+                        {original.naam}
+                    </button>
+                </span>
+            )
+        }
+        if (cell.info.header === 'status' && original) {
+            return (
+                <Tag type={documentTagType(original.editable)} size="sm">
+                    {cell.value as string}
+                </Tag>
+            )
+        }
+        return cell.value as string
+    }
+
+    return (
+        <div className="documents-tab">
+            <div className="documents-tab__heading">
+                <h2>{t('caseDetail.documenten.title')}</h2>
+            </div>
+
+            <div className="documents-tab__card">
+                <DataTable rows={tableRows} headers={headers}>
+                    {({rows, headers: dataHeaders, getTableProps, getHeaderProps, getRowProps}) => (
+                        <TableContainer>
+                            <Table {...getTableProps()}>
+                                <TableHead>
+                                    <TableRow>
+                                        {dataHeaders.map((header) => {
+                                            const {key, ...headerProps} = getHeaderProps({header})
+                                            return (
+                                                <TableHeader key={key} {...headerProps}>
+                                                    {header.header}
+                                                </TableHeader>
+                                            )
+                                        })}
+                                    </TableRow>
+                                </TableHead>
+                                <TableBody>
+                                    {rows.map((row) => {
+                                        const {key, ...rowProps} = getRowProps({row})
+                                        const original = byId.get(row.id)
+                                        return (
+                                            <TableRow key={key} {...rowProps}>
+                                                {row.cells.map((cell) => (
+                                                    <TableCell key={cell.id}>
+                                                        {renderCell(cell, original)}
+                                                    </TableCell>
+                                                ))}
+                                            </TableRow>
+                                        )
+                                    })}
+                                </TableBody>
+                            </Table>
+                            {tableRows.length === 0 && (
+                                <div className="documents-tab__empty">
+                                    <EmptyState title={t('caseDetail.documenten.empty')} />
+                                </div>
+                            )}
+                        </TableContainer>
+                    )}
+                </DataTable>
+            </div>
+
+            {downloadError && (
+                <p className="documents-tab__error" role="alert">
+                    {downloadError}
+                </p>
+            )}
+
+            <p className="documents-tab__note">{t('caseDetail.documenten.note')}</p>
+        </div>
+    )
+}

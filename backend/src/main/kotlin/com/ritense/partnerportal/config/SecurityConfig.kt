@@ -16,8 +16,11 @@
 
 package com.ritense.partnerportal.config
 
+import com.ritense.partnerportal.api.generated.endpoint.GetCase
+import com.ritense.partnerportal.api.generated.endpoint.GetCaseDocuments
 import com.ritense.partnerportal.api.generated.endpoint.GetCases
 import com.ritense.partnerportal.api.generated.endpoint.GetCurrentUser
+import com.ritense.partnerportal.documents.DocumentBinaryController
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
@@ -59,6 +62,15 @@ class SecurityConfig(
                     .requestMatchers(HttpMethod.POST, "/api/demo/reset")
                     .permitAll()
                     .requestMatchers(HttpMethod.GET, GetCases.Handler.pathTemplate)
+                    .authenticated()
+                    .requestMatchers(HttpMethod.GET, GetCase.Handler.pathTemplate)
+                    .authenticated()
+                    .requestMatchers(HttpMethod.GET, GetCaseDocuments.Handler.pathTemplate)
+                    .authenticated()
+                    // The download has no generated handler to take a path template from —
+                    // Wirespec cannot express a binary response — so the constant lives on the
+                    // controller and is referenced here rather than written twice.
+                    .requestMatchers(HttpMethod.GET, DocumentBinaryController.DOWNLOAD_PATH)
                     .authenticated()
                     .requestMatchers(HttpMethod.GET, GetCurrentUser.Handler.pathTemplate)
                     .authenticated()

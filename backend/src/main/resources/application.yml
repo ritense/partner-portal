@@ -79,8 +79,23 @@ partnerportal:
             status: status
             created-on: createdOn
             modified-on: modifiedOn
+            # Carries the `$.participants` array the Betrokken line names. A list column is the
+            # only way to get at it: a document's content is absent from every other Valtimo
+            # REST representation, and the column really does come back as a JSON array.
+            participants: participants
     tasks:
         section-task-prefix: "sectie-"
+    documents:
+        # Lowercase, no dot. Anything else is listed as `Alleen lezen` and downloads only.
+        editable-extensions: [docx, doc, odt, html, htm, md, txt, rtf]
+    # The display half of `Betrokken:` — see PartnerPortalProperties.participants for why it is
+    # config rather than data. Bracket keys because the usernames contain dots.
+    participants:
+        "[j.jansen@farmabv.nl]": { organisation: "Farma BV", role: "farmaceut" }
+        "[m.devries@neurologie.nl]": { organisation: "Beroepsvereniging Neurologie", role: "beroepsgroep" }
+        "[s.bakker@zn.nl]": { organisation: "Zorgverzekeraars Nederland", role: "zorgverzekeraars" }
+        "[p.willems@hoofdpijnvereniging.nl]":
+            { organisation: "Patiëntenvereniging Hoofdpijn", role: "patiëntenorganisatie" }
 
 management:
     endpoints:

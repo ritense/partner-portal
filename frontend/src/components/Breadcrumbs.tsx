@@ -1,0 +1,50 @@
+/*
+ * Copyright 2026 Ritense BV, the Netherlands.
+ *
+ * Licensed under EUPL, Version 1.2 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" basis,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+import {Link} from 'react-router-dom'
+import {Breadcrumb, BreadcrumbItem} from '@carbon/react'
+
+export interface Crumb {
+    label: string
+    /** Omitted on the last crumb, which is the page you are already on. */
+    to?: string
+}
+
+/**
+ * Carbon's `Breadcrumb`, used as-is — unlike the header and the nav, its visual language is the
+ * prototype's already, so there is nothing to fight.
+ *
+ * Each linked crumb renders a react-router `Link` through `BreadcrumbItem`'s `as` prop rather
+ * than a bare `href`, so following one stays a client-side navigation and the Dossiers table's
+ * filters survive in the history entry behind it.
+ */
+export function Breadcrumbs({crumbs}: {crumbs: Crumb[]}) {
+    return (
+        <Breadcrumb noTrailingSlash className="pp-breadcrumbs">
+            {crumbs.map((crumb) => (
+                <BreadcrumbItem
+                    key={`${crumb.label}-${crumb.to ?? 'current'}`}
+                    isCurrentPage={!crumb.to}
+                >
+                    {crumb.to ? (
+                        <Link to={crumb.to}>{crumb.label}</Link>
+                    ) : (
+                        <span>{crumb.label}</span>
+                    )}
+                </BreadcrumbItem>
+            ))}
+        </Breadcrumb>
+    )
+}

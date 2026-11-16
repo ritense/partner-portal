@@ -55,6 +55,23 @@ class ValtimoClientConfig {
         return builder.baseUrl(baseUrl).requestInterceptor(interceptor).build()
     }
 
+    /**
+     * For the second hop of a download: the pre-signed URL Valtimo mints, fetched server-side.
+     *
+     * Deliberately bare — no base URL, no interceptor, no credential. The URL already carries
+     * its own SigV4 signature in the query string, and sending an `Authorization` header
+     * alongside it is how an S3 implementation decides a request has two conflicting auth
+     * mechanisms. The portal holds no bucket credentials and never will; see [ValtimoClient].
+     *
+     * One operational note: the URL names the object store by its compose service name, because
+     * the signature covers the Host header and so the URL cannot be re-pointed. Inside the
+     * network that resolves. Running the backend on the host (the dev loop) it does not, and the
+     * fix is a hosts entry — the JVM equivalent of the `curl --resolve` the bootstrap and check
+     * scripts already use.
+     */
+    @Bean
+    fun objectStoreRestClient(builder: RestClient.Builder): RestClient = builder.build()
+
     @Bean
     fun authorizedClientManager(
         clients: ClientRegistrationRepository,

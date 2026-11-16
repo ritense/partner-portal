@@ -28,6 +28,17 @@ function extractErrorMessage(body: string): string {
     return body
 }
 
+/**
+ * Reads the status this module bolts onto the Error it throws below. Pages branch on it to tell
+ * "you may not see this" apart from "something broke" — the first is a sentence about
+ * permission, the second is an apology.
+ */
+export function errorStatus(error: unknown): number | undefined {
+    return typeof error === 'object' && error !== null && 'status' in error
+        ? (error as {status?: number}).status
+        : undefined
+}
+
 export async function customFetch<T>(
     url: string,
     options?: RequestInit

@@ -25,8 +25,6 @@ import com.ritense.partnerportal.domain.Zaaknummer
 import com.ritense.partnerportal.valtimo.ValtimoClient
 import com.ritense.partnerportal.valtimo.ValtimoInternalStatus
 import org.springframework.stereotype.Service
-import java.time.Instant
-import java.time.ZoneId
 
 @Service
 class CaseListService(
@@ -46,7 +44,7 @@ class CaseListService(
         // Each row is `items: [{key, value}]`, keyed by the list columns configured in Valtimo.
         val all =
             documents.map { row ->
-                val items = row.items.associate { it.key to it.value }
+                val items = row.columns()
                 CaseRow(
                     id = row.id,
                     naam = items.text(props.case.columns.naam),
@@ -55,7 +53,7 @@ class CaseListService(
                             props.case.zaaknummerPrefix,
                             items.instant(props.case.columns.createdOn),
                             items.long(props.case.columns.sequence),
-                            ZONE,
+                            CASE_ZONE,
                         ),
                     soort = items.text(props.case.columns.soort),
                     statusKey = items.text(props.case.columns.status).ifBlank { null },
@@ -96,10 +94,6 @@ class CaseListService(
             totalCount = rows.size.toLong(),
         )
     }
-
-    companion object {
-        private val ZONE: ZoneId = ZoneId.of("Europe/Amsterdam")
-    }
 }
 
 private fun CaseRow.toDto(statuses: Map<String, ValtimoInternalStatus>): CaseRowDto =
@@ -114,21 +108,3 @@ private fun CaseRow.toDto(statuses: Map<String, ValtimoInternalStatus>): CaseRow
     )
 
 private fun ValtimoInternalStatus.toDto(): CaseStatusDto = CaseStatusDto(key = key, title = title, color = color)
-
-private fun Map<String, Any?>.text(key: String): String = this[key]?.toString().orEmpty()
-
-private fun Map<String, Any?>.long(key: String): Long =
-    when (val value = this[key]) {
-        is Number -> value.toLong()
-        is String -> value.toLongOrNull() ?: 0L
-        else -> 0L
-    }
-
-private fun Map<String, Any?>.instant(key: String): Instant = instantOrNull(key) ?: error("Missing required date value for column '$key'")
-
-private fun Map<String, Any?>.instantOrNull(key: String): Instant? =
-    when (val value = this[key]) {
-        is String -> value.takeIf { it.isNotBlank() }?.let(Instant::parse)
-        is Number -> Instant.ofEpochMilli(value.toLong())
-        else -> null
-    }

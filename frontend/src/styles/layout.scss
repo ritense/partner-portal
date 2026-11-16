@@ -193,48 +193,13 @@
 }
 
 // ---------------------------------------------------------------------------
-// Dossiers
+// Tables
+//
+// Carbon's DataTable ships a grey header band and full-bleed borders; the prototype has
+// neither — blue column labels on white, hairline row rules. Written once as a mixin because
+// the Dossiers list and the Documenten tab are the same table twice.
 // ---------------------------------------------------------------------------
-.dossiers-page {
-  h1 {
-    font-size: 2rem;
-    font-weight: 300;
-    margin: 0 0 1.75rem;
-  }
-
-  &__filters {
-    display: flex;
-    align-items: flex-end;
-    gap: 1.5rem;
-    margin-bottom: 1.5rem;
-  }
-
-  &__search {
-    max-width: 35rem;
-    margin-bottom: 1.75rem;
-  }
-
-  // The table lives on a white card against the grey page, with the row count inside it.
-  &__card {
-    background-color: var(--pp-card-bg);
-    border: 1px solid var(--pp-border);
-    border-radius: 8px;
-    box-shadow: 0 1px 3px rgba(16, 24, 40, 0.06);
-    padding: 0.5rem 1.5rem 1.25rem;
-  }
-
-  &__count {
-    margin: 1rem 0 0;
-    color: var(--pp-text);
-    font-size: 0.9375rem;
-  }
-
-  &__empty {
-    padding: 2.5rem 0;
-  }
-
-  // Carbon's DataTable ships a grey header band and full-bleed borders; the prototype has
-  // neither — blue column labels on white, hairline row rules, name as a link.
+@mixin pp-data-table {
   .cds--data-table-container,
   .cds--data-table {
     background-color: transparent;
@@ -293,11 +258,64 @@
     white-space: normal;
     width: 36%;
   }
+}
 
-  // Naam reads as a link: in the prototype it opens the case, which this slice does not
-  // build yet — so it is styled, not linked.
+// The card both tables sit on: white against the grey page.
+@mixin pp-card {
+  background-color: var(--pp-card-bg);
+  border: 1px solid var(--pp-border);
+  border-radius: 8px;
+  box-shadow: 0 1px 3px rgba(16, 24, 40, 0.06);
+  padding: 0.5rem 1.5rem 1.25rem;
+}
+
+// ---------------------------------------------------------------------------
+// Dossiers
+// ---------------------------------------------------------------------------
+.dossiers-page {
+  @include pp-data-table;
+
+  h1 {
+    font-size: 2rem;
+    font-weight: 300;
+    margin: 0 0 1.75rem;
+  }
+
+  &__filters {
+    display: flex;
+    align-items: flex-end;
+    gap: 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+
+  &__search {
+    max-width: 35rem;
+    margin-bottom: 1.75rem;
+  }
+
+  // The table lives on a white card against the grey page, with the row count inside it.
+  &__card {
+    @include pp-card;
+  }
+
+  &__count {
+    margin: 1rem 0 0;
+    color: var(--pp-text);
+    font-size: 0.9375rem;
+  }
+
+  &__empty {
+    padding: 2.5rem 0;
+  }
+
+  // Naam opens the case.
   &__name {
     color: var(--pp-link);
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
   }
 
   // Numeric columns right-align, as in the prototype.
@@ -348,6 +366,170 @@
 
   .cds--checkbox-label {
     font-size: 0.9375rem;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Case detail — breadcrumb, header, tab bar
+// ---------------------------------------------------------------------------
+.pp-breadcrumbs {
+  margin-bottom: 1.25rem;
+
+  .cds--link,
+  a {
+    color: var(--pp-link);
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  .cds--breadcrumb-item--current span {
+    color: var(--pp-text);
+  }
+}
+
+.case-detail {
+  &__header {
+    margin-bottom: 1.5rem;
+  }
+
+  &__title {
+    font-size: 2rem;
+    font-weight: 300;
+    margin: 0 0 0.75rem;
+  }
+
+  &__meta {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin: 0 0 0.5rem;
+    font-size: 0.9375rem;
+    color: var(--pp-text);
+  }
+
+  &__participants {
+    margin: 0;
+    font-size: 0.9375rem;
+    color: var(--pp-text);
+  }
+
+  &__participants-label,
+  &__participant-role {
+    color: var(--pp-text-muted);
+  }
+
+  // Carbon's tab bar is a dark-bordered product control; the prototype's is a light rule with
+  // a navy underline under the selected label. Same call the header and nav already made.
+  .cds--tabs {
+    border-bottom: 1px solid var(--pp-border);
+    margin-bottom: 1.75rem;
+  }
+
+  .cds--tabs__nav-link {
+    font-size: 0.9375rem;
+    color: var(--pp-text);
+    border-bottom: 2px solid transparent;
+
+    &:hover {
+      color: var(--pp-link);
+    }
+  }
+
+  .cds--tabs__nav-item--selected .cds--tabs__nav-link {
+    color: var(--pp-navy);
+    font-weight: 600;
+    border-bottom-color: var(--pp-navy);
+  }
+
+  .cds--tab-content {
+    padding: 0;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Documenten tab
+// ---------------------------------------------------------------------------
+.documents-tab {
+  @include pp-data-table;
+
+  &__heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1rem;
+
+    h2 {
+      font-size: 1.25rem;
+      font-weight: 600;
+      margin: 0;
+    }
+  }
+
+  &__card {
+    @include pp-card;
+  }
+
+  &__empty {
+    padding: 2.5rem 0;
+  }
+
+  // Icon plus name, with the name a button rather than an anchor: the download goes through
+  // fetch so a refusal becomes an error the page can render, not a JSON document in a new tab.
+  &__name {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--pp-text-muted);
+  }
+
+  &__link {
+    background: none;
+    border: none;
+    padding: 0;
+    font: inherit;
+    color: var(--pp-link);
+    cursor: pointer;
+    text-align: left;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  &__error {
+    margin: 1rem 0 0;
+    font-size: 0.9375rem;
+    color: #a2191f;
+  }
+
+  &__note {
+    margin: 1.25rem 0 0;
+    font-size: 0.9375rem;
+    color: var(--pp-text-muted);
+    max-width: 48rem;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Error state — the counterpart to the empty state, for a request that failed
+// ---------------------------------------------------------------------------
+.error-state {
+  padding: 3rem 1rem;
+  text-align: center;
+
+  &__title {
+    font-size: 1.25rem;
+    font-weight: 400;
+    margin: 0 0 0.5rem;
+  }
+
+  &__desc {
+    color: var(--pp-text-muted);
+    margin: 0 auto;
+    max-width: 36rem;
   }
 }
 

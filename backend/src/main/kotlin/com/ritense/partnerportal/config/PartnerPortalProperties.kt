@@ -29,6 +29,15 @@ data class PartnerPortalProperties(
     val valtimo: Valtimo,
     val case: Case,
     val tasks: Tasks,
+    val documents: Documents,
+    /**
+     * Username -> the organisation and role the `Betrokken:` line names. Valtimo's
+     * `participants` is a flat array of usernames and its JSONPath rule is the whole
+     * access-control model, so the display labels are mapped here rather than by reshaping
+     * the document definition (Resolved Design Question 6). Demo-grade by construction: a
+     * username with no entry renders as itself, with no role.
+     */
+    val participants: Map<String, Participant> = emptyMap(),
 ) {
     data class Valtimo(
         val baseUrl: String,
@@ -50,9 +59,25 @@ data class PartnerPortalProperties(
         val status: String,
         val createdOn: String,
         val modifiedOn: String,
+        val participants: String,
     )
 
     data class Tasks(
         val sectionTaskPrefix: String,
+    )
+
+    data class Documents(
+        /**
+         * Which files the Documenten tab marks `Bewerkbaar`. Extension is all Valtimo's
+         * `relatedFiles` gives us to decide on, and it is all the editor needs: the live
+         * working copy is the portal's, so this says "the portal can open this", not
+         * "Valtimo permits editing".
+         */
+        val editableExtensions: List<String>,
+    )
+
+    data class Participant(
+        val organisation: String,
+        val role: String,
     )
 }

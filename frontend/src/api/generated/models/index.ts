@@ -5,9 +5,13 @@
  * OpenAPI spec version: 0.0.0
  */
 
-export * from "./caseListDto";
-export * from "./caseRowDto";
-export * from "./caseStatusDto";
-export * from "./currentUserDto";
-export * from "./errorResponseDto";
-export * from "./getCasesParams";
+export * from './caseDetailDto'
+export * from './caseDocumentDto'
+export * from './caseDocumentListDto'
+export * from './caseListDto'
+export * from './caseRowDto'
+export * from './caseStatusDto'
+export * from './currentUserDto'
+export * from './errorResponseDto'
+export * from './getCasesParams'
+export * from './participantDto'

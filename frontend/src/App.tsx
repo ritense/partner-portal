@@ -14,12 +14,30 @@
  * limitations under the License.
  */
 import {Suspense} from 'react'
+import type {ReactElement} from 'react'
 import {BrowserRouter, Route, Routes} from 'react-router-dom'
 import {GlobalTheme, Loading} from '@carbon/react'
 import {ToastProvider} from '@/providers/ToastProvider'
 import {QueryProvider} from '@/providers/QueryProvider'
 import {AppLayout} from '@/components/layout/AppLayout'
+import type {AppSubRoute} from '@/config/routes'
 import {allRoutes} from '@/config/routes'
+
+/**
+ * Sub-routes, still from the declarative table rather than hand-written JSX. Everything below a
+ * nav entry nests in the React Router sense — a child renders into its parent's `<Outlet/>` —
+ * which is how the case detail page becomes the layout for its own six tabs.
+ */
+function renderSubRoute(route: AppSubRoute, key: string): ReactElement {
+    if (route.index) return <Route key={key} index element={route.element} />
+    return (
+        <Route key={key} path={route.path} element={route.element}>
+            {route.children?.map((child, index) =>
+                renderSubRoute(child, `${key}/${child.path ?? index}`),
+            )}
+        </Route>
+    )
+}
 
 // No AuthProvider here, unlike the exchange scaffold: the browser holds no token. The BFF
 // is a confidential OIDC client and the session is an httpOnly cookie, so there is nothing
@@ -34,9 +52,15 @@ function App() {
                         <AppLayout>
                             <Suspense fallback={<Loading withOverlay={false} />}>
                                 <Routes>
-                                    {allRoutes.map(({path, element}) => (
-                                        <Route key={path} path={path} element={element} />
-                                    ))}
+                                    {allRoutes.flatMap(({path, element, children}) => [
+                                        <Route key={path} path={path} element={element} />,
+                                        ...(children ?? []).map((child) =>
+                                            renderSubRoute(
+                                                {...child, path: `${path}/${child.path}`},
+                                                `${path}/${child.path}`,
+                                            ),
+                                        ),
+                                    ])}
                                 </Routes>
                             </Suspense>
                         </AppLayout>
