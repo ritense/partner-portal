@@ -25,16 +25,11 @@ import org.springframework.web.socket.config.annotation.WebSocketConfigurer
 import org.springframework.web.socket.config.annotation.WebSocketHandlerRegistry
 
 /**
- * The relay's one line of wiring.
+ * The relay's one line of wiring. Raw WebSocket, not STOMP or SockJS, because the protocol on this
+ * socket is Yjs's and any framing of ours is framing `y-websocket` does not speak.
  *
- * Raw WebSocket, not STOMP and not SockJS: the protocol on this socket is Yjs's, the client is
- * `y-websocket`, and any framing of ours on top of it would be framing the client does not speak.
- * `@EnableWebSocket` rather than `@EnableWebSocketMessageBroker` for the same reason.
- *
- * No `setAllowedOrigins` here. Spring's own origin check would answer a rejection by closing the
- * socket after the upgrade, and the rejection we want is a 403 on the handshake with a line in the
- * log saying which origin asked — see [CollabHandshakeInterceptor], which also has to run for the
- * authorization check anyway.
+ * The origin check is [CollabHandshakeInterceptor]'s rather than `setAllowedOrigins`, which would
+ * reject by closing the socket after the upgrade instead of answering the handshake with a 403.
  */
 @Configuration
 @EnableWebSocket

@@ -14,13 +14,7 @@
  * limitations under the License.
  */
 
-/**
- * Raw ISO-8601 -> dd/mm/yyyy, matching the prototype. Local time is fine for a POC: the backend
- * sends an instant, and "today" reads the same for every persona in the demo.
- *
- * It lived beside the Dossiers table until the Documenten tab needed the same column; two copies
- * of a date format is how two screens start disagreeing about what a date looks like.
- */
+/** ISO-8601 -> dd/mm/yyyy, in local time. */
 export function formatDate(iso: string): string {
     const d = new Date(iso)
     if (Number.isNaN(d.getTime())) return '—'

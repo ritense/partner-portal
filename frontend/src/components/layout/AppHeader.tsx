@@ -36,13 +36,10 @@ export function AppHeader() {
     const {user} = useCurrentUser()
 
     /**
-     * CSRF is on since the first write endpoint, and that makes Spring Security's logout
-     * POST-only — the navigation that used to stand here is now a 405.
-     *
-     * A form, not `fetch`: logging out ends in a 302 to Keycloak's end-session endpoint, and only
-     * a top-level navigation can follow that cross-origin redirect and come back signed out. The
-     * token travels as the `_csrf` field because a form cannot set a header; the backend's plain
-     * (non-masking) CSRF handler accepts it either way, which is why it is configured that way.
+     * CSRF makes Spring Security's logout POST-only, so the plain navigation that stood here is
+     * now a 405. A form rather than `fetch`: logout ends in a 302 to Keycloak's end-session
+     * endpoint, which only a top-level navigation can follow. The token goes in `_csrf` because
+     * a form cannot set a header — which is why the backend uses the non-masking CSRF handler.
      */
     const handleLogout = () => {
         const form = document.createElement('form')

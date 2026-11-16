@@ -19,11 +19,7 @@ import type {CaseDocumentDto} from '@/api/generated/models/caseDocumentDto'
 import type {CaseDocumentListDto} from '@/api/generated/models/caseDocumentListDto'
 import {customFetch} from '@/api/mutator'
 
-/**
- * The upload ceiling, mirroring `spring.servlet.multipart.max-file-size` in the backend's
- * `application.yml`, which in turn mirrors Valtimo's. Checked here so a 25 MB mistake is a
- * sentence in the modal rather than a round trip that ends in a 413.
- */
+/** Mirrors `spring.servlet.multipart.max-file-size`, so an oversized file fails in the modal. */
 export const MAX_UPLOAD_BYTES = 25 * 1024 * 1024
 
 export interface CaseDocumentsResult {
@@ -46,17 +42,10 @@ export function useCaseDocuments(caseId: string): CaseDocumentsResult {
 }
 
 /**
- * The download, by hand, because the contract cannot carry it: Wirespec hard-codes
- * `application/json` on every response arm, so there is no generated hook to wrap.
- *
- * It still goes through `customFetch`, which has had an `application/octet-stream` branch
- * waiting since the first slice — that branch returns a `Blob`, and it also brings the 401
- * redirect and the `ErrorResponseDto` unwrapping with it. A plain `<a download>` would skip all
- * three and show the user a JSON error document in a new tab on a refusal.
- *
- * [fetchDocumentBlob] is the same request without the save dialog: the editor uses it to pull a
- * `.docx` through mammoth the first time anyone opens it, which happens in the browser because
- * the server never parses document content.
+ * The download, by hand: Wirespec hard-codes `application/json` on every response arm, so there
+ * is no generated hook to wrap. Still routed through `customFetch` for its octet-stream branch,
+ * the 401 redirect and the error unwrapping — a plain `<a download>` would skip all three and
+ * show a JSON error document in a new tab on a refusal.
  */
 export async function fetchDocumentBlob(caseId: string, resourceId: string): Promise<Blob> {
     const {data} = await customFetch<{data: Blob}>(
@@ -86,15 +75,9 @@ export async function downloadDocument(
 }
 
 /**
- * The upload, also by hand and for the same reason: multipart cannot be expressed in the
- * contract either.
- *
- * `FormData` deliberately gets no `Content-Type` — `customFetch` omits it so the browser can set
- * the multipart boundary — and the CSRF header it adds for every non-GET is what makes this the
- * first request in the app that could be refused for not carrying one.
- *
- * The answer is the new row as Valtimo now holds it, so the caller can refresh the list from the
- * server rather than guessing what it will say.
+ * The upload, by hand too: multipart cannot be expressed in the contract. `customFetch`
+ * deliberately sets no `Content-Type` for `FormData` — the browser must supply the multipart
+ * boundary itself, and naming the type here would omit it.
  */
 export async function uploadDocument(caseId: string, file: File): Promise<CaseDocumentDto> {
     const body = new FormData()

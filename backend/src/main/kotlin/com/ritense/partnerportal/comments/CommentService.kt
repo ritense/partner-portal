@@ -41,25 +41,12 @@ import java.time.Instant
 import java.util.UUID
 
 /**
- * Opmerkingen — the first writer the baseline migration's three tables have ever had.
+ * Opmerkingen: document-level comments, authorized by the same predicate as everything else —
+ * a thread belongs to a document, a document to a case, and `searchCases()` answers whether the
+ * caller may see that case.
  *
- * Everything load-bearing here is a repeat of a decision made earlier in this slice, which is the
- * point: there is one authorization predicate in this application and comments do not get a
- * second one. A thread belongs to a document, a document belongs to a case, and whether the
- * caller may read or write it is `searchCases()` answering whether that case is in their list —
- * the same question the Documenten tab, the download, the editing session, the WebSocket
- * handshake and `Versie vastleggen` all ask.
- *
- * Two things are deliberately *not* done, and both would be easy to add later:
- *
- * **A mention notifies nobody.** `@Zorginstituut` is plain text in the body; the browser styles it
- * against the case's own `Betrokken:` organisations and that is the whole feature. There is no
- * mail, no bell and no per-organisation routing, because a mention that silently fails to notify
- * is worse than a mention that visibly does not try.
- *
- * **Comments are not versioned, moderated or editable.** What was written stays written, with the
- * document version it was written against recorded beside it. Editing a remark somebody has
- * already answered is a feature with a design question behind it, not an omission.
+ * `@Zorginstituut` is plain text styled by the browser; mentions notify nobody. Comments are not
+ * editable or versioned, only tagged with the document version they were written against.
  */
 @Service
 class CommentService(
@@ -83,15 +70,7 @@ class CommentService(
         )
     }
 
-    /**
-     * Write a comment, then tell the room.
-     *
-     * The thread is created on first use rather than when the document is opened, so a document
-     * nobody has remarked on carries no row at all — and the create races exactly like
-     * `pp_document`'s does, with the partial unique index settling it and the loser reading the
-     * winner's thread. Two threads would split one conversation in half with nothing on screen
-     * to say so.
-     */
+    /** Write a comment, then nudge the room. The thread is created on first use. */
     @Transactional
     fun post(
         documentId: UUID,
@@ -108,25 +87,17 @@ class CommentService(
                 PpMessage(
                     id = UUID.randomUUID(),
                     threadId = thread.id,
-                    // CurrentUser, not Authentication.getName(): the latter is the OIDC `sub`, a
-                    // Keycloak UUID, and a panel attributing remarks to UUIDs would be a bug
-                    // nobody could read their way out of.
+                    // CurrentUser, not Authentication.getName(): the latter is the OIDC `sub`,
+                    // a Keycloak UUID.
                     author = CurrentUser.username(),
                     body = text,
                     createdOn = Instant.now(),
-                    // 0 means "no version has been committed", and the column records absence as
-                    // NULL so the prefix is simply not drawn.
                     committedVersion = document.committedVersion.takeIf { it > 0 },
                 ),
             )
 
-        // The nudge. Everyone with this document open hears that the thread changed and refetches
-        // it through the ordinary authorized GET; nobody is sent anybody else's text over a socket
-        // that was authorized minutes ago. Sending it inside the transaction is the one wrinkle:
-        // a listener that refetches before this commits would miss the new row and be nudged for
-        // nothing. The panel is idempotent about that — the next nudge or the next open corrects
-        // it — and the alternative, an after-commit hook, is machinery for a race measured in
-        // microseconds against a round trip measured in milliseconds.
+        // The frame carries no text: listeners refetch through the authorized GET, so nobody is
+        // sent anybody else's words over a socket that was authorized minutes ago.
         rooms.broadcast(documentId, YFrames.commentsChangedFrame())
 
         logger.debug { "Comment ${saved.id} posted on document $documentId by ${saved.author}" }
@@ -134,12 +105,8 @@ class CommentService(
     }
 
     /**
-     * Everything in this thread has now been seen by this reader.
-     *
-     * The marker is the newest message's id rather than a count or a timestamp: a count is wrong
-     * for everybody else and a timestamp invites clock questions, whereas "I had this message on
-     * screen" stays true forever. A reader who opens an empty thread records no marker at all,
-     * which costs nothing — the first comment they see afterwards is unread, correctly.
+     * Everything in this thread has now been seen by this reader. The marker is the newest
+     * message's id rather than a count or a timestamp, both of which go stale.
      */
     @Transactional
     fun markRead(documentId: UUID): CommentReadStateDto {
@@ -157,12 +124,8 @@ class CommentService(
     }
 
     /**
-     * How many messages this reader has not seen, counted over the list the panel already loaded
-     * rather than in SQL.
-     *
-     * A document-level thread is a handful of remarks and the caller holds all of them, so a
-     * second round trip to count them would be the expensive option. Own messages never count:
-     * writing something is reading it.
+     * How many messages this reader has not seen, counted over the list already loaded rather than
+     * in SQL. Own messages never count.
      */
     private fun unreadCount(
         comments: List<PpMessage>,
@@ -175,8 +138,7 @@ class CommentService(
                 .orElse(null)
                 ?.lastReadMessageId
 
-        // -1 for "never read" and for a marker pointing at a message that is no longer there,
-        // which both mean the same thing: start counting from the beginning.
+        // -1 covers both "never read" and a marker pointing at a message that is gone.
         val seenUpTo = comments.indexOfFirst { it.id == lastRead }
         return comments.drop(seenUpTo + 1).count { it.author != username }
     }
@@ -187,9 +149,8 @@ class CommentService(
                 threads.saveAndFlush(
                     PpThread(
                         id = UUID.randomUUID(),
-                        // Kept alongside document_id, not derived from it: access to a thread is
-                        // decided by asking Valtimo about the case, and that question should not
-                        // need a join to ask.
+                        // Kept alongside document_id so the authorization question can be asked
+                        // without a join.
                         caseId = document.caseId,
                         documentId = document.id,
                         createdOn = Instant.now(),
@@ -201,11 +162,8 @@ class CommentService(
             }
 
     /**
-     * The document, if the caller may see the case it belongs to.
-     *
-     * A document id that names nothing is refused rather than reported missing, for the reason
-     * [com.ritense.partnerportal.documents.DocumentVersionService] gives: a 404 here would confirm
-     * which document ids exist to somebody enumerating them.
+     * The document, if the caller may see the case it belongs to. An unknown id is refused rather
+     * than reported missing, so a 404 cannot confirm which document ids exist.
      */
     private fun visibleDocument(documentId: UUID): PpDocument {
         val document =
@@ -226,11 +184,7 @@ class CommentService(
         )
 
     companion object {
-        /**
-         * Long enough for a paragraph of reasoning, short enough that the column is not a place to
-         * paste a document into. The body is `TEXT`, so this is a product decision rather than a
-         * storage one.
-         */
+        /** A product limit, not a storage one — the column is `TEXT`. */
         const val MAX_BODY_LENGTH = 4000
 
         private val EMPTY = DocumentCommentListDto(comments = emptyList(), unreadCount = 0)

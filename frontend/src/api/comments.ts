@@ -30,16 +30,9 @@ export interface CommentsResult {
 }
 
 /**
- * One document's thread, oldest first. The same thin 200-unwrap every read in this app uses.
- *
- * `documentId` is empty until the session POST has answered and the generated hook is
- * `enabled: !!documentId`, so the query simply does not run until there is something to ask
- * about — the same arrangement the version list uses.
- *
- * There is no `refetchInterval` here. New comments arrive because the server nudges everyone in
- * the document over the editor's own socket and the panel invalidates this query; see
- * `useCollaborativeDoc`. Polling was the stated fallback and is four lines away if that ever
- * needs undoing.
+ * One document's thread, oldest first. Not polled: new comments arrive because the server nudges
+ * everyone in the document over the editor's socket and the panel invalidates this query, in
+ * `useCollaborativeDoc`.
  */
 export function useComments(documentId: string | undefined): CommentsResult {
     const query = useListDocumentComments(documentId ?? '')
@@ -64,11 +57,7 @@ export async function postComment(documentId: string, body: string): Promise<Doc
     return response.data
 }
 
-/**
- * "I have seen everything in this thread." Fire-and-forget by design: an unread badge that fails
- * to clear is a cosmetic annoyance, and interrupting somebody reading a conversation with an
- * error about the act of reading it would be worse than leaving the number on screen.
- */
+/** Fire-and-forget: a badge that fails to clear is not worth interrupting a reader for. */
 export async function markCommentsRead(documentId: string): Promise<void> {
     await markDocumentCommentsRead(documentId)
 }

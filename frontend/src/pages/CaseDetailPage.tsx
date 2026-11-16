@@ -35,14 +35,7 @@ function useSelectedTabIndex(): number {
  * The case detail screen: breadcrumb, header, and a tab bar whose selection is the URL.
  *
  * Carbon's `Tabs` has no routing of its own — `href` on a `Tab` does not change the URL — so the
- * page drives `selectedIndex` from the path and navigates in `onChange`. The tab content itself
- * comes through an `<Outlet/>`: each tab is a real sub-route, so a deep link opens the right one
- * and the back button walks between them.
- *
- * Three pieces of chrome the mockup draws are deliberately absent here, as they are in the
- * header: the global search box, the bell's badge, and `Iets melden`. None of them does anything
- * in this slice, and the codebase already decided once that a control which does nothing is a
- * question asked in the demo room for no benefit.
+ * page drives `selectedIndex` from the path and navigates in `onChange`.
  */
 export function CaseDetailPage() {
     const {t} = useTranslation()
@@ -52,8 +45,7 @@ export function CaseDetailPage() {
     const {data, isLoading, error} = useCaseDetail(caseId)
 
     if (error) {
-        // A case that is not in this user's search result is a case they may not open. It is the
-        // first error any page in this app has had to render.
+        // A case absent from this user's search result is one they may not open.
         const denied = errorStatus(error) === 403
         return (
             <div className="case-detail">
@@ -134,11 +126,9 @@ export function CaseDetailPage() {
                 </TabList>
                 <TabPanels>
                     {CASE_DETAIL_TABS.map((tab, index) => (
-                        // One panel per tab, because Carbon derives each panel's id and its
-                        // `aria-labelledby` from its position among its siblings. It renders all
-                        // of them and merely marks the inactive ones `hidden`, so the `<Outlet/>`
-                        // goes in the selected panel only — six Outlets would mount the active
-                        // tab's component six times over.
+                        // Carbon renders every panel and merely marks the inactive ones
+                        // `hidden`, so the `<Outlet/>` goes in the selected panel only — six
+                        // Outlets would mount the active tab's component six times over.
                         <TabPanel key={tab.segment}>
                             {index === selectedIndex ? <Outlet /> : null}
                         </TabPanel>

@@ -20,7 +20,7 @@ import com.ritense.partnerportal.config.PartnerPortalProperties
 
 /**
  * The configuration every service test runs against, matching `application.yml` closely enough
- * that a column key renamed there shows up here. One copy, because three tests need it.
+ * that a column key renamed there shows up here.
  */
 fun testProperties(
     participants: Map<String, PartnerPortalProperties.Participant> =

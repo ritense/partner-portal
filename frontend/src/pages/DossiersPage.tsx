@@ -49,8 +49,8 @@ interface TableCellShape {
 
 /**
  * Status renders as a coloured tag whose title and colour both come from Valtimo's
- * internal-status configuration, so the status vocabulary stays runtime-configurable. Naam has
- * been styled as a link since the first slice and is finally one: it opens the case.
+ * internal-status configuration, so the status vocabulary stays runtime-configurable. Naam is
+ * a link to the case.
  */
 function renderCell(cell: TableCellShape, original: CaseRowDto | undefined) {
     if (cell.info.header === 'status' && original?.status) {

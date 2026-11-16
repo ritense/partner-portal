@@ -21,24 +21,16 @@ interface MentionSegment {
 }
 
 /**
- * A comment body with `@Organisatie` marked up, and everything else left as the plain text it is.
+ * A comment body with `@Organisatie` marked up. A mention is plain text somebody typed, styled
+ * only when it names an organisation really on this case; there is no index, no hidden id and no
+ * autocomplete.
  *
- * The organisations come from the same place the `Betrokken:` line's do — the case's own
- * participants — and that is the entire resolution rule. There is no mention index, no id hidden
- * in the body and no autocomplete: a mention is something somebody typed, styled only when it
- * names an organisation that is really on this case. `@Zorginstituut` on a case Zorginstituut is
- * not involved in reads as ordinary text, which is more honest than a chip implying a recipient
- * who will never be told.
- *
- * Purely visual in this slice, deliberately. Nothing is notified, nothing is mailed and no badge
- * anywhere counts mentions — a mention that silently fails to reach someone would be worse than
- * one that visibly does not try.
+ * Purely visual: nothing is notified or mailed.
  */
 export function MentionText({body, organisations}: {body: string; organisations: string[]}) {
     return (
         <>
             {splitMentions(body, organisations).map((segment, position) => (
-                // The body a segment came from is immutable, so its position is a stable key.
                 <span
                     key={position}
                     className={segment.isMention ? 'comment-panel__mention' : undefined}
@@ -51,12 +43,9 @@ export function MentionText({body, organisations}: {body: string; organisations:
 }
 
 /**
- * Splits a body into mentions and the text around them.
- *
- * Two accommodations for the fact that these names contain spaces: candidates are tried longest
- * first, so `@Farma BV` is not cut short at `@Farma`, and every multi-word name is also matched
- * without its spaces, because `@FarmaBV` is what people type when there is no autocomplete to
- * lean on.
+ * Splits a body into mentions and the text around them. Two accommodations for names containing
+ * spaces: candidates are tried longest first, so `@Farma BV` is not cut short at `@Farma`, and
+ * every multi-word name also matches without its spaces, which is what people type.
  */
 function splitMentions(body: string, organisations: string[]): MentionSegment[] {
     const candidates = mentionCandidates(organisations)

@@ -23,11 +23,7 @@ import {AppLayout} from '@/components/layout/AppLayout'
 import type {AppSubRoute} from '@/config/routes'
 import {allRoutes} from '@/config/routes'
 
-/**
- * Sub-routes, still from the declarative table rather than hand-written JSX. Everything below a
- * nav entry nests in the React Router sense — a child renders into its parent's `<Outlet/>` —
- * which is how the case detail page becomes the layout for its own six tabs.
- */
+/** Sub-routes, still from the declarative table rather than hand-written JSX. */
 function renderSubRoute(route: AppSubRoute, key: string): ReactElement {
     if (route.index) return <Route key={key} index element={route.element} />
     return (

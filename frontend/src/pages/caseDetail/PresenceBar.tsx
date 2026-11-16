@@ -21,17 +21,11 @@ interface PresenceBarProps {
 }
 
 /**
- * Who is in this document right now.
+ * Who is in this document right now. Hand-rolled because Carbon core has no avatar — `UserAvatar`
+ * is in `@carbon/ibm-products`, a dependency with an untested resolution against the pinned
+ * `@carbon/react`.
  *
- * Hand-rolled rather than Carbon's, because Carbon core has no avatar at all: `UserAvatar` lives
- * in `@carbon/ibm-products`, whose line compatible with the pinned `@carbon/react` is some
- * versions behind its latest, and whose colour assignment is manual anyway. That is the same call
- * `AppHeader` and `AppSideNav` already make in their own comments — a circle with two letters in
- * it is not worth a dependency with an untested resolution.
- *
- * The list is live and may be empty for a moment on connect, so it renders nothing rather than
- * "0 mensen aan het werk", which would be a sentence that is never true: whoever is reading it is
- * in the document.
+ * Empty for a moment on connect, so it renders nothing rather than a count that is never true.
  */
 export function PresenceBar({people}: PresenceBarProps) {
     const {t} = useTranslation()
@@ -46,8 +40,6 @@ export function PresenceBar({people}: PresenceBarProps) {
                         key={person.username}
                         className="presence-bar__person"
                         style={{backgroundColor: person.colour}}
-                        // The circle is two letters; the name is the content, and it belongs to
-                        // both the pointer (title) and the screen reader (the hidden span).
                         title={person.name}
                     >
                         <span aria-hidden="true">{initials(person.name)}</span>
@@ -63,9 +55,8 @@ export function PresenceBar({people}: PresenceBarProps) {
 }
 
 /**
- * First letters of the first and last word, upper-cased — "Jan Jansen" becomes "JJ", a one-word
- * name becomes one letter. Deliberately not clever about tussenvoegsels: "Marieke de Vries" reads
- * "MV", which is what a Dutch reader expects from initials on a circle.
+ * "Jan Jansen" → "JJ". Deliberately not clever about tussenvoegsels: "Marieke de Vries" reads
+ * "MV", which is what a Dutch reader expects.
  */
 function initials(name: string): string {
     const words = name.trim().split(/\s+/).filter(Boolean)

@@ -17,71 +17,51 @@
 package com.ritense.partnerportal.collab
 
 /**
- * The entire amount of the Yjs wire protocol this server understands: two varints at the front of
- * a frame, and the length-prefixed blob behind them.
+ * The entire amount of the Yjs wire protocol this server understands.
  *
- * A `y-websocket` frame is `varUint(messageType) …`, and for `messageType == 0` (sync) it
- * continues `varUint(syncType) varUint8Array(payload)`. Varints are lib0's unsigned LEB128 — seven
- * bits per byte, high bit set while more bytes follow. Nothing below ever looks at the payload:
- * that is a Yjs update, and the moment this server tried to interpret one it would need a CRDT
- * implementation the JVM does not have.
- *
- * All of it is pure functions over byte arrays, which is why it is the one piece of this phase
- * with a unit test rather than a manual check. Getting the reply to `syncStep1` wrong is the
- * failure mode that looks correct from the outside — the socket connects, frames flow, and the
- * client simply never flips to `synced`, so the editor stays read-only and nothing anywhere says
- * why.
+ * A `y-websocket` frame is `varUint(messageType) …`, and for `messageType == 0` (sync) it continues
+ * `varUint(syncType) varUint8Array(payload)`. Varints are lib0's unsigned LEB128 — seven bits per
+ * byte, high bit set while more bytes follow. The payload is a Yjs update and is never inspected:
+ * interpreting one would need a CRDT implementation the JVM does not have.
  */
 object YFrames {
-    /** `messageSync` — the frame carries a sync-protocol message. */
     const val MESSAGE_SYNC = 0
 
-    /** `messageAwareness` — presence. Fanned out, never persisted; ephemeral by protocol. */
+    /** Presence. Fanned out, never persisted; ephemeral by protocol. */
     const val MESSAGE_AWARENESS = 1
 
-    /** `messageQueryAwareness` — "tell me who is here". Also pure fan-out. */
+    /** "Tell me who is here". Also pure fan-out. */
     const val MESSAGE_QUERY_AWARENESS = 3
 
     /**
-     * Not Yjs's: the portal's own "something changed that is not the document".
-     *
-     * Today there is one such thing — a comment was posted — and the message type *is* the topic,
-     * which is why the frame carries no payload at all. A second topic would be a second number
-     * rather than a field, so neither side ever has to decode anything.
-     *
-     * 100 is far outside the four types `y-websocket` defines (0-3) and the server is the only
-     * sender, so there is nothing to collide with. The client registers a handler for it on
-     * `provider.messageHandlers`, which that library exposes as a per-instance copy for exactly
-     * this purpose; an unhandled type there is a `console.error`, not a throw. [parse] deliberately
-     * does *not* learn to read it: a frame of this type arriving from a browser is either a bug or
-     * someone trying to make other people's panels refetch, and the `else` branch already drops it.
+     * Not Yjs's: the portal's own "something changed that is not the document". The type is the
+     * topic, so the frame carries no payload. 100 is outside the four types `y-websocket` defines
+     * (0-3) and the server is its only sender; the client registers a handler on
+     * `provider.messageHandlers`, the per-instance copy that library exposes, where an unhandled
+     * type is a `console.error` rather than a throw.
      */
     const val MESSAGE_PP_NOTIFY = 100
 
     /** The client offers its state vector and asks for whatever it is missing. */
     const val SYNC_STEP_1 = 0
 
-    /** The answer to a step 1: an update, and the frame that flips the client to `synced`. */
+    /** The answer to a step 1, and the frame that flips the client to `synced`. */
     const val SYNC_STEP_2 = 1
 
     /** An ordinary edit. Identical in shape to a step 2 and handled identically. */
     const val SYNC_UPDATE = 2
 
     /**
-     * `Y.encodeStateAsUpdate(new Y.Doc())` — zero client struct lists, zero deletes.
-     *
-     * This exists for one case and it is the case that matters: a document nobody has typed into
-     * yet. The server has no CRDT, so it cannot compute a real step 2, and a zero-length payload
-     * is not an option either — `Y.applyUpdate` would read past the end of the buffer and throw.
-     * Two zero varints are a well-formed update that applies to nothing, which is exactly what is
-     * needed to say "you are up to date" to a client whose document is empty.
+     * `Y.encodeStateAsUpdate(new Y.Doc())` — zero client struct lists, zero deletes, for answering
+     * a document nobody has typed into yet. A zero-length payload is not an option: `Y.applyUpdate`
+     * would read past the end of the buffer and throw.
      */
     val EMPTY_UPDATE: ByteArray
         get() = byteArrayOf(0, 0)
 
-    /** What [parse] made of a frame. Anything it cannot read at all is [Unreadable]. */
+    /** What [parse] made of a frame. */
     sealed interface Frame {
-        /** A sync-protocol frame. [payload] is the state vector for a step 1, an update otherwise. */
+        /** [payload] is the state vector for a step 1, an update otherwise. */
         data class Sync(
             val syncType: Int,
             val payload: ByteArray,
@@ -119,22 +99,16 @@ object YFrames {
     fun updateFrame(update: ByteArray): ByteArray = syncFrame(SYNC_UPDATE, update)
 
     /**
-     * `varUint(sync) varUint(step2) varUint8Array(update)`.
-     *
-     * The client flips `synced` on receiving this and on nothing else, so one of these has to be
-     * the last thing sent in answer to a step 1 — including when there is nothing to answer with,
-     * where [EMPTY_UPDATE] is the payload.
+     * `varUint(sync) varUint(step2) varUint8Array(update)`. The client flips `synced` on receiving
+     * this and on nothing else, so a step 1 is always answered with one — [EMPTY_UPDATE] when
+     * there is nothing to send.
      */
     fun syncStep2Frame(update: ByteArray): ByteArray = syncFrame(SYNC_STEP_2, update)
 
     /**
-     * One byte: "the comments on this document changed, go and read them again".
-     *
-     * It carries no comment, no author and no count — only the nudge. That is what keeps it
-     * honest about authorization: the socket was authorized once at its handshake and is re-asked
-     * on a schedule, whereas the `GET /comments` the browser makes in response is authorized on
-     * that request, there and then. So the worst a stale socket can learn is that somebody wrote
-     * something, which it would also learn from the presence bar.
+     * One byte: "the comments on this document changed, go and read them again". Carrying no text
+     * means the worst a stale socket can learn is that somebody wrote something; the words travel
+     * over the per-request-authorized GET.
      */
     fun commentsChangedFrame(): ByteArray = writeVarUint(MESSAGE_PP_NOTIFY)
 
@@ -165,9 +139,7 @@ object YFrames {
             value += (byte and 0x7F).toLong() shl shift
             index++
             if (byte < 0x80) {
-                // Message and sync types are single digits and a payload length is bounded by the
-                // frame; anything claiming to be larger than an Int is a malformed frame, not a
-                // very big one.
+                // Anything claiming to be larger than an Int is a malformed frame, not a big one.
                 return if (value <= Int.MAX_VALUE) VarUint(value.toInt(), index) else null
             }
             shift += 7

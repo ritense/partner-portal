@@ -17,14 +17,10 @@ import mammoth from 'mammoth'
 
 /**
  * A stored file, turned into HTML the editor can ingest — in the browser, because the server
- * never parses document content. That is not an oversight: it is the same property that lets a
- * Kotlin backend relay a CRDT it cannot read.
+ * never parses document content.
  *
- * mammoth is semantic rather than visual. It maps Word's `Heading 1` to an `<h1>` instead of
- * copying the font, size and colour, so an imported document arrives looking like the rest of
- * the portal rather than like Word. For this feature that is the desired behaviour, not a
- * limitation — and it is also the honest thing to say in the UI copy, because tables, headers,
- * footers and page layout do not survive.
+ * mammoth is semantic rather than visual: Word's `Heading 1` becomes an `<h1>` rather than a
+ * font and size, so tables, headers, footers and page layout do not survive. The UI copy says so.
  */
 export async function documentToHtml(file: Blob, fileName: string): Promise<string> {
     const extension = fileName.split('.').pop()?.toLowerCase() ?? ''
@@ -35,8 +31,7 @@ export async function documentToHtml(file: Blob, fileName: string): Promise<stri
     }
 
     const text = await file.text()
-    // An .html file is already the editor's own language; anything else editable here is plain
-    // text, and the paragraph breaks are the only structure it has.
+    // Anything else editable here is plain text, whose only structure is the paragraph break.
     if (extension === 'html' || extension === 'htm') return text
     return text
         .split(/\r?\n\s*\r?\n/)

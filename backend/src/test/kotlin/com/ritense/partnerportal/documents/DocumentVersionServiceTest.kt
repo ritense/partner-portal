@@ -46,12 +46,9 @@ import java.util.Optional
 import java.util.UUID
 
 /**
- * `Versie vastleggen`, with Valtimo and the database mocked out.
- *
- * What is actually under test is the ordering: the snapshot reaches Valtimo first and the portal's
- * own rows are written only once it has. That is why a refusal there — the lapsed partner, which
- * is the whole point of committing under the user's own token — can leave no version number
- * behind pointing at a file that was never registered.
+ * `Versie vastleggen`, with Valtimo and the database mocked out. The ordering is what is under
+ * test: the snapshot reaches Valtimo first and the portal's own rows are written only once it
+ * has, so a refusal there leaves no version number pointing at a file that was never registered.
  */
 class DocumentVersionServiceTest {
     private val documents: PpDocumentRepository = mock()
@@ -105,8 +102,8 @@ class DocumentVersionServiceTest {
         val committed = service.commit(documentId, html)
 
         committed.version shouldBe 1L
-        // The snapshot is a file on the case, which is what makes a committed version visible to
-        // an internal user reading the case through Valtimo rather than through the portal.
+        // A file on the case, which is what makes a committed version visible to an internal user
+        // reading the case through Valtimo rather than through the portal.
         committed.resourceId shouldBe snapshotId
 
         argumentCaptor<String>().apply {
@@ -132,9 +129,7 @@ class DocumentVersionServiceTest {
     @Test
     fun `Valtimo refusing the snapshot is a 403 here, and leaves no version behind`() {
         // The lapsed partner: still in a room that has not been re-checked, typing into a case
-        // they are no longer on. Valtimo applies PBAC in SQL to the attach, and that is the
-        // backstop — nothing they wrote reaches the system of record, and nothing is recorded
-        // here either.
+        // they are no longer on. Valtimo's PBAC on the attach is the backstop.
         whenever(documents.findById(documentId)).thenReturn(Optional.of(document()))
         doThrow(
             HttpClientErrorException.create(

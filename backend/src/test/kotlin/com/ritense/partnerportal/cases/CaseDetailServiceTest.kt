@@ -116,7 +116,6 @@ class CaseDetailServiceTest {
         val detail = service.detail("case-1")
 
         detail.status shouldBe null
-        // modifiedOn is null on a never-modified case, so bijgewerkt falls back to createdOn.
         detail.bijgewerkt shouldBe "2026-01-02T10:00:00Z"
     }
 }

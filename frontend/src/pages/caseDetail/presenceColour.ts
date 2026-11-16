@@ -15,16 +15,14 @@
  */
 
 /**
- * Eight colours dark enough to carry white text, because they are used twice over: as the circle
- * behind someone's initials and as the background of the name label on their caret.
+ * Eight colours dark enough to carry white text, behind both the initials and the caret label.
  *
- * Six-digit hex is not a style choice. Tiptap's caret extension validates the colour against
- * `/^#[0-9a-fA-F]{6}$/` and silently substitutes `transparent` for anything else, and its
- * selection highlight appends a two-digit alpha (`#1d3a6370`) — so a three-digit shorthand or a
- * named colour would produce an invisible caret and no error anywhere.
+ * Six-digit hex is not a style choice: Tiptap's caret extension validates the colour against
+ * `/^#[0-9a-fA-F]{6}$/` and silently substitutes `transparent` for anything else, so a
+ * shorthand or named colour yields an invisible caret and no error anywhere.
  */
 const PALETTE = [
-    '#1d3a63', // the portal's own navy, so the first person in a document looks like the product
+    '#1d3a63', // the portal's own navy
     '#0f62fe',
     '#007d79',
     '#198038',
@@ -35,19 +33,15 @@ const PALETTE = [
 ] as const
 
 /**
- * The same person is the same colour in every browser, every session, forever — which is the only
- * property that matters here, because two partners are comparing what they see on two screens.
- *
- * Derived rather than assigned: a server-assigned colour would need a registry, a release and a
- * collision rule, and awareness state is ephemeral by protocol anyway. The cost of a hash is that
- * two people in one document can collide; with eight colours and a demo that never has more than
- * four partners on a case, the name label beside the caret is the tie-breaker.
+ * The same person is the same colour in every browser and session, so two partners comparing
+ * screens agree. Hashed rather than assigned, so two people can collide; the name label beside
+ * the caret is the tie-breaker.
  */
 export function presenceColour(username: string): string {
     let hash = 0
     for (let index = 0; index < username.length; index += 1) {
-        // The classic 31-multiplier string hash, kept in 32-bit range by `| 0` so the result does
-        // not drift once a username is long enough to leave Number's exact-integer range.
+        // `| 0` keeps the classic 31-multiplier hash in 32-bit range, so it cannot drift past
+        // Number's exact-integer range on a long username.
         hash = (hash * 31 + username.charCodeAt(index)) | 0
     }
     return PALETTE[Math.abs(hash) % PALETTE.length]

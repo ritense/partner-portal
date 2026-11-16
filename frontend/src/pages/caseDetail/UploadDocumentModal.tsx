@@ -24,24 +24,15 @@ interface UploadDocumentModalProps {
     onUploaded: (naam: string) => void
 }
 
-/**
- * Advisory only — the browser uses it to filter the picker and nothing more, so the backend and
- * Valtimo are still the ones that decide what a case may hold. Kept broad for the same reason the
- * list marks only some extensions `Bewerkbaar`: a partner's evidence is as often a PDF or a
- * spreadsheet as it is a document the portal can open.
- */
+/** Advisory only: it filters the picker, and the backend and Valtimo still decide what is kept. */
 const ACCEPTED = ['.docx', '.doc', '.odt', '.rtf', '.txt', '.md', '.html', '.pdf', '.xlsx', '.csv', '.png', '.jpg', '.jpeg']
 
 /**
  * `+ Document toevoegen`, in a Carbon `Modal`.
  *
- * Carbon's `FileUploader` is presentational: it manages a file picker and a filename list and
- * uploads nothing by itself, so the fetch, the size check and the error handling are ours. The
- * component is mounted only while the modal is open, which is what resets its internal list
- * between uploads.
- *
- * It does not refresh the table itself — the caller invalidates the documents query, so the row
- * that appears is the row the server returns rather than one assembled in the browser.
+ * Carbon's `FileUploader` is presentational: it manages a picker and a filename list and uploads
+ * nothing by itself, so the fetch, the size check and the error handling are ours. Mounting it
+ * only while the modal is open is what resets its internal list between uploads.
  */
 export function UploadDocumentModal({caseId, onClose, onUploaded}: UploadDocumentModalProps) {
     const {t} = useTranslation()
@@ -52,7 +43,6 @@ export function UploadDocumentModal({caseId, onClose, onUploaded}: UploadDocumen
     const select = (selected: File | undefined) => {
         setError(null)
         if (selected && selected.size > MAX_UPLOAD_BYTES) {
-            // The backend answers 413 on the same number; saying it here saves the round trip.
             setFile(null)
             setError(t('caseDetail.documenten.upload.tooLarge', {max: MAX_UPLOAD_BYTES / 1024 / 1024}))
             return
@@ -99,9 +89,11 @@ export function UploadDocumentModal({caseId, onClose, onUploaded}: UploadDocumen
                 labelTitle={t('caseDetail.documenten.upload.label')}
                 multiple={false}
                 name="file"
-                // Carbon hands back its own view of the list rather than the input element, and
-                // it is the one to trust: `multiple` is off, so there is at most one entry.
-                onChange={(_event, data) => select(data?.currentFiles[0]?.file)}
+                // Carbon's types declare a second `data` argument that the component never passes:
+                // it merges the selection onto the event's target instead. Reading `data` compiles
+                // and is always undefined, which silently disables the submit button. `target.files`
+                // is populated on both of FileUploader's code paths.
+                onChange={(event) => select((event.target as HTMLInputElement).files?.[0])}
                 onDelete={() => select(undefined)}
             />
 

@@ -27,10 +27,8 @@ export interface DocumentSessionResult {
 /**
  * The document id the socket is keyed on, fetched once when the editor page opens.
  *
- * Deliberately not a React Query hook, unlike every other read in this app. Opening a session is
- * a POST that creates a row the first time, and it has to run exactly once per mount: a query
- * that refetched on window focus would be harmless here (get-or-create is idempotent) but would
- * also re-render the editor's `documentId` and tear down a live Y.Doc for no reason.
+ * Deliberately not a React Query hook: refetching on window focus is harmless to the server
+ * (get-or-create is idempotent) but re-renders `documentId` and tears down a live Y.Doc.
  */
 export function useDocumentSession(caseId: string, resourceId: string): DocumentSessionResult {
     const key = `${caseId}/${resourceId}`
@@ -69,21 +67,16 @@ export function useDocumentSession(caseId: string, resourceId: string): Document
         }
     }, [caseId, resourceId, key])
 
-    // State carries the request it answers. On the render where the file changed but the new
-    // request has not come back, the previous document's id is not this document's answer — and
-    // handing it to the editor would open a socket on the wrong room.
+    // State carries the request it answers: on the render where the file changed but the new
+    // request has not landed, the previous id would open a socket on the wrong room.
     return state.key === key ? state : {data: undefined, isLoading: true, error: undefined}
 }
 
 /**
- * Tries to win the right to import the Valtimo file into an empty document.
- *
- * `true` means this browser should convert and type it in; `false` means somebody else is doing
- * it and their import will arrive over the socket like any other edit. The second case is a 409
- * from the server, which is not an error to report — it is the expected answer for everyone but
- * the first — but it absolutely must not be mistaken for a win. A loser that imported anyway
- * would leave the document holding its own contents twice, and a CRDT merges rather than
- * overwrites, so there would be no undoing it.
+ * Tries to win the right to import the Valtimo file into an empty document. `false` (the
+ * server's 409) is the expected answer for everyone but the winner, and must never be mistaken
+ * for one: a CRDT merges rather than overwrites, so a second import duplicates the document
+ * irreversibly.
  */
 export async function claimDocumentImport(documentId: string): Promise<boolean> {
     try {

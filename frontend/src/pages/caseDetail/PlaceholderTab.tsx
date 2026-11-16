@@ -21,10 +21,7 @@ interface PlaceholderTabProps {
     titleKey: string
 }
 
-/**
- * The five tabs this slice does not build, rendered the same way the five unbuilt nav routes
- * are: an honest empty page rather than a missing one, so the screen reads as designed.
- */
+/** The five tabs this slice does not build. */
 export function PlaceholderTab({titleKey}: PlaceholderTabProps) {
     const {t} = useTranslation()
     return <EmptyState title={t(titleKey)} description={t('placeholder.body')} />

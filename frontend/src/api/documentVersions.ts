@@ -23,13 +23,7 @@ export interface DocumentVersionsResult {
     error: unknown
 }
 
-/**
- * The versions of one live document, oldest first — the dropdown in the editor's header.
- *
- * The same thin unwrap every read in this app uses. `documentId` is empty until the session POST
- * has answered, and the generated hook is `enabled: !!documentId`, so the query simply does not
- * run until there is something to ask about.
- */
+/** The versions of one live document, oldest first. */
 export function useDocumentVersions(documentId: string | undefined): DocumentVersionsResult {
     const query = useListDocumentVersions(documentId ?? '')
 
@@ -44,12 +38,8 @@ export function useDocumentVersions(documentId: string | undefined): DocumentVer
 }
 
 /**
- * `Versie vastleggen`: the browser serializes, the server registers.
- *
- * This is the one request in the app that carries document content, and it carries it because
- * the server cannot produce it — the relay stores Yjs updates it never parses, so the only place
- * the document exists as text is here. What comes back is the version as the portal recorded it,
- * including the resource id of the snapshot Valtimo now holds.
+ * `Versie vastleggen`. The browser sends the HTML because the server cannot produce it: the relay
+ * stores Yjs updates it never parses, so the document exists as text only here.
  */
 export async function commitVersion(documentId: string, html: string): Promise<DocumentVersionDto> {
     const response = await commitDocumentVersion(documentId, {html})

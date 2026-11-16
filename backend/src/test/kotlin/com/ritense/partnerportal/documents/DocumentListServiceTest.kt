@@ -51,7 +51,7 @@ class DocumentListServiceTest {
 
     /**
      * Recorded from the running stack by `scripts/check-files.sh` — these are the only five
-     * fields a `relatedFiles` entry has. Note the absence of any `modified*` pair.
+     * fields a `relatedFiles` entry has.
      */
     private val docx =
         ValtimoRelatedFile(
@@ -139,7 +139,7 @@ class DocumentListServiceTest {
     fun `downloading a resource that is not attached to this case is denied`() {
         whenever(valtimo.caseFiles(caseId)).thenReturn(listOf(docx))
 
-        // The resource id is a real one, just not this case's — which is exactly the request
+        // A real resource id, just not this case's — exactly the request Valtimo's
         // GET /api/v1/resource/{id} would happily serve, since it applies no PBAC of its own.
         shouldThrow<AccessDeniedException> { service.download(caseId, pdf.fileId) }
         verify(valtimo, never()).resourceBytes(pdf.fileId)
@@ -159,9 +159,9 @@ class DocumentListServiceTest {
 
     @Test
     fun `a committed snapshot is listed as its own version and is never editable`() {
-        // The snapshot is an .html file, and html is an editable extension — so without the
-        // portal's own knowledge of what it is, clicking it would open an editing session on
-        // something the word "vastgelegd" promises will not change.
+        // A snapshot is an .html file and html is an editable extension, so without the portal's
+        // own record of what it is, clicking it would open an editing session on something
+        // "vastgelegd" promises will not change.
         whenever(valtimo.caseFiles(caseId)).thenReturn(listOf(docx, snapshot))
         whenever(documents.findAllByCaseId(UUID.fromString(caseId))).thenReturn(listOf(live(committedVersion = 1)))
         whenever(versions.findAllByDocumentIdIn(listOf(documentId))).thenReturn(

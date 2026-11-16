@@ -60,18 +60,11 @@ const IMPORTABLE = '.docx,.html,.htm,.txt,.md'
 /**
  * `/dossiers/:caseId/documenten/:resourceId` — the collaborative editor.
  *
- * A full page rather than a tab panel, with its own breadcrumb, as the prototype draws it. The
- * route is a sibling of the case's tabs rather than a child, so the tab bar is not on screen
- * while someone is writing.
+ * There is no `Wijzigingen opslaan`: the live document is the working copy, persisted keystroke
+ * by keystroke. `Versie vastleggen` is not a save but a decision to fix a copy of the text onto
+ * the dossier, where Valtimo can see it.
  *
- * What is deliberately absent from the header is `Wijzigingen opslaan`. The live document *is*
- * the working copy, persisted keystroke by keystroke, and a save button standing next to other
- * people's cursors would undercut the single thing this screen exists to show. What survives is
- * `Versie vastleggen`: not a save, but a decision to fix a copy of the text and put it on the
- * dossier where Valtimo — and anyone reading the case outside this portal — can see it.
- *
- * Which version is on screen is in the URL (`?versie=1`), like every other piece of view state in
- * this app, so a committed version is a link somebody can send.
+ * Which version is on screen is in the URL (`?versie=1`), so it is a link somebody can send.
  */
 export function DocumentEditorPage() {
     const {t} = useTranslation()
@@ -81,15 +74,13 @@ export function DocumentEditorPage() {
     const {addToast} = useToast()
 
     const caseDetail = useCaseDetail(caseId)
-    // The filename comes from the list the Documenten tab already fetched, so arriving from a row
-    // is instant and a deep link costs one request. There is no second source for a file's name:
-    // it is Valtimo's, and `pp_document` deliberately does not copy it.
+    // The filename comes from the list the Documenten tab already fetched. There is no second
+    // source for it: it is Valtimo's, and `pp_document` deliberately does not copy it.
     const documents = useCaseDocuments(caseId)
     const session = useDocumentSession(caseId, resourceId)
 
-    // Who this browser announces itself as, in the document and in the bar. Memoized because the
-    // hook announces it from an effect: a fresh object every render would re-announce on every
-    // render, and awareness updates are broadcast to everyone in the room.
+    // Memoized because the hook announces it from an effect: a fresh object each render would
+    // re-announce each render, and awareness updates reach everyone in the room.
     const {user} = useCurrentUser()
     const me = useMemo<CollabUser | undefined>(
         () =>
@@ -109,9 +100,8 @@ export function DocumentEditorPage() {
         [documents.data, resourceId],
     )
 
-    // The only thing `@` in a comment resolves against. Deduplicated because two people from one
-    // organisation are one mentionable party, and memoized because it is a prop on a component
-    // that re-renders on every keystroke in the draft box.
+    // The only thing `@` in a comment resolves against. Deduplicated: two people from one
+    // organisation are one mentionable party.
     const organisations = useMemo(
         () => [...new Set((caseDetail.data?.participants ?? []).map((p) => p.organisation))],
         [caseDetail.data],
@@ -120,51 +110,52 @@ export function DocumentEditorPage() {
     const {versions} = useDocumentVersions(session.data?.documentId)
     const latestVersion = versions.reduce((highest, row) => Math.max(highest, row.version), 0)
 
-    // The viewed version is a path-adjacent piece of view state, so it lives in the URL and not
-    // in a useState: a committed version is then a link, and the back button walks the history of
-    // what somebody looked at rather than leaving the document altogether.
     const viewing = Number(searchParams.get('versie')) || null
     const viewed = viewing ? versions.find((row) => row.version === viewing) : undefined
     // A `?versie=` naming a version that does not exist shows the live document rather than an
-    // error: the most likely cause is a link sent before the commit it names was made.
+    // error: most likely a link sent before the commit it names was made.
     const showingSnapshot = viewed !== undefined
 
-    const writable = synced && status === 'connected' && !showingSnapshot
+    // `bound` is the same condition the extensions are gated on: until it holds, the editor on
+    // screen is a plain StarterKit one attached to no Y.Doc, and anything typed into it would be
+    // discarded the moment the real one replaces it.
+    const bound = Boolean(doc && awareness && me)
+    const writable = bound && synced && status === 'connected' && !showingSnapshot
 
-    // Keyed on the Y.Doc alone. Writability is toggled below rather than being a dependency:
-    // `useEditor` rebuilds the whole ProseMirror view when its deps change, and a momentary
-    // reconnect would then throw away the caret and the selection of someone mid-sentence.
+    // Writability is toggled below rather than being a dependency: `useEditor` rebuilds the
+    // whole ProseMirror view when its deps change, so a momentary reconnect would throw away the
+    // caret and selection of someone mid-sentence.
     const editor = useEditor(
         {
-            extensions: doc
-                ? [
-                    // Collaboration owns the undo stack: it has to undo *this* user's changes
-                    // rather than the last thing that happened in the document, which is what
-                    // StarterKit's own history would do.
-                    StarterKit.configure({undoRedo: false}),
-                    Collaboration.configure({document: doc}),
-                    // The carets in the text. The extension wants a "provider" but reads nothing
-                    // off it except `.awareness`, so it is handed the awareness channel the hook
-                    // already owns rather than the socket — which also means the caret layer does
-                    // not have to wait for the connection to exist.
-                    //
-                    // Only once the user is known: the extension writes `user` into the local
-                    // awareness state when its plugin starts, and configuring it with a blank one
-                    // would overwrite the name the hook announced.
-                    ...(awareness && me
-                        ? [
-                            CollaborationCaret.configure({
-                                provider: {awareness},
-                                user: {username: me.username, name: me.name, color: me.colour},
-                            }),
-                        ]
-                        : []),
-                ]
-                : [],
-            // Nothing types until the server has answered syncStep1. Letting someone write into a
-            // not-yet-synced document means writing into an empty one, and the replay that lands
-            // a moment later merges rather than replaces — so their sentence would end up inside
-            // somebody else's paragraph.
+            // All three of `doc`, `awareness` and `me` or none of them, because they resolve at
+            // different moments and `useEditor` rebuilds whenever one of them lands. Rebuilding a
+            // *bound* editor destroys its ProseMirror view and binds a fresh empty one, and
+            // y-prosemirror writes that empty document into the Y.Doc — deleting everyone's text.
+            // Gating on all three means exactly one editor is ever bound to the document.
+            //
+            // StarterKit stays outside the gate: an empty extensions array hands ProseMirror a
+            // schema with no node types at all, which throws "Schema is missing its top node type".
+            extensions: [
+                // Collaboration owns the undo stack: it undoes *this* user's changes rather
+                // than the last thing that happened in the document, as StarterKit would.
+                StarterKit.configure({undoRedo: false}),
+                ...(doc && awareness && me
+                    ? [
+                        Collaboration.configure({document: doc}),
+                        // The extension wants a "provider" but reads nothing off it except
+                        // `.awareness`, so it gets the channel the hook owns rather than the
+                        // socket. It writes `user` into the local awareness state when its
+                        // plugin starts, overwriting the name the hook announced.
+                        CollaborationCaret.configure({
+                            provider: {awareness},
+                            user: {username: me.username, name: me.name, color: me.colour},
+                        }),
+                    ]
+                    : []),
+            ],
+            // Nothing types until the server has answered syncStep1: writing into a not-yet-
+            // synced document writes into an empty one, and the replay merges rather than
+            // replaces, landing the sentence inside somebody else's paragraph.
             editable: false,
             editorProps: {attributes: {class: 'document-editor__content'}},
         },
@@ -176,16 +167,15 @@ export function DocumentEditorPage() {
     }, [editor, writable])
 
     const [importError, setImportError] = useState<string | null>(null)
-    // One attempt per mount. The claim itself is settled in the database, but a React effect that
-    // re-ran would fire a second pointless request on every status flap.
+    // One attempt per mount: the claim is settled in the database, but a re-run effect would
+    // fire a pointless second request on every status flap.
     const importAttempted = useRef(false)
 
     useEffect(() => {
-        if (!doc || !editor || !synced || !file || !session.data) return
+        if (!doc || !editor || !bound || !synced || !file || !session.data) return
         if (session.data.seeded || importAttempted.current) return
 
-        // The document already has content: somebody imported it before this browser connected,
-        // and the replay has just delivered it.
+        // Already has content: somebody imported it before this browser connected.
         if (doc.getXmlFragment('default').length > 0) return
 
         importAttempted.current = true
@@ -193,12 +183,16 @@ export function DocumentEditorPage() {
 
         void (async () => {
             try {
-                // Losing the claim is the normal outcome for everyone but the first opener, and
-                // it means doing nothing at all: the winner's import arrives over the socket.
+                // Losing the claim is normal for everyone but the first opener, and means doing
+                // nothing: the winner's import arrives over the socket.
                 if (!(await claimDocumentImport(session.data!.documentId))) return
                 const blob = await fetchDocumentBlob(caseId, resourceId)
                 const html = await documentToHtml(blob, file.naam)
                 if (cancelled || doc.getXmlFragment('default').length > 0) return
+                // `setContent` replaces the whole document, which through Collaboration is a
+                // delete of everything followed by an insert. Empty HTML would therefore be a
+                // silent wipe rather than a no-op, so an import that produced nothing does nothing.
+                if (html.trim() === '') return
                 editor.commands.setContent(html)
             } catch (error: unknown) {
                 if (!cancelled) {
@@ -212,11 +206,7 @@ export function DocumentEditorPage() {
         return () => {
             cancelled = true
         }
-    }, [doc, editor, synced, file, session.data, caseId, resourceId, t])
-
-    // ---------------------------------------------------------------------------------------
-    // Versions, and the Word import
-    // ---------------------------------------------------------------------------------------
+    }, [doc, editor, bound, synced, file, session.data, caseId, resourceId, t])
 
     const [isCommitOpen, setCommitOpen] = useState(false)
     const wordInput = useRef<HTMLInputElement>(null)
@@ -246,8 +236,8 @@ export function DocumentEditorPage() {
         versionOptions.find((option) => option.version === viewing) ?? versionOptions[0]
 
     const showVersion = (version: number | null) => {
-        // `setSearchParams` pushes, so going back is "show me what I was looking at before"
-        // rather than leaving the document — and nothing about the socket changes either way.
+        // `setSearchParams` pushes, so going back returns to the previous version rather than
+        // leaving the document. Nothing about the socket changes either way.
         setSearchParams(version === null ? {} : {versie: String(version)})
     }
 
@@ -256,8 +246,7 @@ export function DocumentEditorPage() {
         void queryClient.invalidateQueries({
             queryKey: getListDocumentVersionsQueryKey(session.data?.documentId ?? ''),
         })
-        // The Documenten tab's `Versie` column reads the committed number, and the snapshot is a
-        // new file on the case — both come from the list, so it is refetched rather than patched.
+        // The tab's `Versie` column and the snapshot's own row both come from this list.
         void queryClient.invalidateQueries({queryKey: getGetCaseDocumentsQueryKey(caseId)})
         addToast({
             kind: 'success',
@@ -266,11 +255,8 @@ export function DocumentEditorPage() {
     }
 
     /**
-     * `Word-bestand inlezen` — mammoth in the browser, then straight into the Y.Doc.
-     *
-     * It replaces the document rather than appending to it, for everyone, immediately: this is a
-     * shared document and there is no draft to review first. The file picker is the confirmation
-     * step, which is why there is no modal in front of it.
+     * `Word-bestand inlezen`. Replaces the document for everyone immediately — the file picker is
+     * the confirmation step, which is why no modal stands in front of it.
      */
     const importWord = (chosen: File | undefined) => {
         if (!chosen || !editor || !writable) return
@@ -312,11 +298,9 @@ export function DocumentEditorPage() {
         )
     }
 
-    // The socket was closed with 1008 — either the handshake refused it, or the scheduled
-    // re-check found this user is no longer on the case while they had the document open. The
-    // canvas is removed rather than frozen: a page that still looks like an editor, with other
-    // people's last-known carets in it, invites someone to keep typing into a document that is no
-    // longer theirs and has already stopped receiving what they write.
+    // Closed with 1008: the handshake refused it, or the re-check found this user is no longer
+    // on the case. The canvas is removed rather than frozen, so nobody keeps typing into a
+    // document that has already stopped receiving what they write.
     if (status === 'denied') {
         return (
             <div className="document-editor">
@@ -370,8 +354,8 @@ export function DocumentEditorPage() {
                         }
                     />
 
-                    {/* The picker itself, kept out of the layout: Carbon's FileUploader is a
-                        labelled drop area and this is one button in a row of buttons. */}
+                    {/* Hidden: Carbon's FileUploader is a labelled drop area, and this is one
+                        button in a row of buttons. */}
                     <input
                         ref={wordInput}
                         type="file"
@@ -446,13 +430,9 @@ export function DocumentEditorPage() {
                     )}
                 </div>
 
-                {/* Beside the canvas rather than inside it, and on screen for a committed version
-                    too: a remark about what was agreed is worth reading while looking at what was
-                    agreed. `@` resolves against this case's own participating organisations,
-                    which is the same list the Betrokken line is built from. */}
                 <CommentPanel
-                    // Keyed on the document, so moving between two files in one visit starts a
-                    // new panel rather than carrying a half-typed remark across to the other one.
+                    // Keyed on the document, so a half-typed remark does not follow the reader
+                    // to another file.
                     key={session.data?.documentId ?? 'pending'}
                     documentId={session.data?.documentId}
                     organisations={organisations}
@@ -482,10 +462,7 @@ export function DocumentEditorPage() {
     )
 }
 
-/**
- * `connecting` and `connected-but-not-yet-synced` read the same to a user: not ready. `denied`
- * never reaches here — it replaces the whole page above.
- */
+/** `connecting` and connected-but-not-synced read the same to a user: not ready. */
 function connectionKey(status: string, synced: boolean): string {
     if (status === 'disconnected') return 'disconnected'
     return synced && status === 'connected' ? 'saved' : 'connecting'

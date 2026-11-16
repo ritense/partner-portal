@@ -29,30 +29,18 @@ interface CommentPanelProps {
     documentId: string | undefined
     /** The case's participating organisations — the only things `@` resolves against. */
     organisations: string[]
-    /**
-     * Bumped by [useCollaborativeDoc] every time the server says the thread changed. It carries
-     * no content: it is a cue to re-read the thread through the ordinary authorized GET.
-     */
+    /** Bumped by [useCollaborativeDoc] when the server says the thread changed. A cue, not content. */
     revision: number
 }
 
 /**
- * `Opmerkingen` — the flat, chronological thread beside the document.
+ * `Opmerkingen` — the flat, chronological thread beside the document. Document-level: no
+ * anchors into the text, so no comment has to say what it means after somebody rewrote the
+ * sentence it pointed at.
  *
- * Document-level, as the prototype draws it: no highlighted ranges in the text and no visual link
- * between a remark and a paragraph. That is a decision rather than a simplification. An anchored
- * comment has to say what it means after somebody else rewrote the sentence it pointed at, and in
- * a CRDT that question never stops being asked.
- *
- * New comments arrive without a reload because the editor's socket carries a one-byte nudge when
- * anybody posts, and this panel answers it by invalidating its own query. The nudge is not the
- * comment: the socket was authorized when it opened, the GET is authorized on the request, and
- * only the second one is allowed to carry anybody's words.
- *
- * Collapsing is the prototype's chevron and it leaves the editor alone — the canvas simply has
- * more room. The unread badge is what makes a collapsed panel worth having: it is the one place
- * `pp_read_state` is visible, and it counts other people's comments since the last time this
- * reader had the panel open.
+ * New comments arrive without a reload because the editor's socket carries a one-byte nudge and
+ * this panel answers it by invalidating its own query. The nudge is not the comment: only the
+ * per-request-authorized GET carries anybody's words.
  */
 export function CommentPanel({documentId, organisations, revision}: CommentPanelProps) {
     const {t} = useTranslation()
@@ -65,16 +53,14 @@ export function CommentPanel({documentId, organisations, revision}: CommentPanel
     const {comments, unreadCount, isLoading} = useComments(documentId)
     const newestId = comments.length > 0 ? comments[comments.length - 1].id : null
 
-    // The nudge. `revision` starts at 0 and nothing has changed at that point, so the first render
-    // does not refetch what the query has just fetched.
+    // `revision` starts at 0, so the first render does not refetch what the query just fetched.
     useEffect(() => {
         if (!documentId || revision === 0) return
         void queryClient.invalidateQueries({queryKey: getListDocumentCommentsQueryKey(documentId)})
     }, [documentId, revision, queryClient])
 
-    // What this browser has already told the server it has seen. A ref rather than state because
-    // it guards the request itself: re-rendering must not re-send it, and the state below is only
-    // for what the badge shows.
+    // A ref rather than state because it guards the request itself: re-rendering must not
+    // re-send it. The state below is only what the badge shows.
     const markedUpTo = useRef<string | null>(null)
     const [readUpTo, setReadUpTo] = useState<string | null>(null)
 
@@ -83,15 +69,14 @@ export function CommentPanel({documentId, organisations, revision}: CommentPanel
         markedUpTo.current = newestId
         markCommentsRead(documentId)
             .then(() => setReadUpTo(newestId))
-            // Nothing is shown for this. An unread badge that fails to clear is a cosmetic
-            // annoyance; an error about the act of reading would be an interruption.
+            // Not surfaced: a badge that fails to clear is not worth interrupting a reader for.
             .catch(() => {
                 markedUpTo.current = null
             })
     }, [isOpen, documentId, newestId])
 
-    // The server's count is a page old the moment this browser marks the thread read, and the
-    // query is not refetched for it — so the badge trusts what this session knows it has seen.
+    // The server's count goes stale the moment this browser marks the thread read, and is not
+    // refetched for it, so the badge trusts what this session knows it has seen.
     const unread = readUpTo !== null && readUpTo === newestId ? 0 : unreadCount
 
     const submit = () => {
@@ -102,9 +87,8 @@ export function CommentPanel({documentId, organisations, revision}: CommentPanel
         postComment(documentId, body)
             .then(() => {
                 setDraft('')
-                // The author's own panel does not wait for the nudge to come back round: the
-                // thread it shows is the one the database holds, re-read here and again when the
-                // broadcast arrives. React Query collapses the two.
+                // The author does not wait for their own nudge to come back round; React Query
+                // collapses this re-read with the one the broadcast triggers.
                 void queryClient.invalidateQueries({
                     queryKey: getListDocumentCommentsQueryKey(documentId),
                 })

@@ -23,12 +23,8 @@ interface ErrorStateProps {
 }
 
 /**
- * The convention this app has never needed until now: a request that fails has to render
- * something. Every hook already returns `error` and, until the case detail page, nothing read
- * it — a list that 403s simply comes back empty, so there was nothing to show.
- *
- * `role="alert"` rather than `EmptyState`'s `role="status"`: an empty table is information, a
- * refused page is an interruption, and a screen reader should treat them differently.
+ * What a failed request renders. `role="alert"` rather than `EmptyState`'s `role="status"`: a
+ * refused page is an interruption, not information.
  */
 export function ErrorState({title, description}: ErrorStateProps) {
     return (

@@ -28,11 +28,7 @@ function extractErrorMessage(body: string): string {
     return body
 }
 
-/**
- * Reads the status this module bolts onto the Error it throws below. Pages branch on it to tell
- * "you may not see this" apart from "something broke" — the first is a sentence about
- * permission, the second is an apology.
- */
+/** Reads the status this module bolts onto the Error it throws below. */
 export function errorStatus(error: unknown): number | undefined {
     return typeof error === 'object' && error !== null && 'status' in error
         ? (error as {status?: number}).status
@@ -40,11 +36,8 @@ export function errorStatus(error: unknown): number | undefined {
 }
 
 /**
- * The CSRF token Spring writes to a readable cookie on every response. It is read here per
- * request rather than cached: logging in rotates it, and logging out clears it.
- *
- * The cookie name and the header below are `CookieCsrfTokenRepository.withHttpOnlyFalse()`'s
- * defaults, which is why neither is configured on either side.
+ * The CSRF token Spring writes to a readable cookie. Read per request rather than cached:
+ * logging in rotates it. The cookie and header names are Spring's defaults, configured nowhere.
  */
 export function readCsrfToken(): string | undefined {
     const match = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]*)/)
@@ -52,15 +45,9 @@ export function readCsrfToken(): string | undefined {
 }
 
 /**
- * The app's one answer to "this session is over": start the authorization-code flow again.
- *
- * There is no client-side auth state to clear — the browser holds no token, only an httpOnly
- * session cookie — so re-authenticating is a navigation and nothing else. Keycloak's own SSO
- * cookie usually makes it invisible: the user lands back on the page they were on.
- *
- * Exported because the WebSocket needs it too. The relay closes a socket whose user can no longer
- * be proved with 4401, which is this same event arriving over a different transport, and it
- * deserves the same answer rather than an error message the user cannot act on.
+ * "This session is over": start the authorization-code flow again. There is no client-side auth
+ * state to clear. Exported for the WebSocket too — a 4401 close is this same event on another
+ * transport.
  */
 export function reauthenticate(): void {
     window.location.href = '/oauth2/authorization/keycloak'
@@ -73,9 +60,8 @@ export async function customFetch<T>(
     url: string,
     options?: RequestInit
 ): Promise<T> {
-    // CSRF is on from the first write endpoint (documents). A missing token is left missing
-    // rather than failed here: the backend's 403 is the honest answer, and inventing an error
-    // in the browser would hide a cookie that genuinely never arrived.
+    // A missing token is left missing rather than failed here, so the backend's 403 stands as
+    // the honest answer to a cookie that never arrived.
     const method = (options?.method ?? 'GET').toUpperCase()
     const csrfToken = SAFE_METHODS.has(method) ? undefined : readCsrfToken()
 

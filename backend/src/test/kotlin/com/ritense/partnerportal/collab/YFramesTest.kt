@@ -22,13 +22,9 @@ import org.junit.jupiter.api.Test
 
 /**
  * The framing, over fixture byte arrays taken from the shapes `y-websocket` actually puts on the
- * wire.
- *
- * This file exists because of one asymmetry: almost every mistake in a relay is loud — a frame
- * does not arrive, a socket closes, something throws — but getting the answer to `syncStep1`
- * wrong is silent. The client connects, receives bytes, and simply never flips to `synced`, so
- * the editor stays read-only with nothing anywhere saying why. The empty-log case is the one most
- * likely to be got wrong and the one a first demo hits first.
+ * wire. Most relay mistakes are loud, but a wrong answer to `syncStep1` is silent: the client
+ * receives bytes and simply never flips to `synced`, leaving the editor read-only with nothing
+ * saying why.
  */
 class YFramesTest {
     @Test
@@ -38,8 +34,6 @@ class YFramesTest {
         // 128 is the first number that needs a continuation byte: 0x80 0x01.
         YFrames.readVarUint(byteArrayOf(0x80.toByte(), 0x01), 0)!!.value shouldBe 128
         YFrames.readVarUint(byteArrayOf(0xAC.toByte(), 0x02), 0)!!.value shouldBe 300
-
-        // And the offset it leaves behind is what lets the caller read the next field.
         YFrames.readVarUint(byteArrayOf(0x80.toByte(), 0x01, 0x09), 0)!!.next shouldBe 2
     }
 
@@ -83,8 +77,7 @@ class YFramesTest {
 
     @Test
     fun `a step 2 from a client is an update like any other`() {
-        // The relay stores and fans these out exactly as it does an update — which is what makes
-        // a reconnecting client's resync work without the server understanding any of it.
+        // messageSync(0), syncStep2(1), a 2-byte payload.
         val parsed = YFrames.parse(byteArrayOf(0, 1, 2, 4, 2)).shouldBeInstanceOf<YFrames.Frame.Sync>()
         parsed.syncType shouldBe YFrames.SYNC_STEP_2
         parsed.payload.toList() shouldBe listOf<Byte>(4, 2)
@@ -92,15 +85,14 @@ class YFramesTest {
 
     @Test
     fun `messageAuth is not relayed`() {
-        // Type 2 is the server telling a client it was denied. Passing one client's along would
-        // let anybody in the room tell everybody else they had lost access.
+        // Type 2 is the server telling a client it was denied. Relaying one would let anybody in
+        // the room tell everybody else they had lost access.
         YFrames.parse(byteArrayOf(2, 0, 0)).shouldBeInstanceOf<YFrames.Frame.Unreadable>()
     }
 
     @Test
     fun `a frame whose payload is shorter than its length prefix is unreadable`() {
-        // Claims 10 bytes, carries 2. Treated as garbage rather than stored as a two-byte update
-        // that would corrupt every future replay of the document.
+        // Claims 10 bytes, carries 2. Stored as a two-byte update it would corrupt every later replay.
         YFrames.parse(byteArrayOf(0, 2, 10, 1, 2)).shouldBeInstanceOf<YFrames.Frame.Unreadable>()
     }
 
@@ -111,8 +103,8 @@ class YFramesTest {
         val parsed = YFrames.parse(YFrames.updateFrame(payload)).shouldBeInstanceOf<YFrames.Frame.Sync>()
 
         parsed.syncType shouldBe YFrames.SYNC_UPDATE
-        // 200 bytes needs a two-byte length prefix, which is the case a one-byte reader passes by
-        // accident on small documents and fails on real ones.
+        // 200 bytes needs a two-byte length prefix: a one-byte reader passes on small documents
+        // by accident and fails on real ones.
         parsed.payload.toList() shouldBe payload.toList()
     }
 
@@ -120,10 +112,9 @@ class YFramesTest {
     fun `the empty-log answer is a single syncStep2 the client recognises`() {
         val frame = YFrames.syncStep2Frame(YFrames.EMPTY_UPDATE)
 
-        // Byte for byte: messageSync, syncStep2, length 2, then Y.encodeStateAsUpdate(new Y.Doc())
-        // — zero struct lists, zero deletes. This exact sequence is what makes `provider.synced`
-        // flip on a document nobody has typed into, and a zero-length payload instead of the two
-        // zeros would make Y.applyUpdate read past the end of the buffer and throw.
+        // messageSync, syncStep2, length 2, then Y.encodeStateAsUpdate(new Y.Doc()) — zero struct
+        // lists, zero deletes. A zero-length payload instead of the two zeros would make
+        // Y.applyUpdate read past the end of the buffer and throw.
         frame.toList() shouldBe listOf<Byte>(0, 1, 2, 0, 0)
 
         val parsed = YFrames.parse(frame).shouldBeInstanceOf<YFrames.Frame.Sync>()
@@ -133,7 +124,7 @@ class YFramesTest {
 
     @Test
     fun `the empty update is not shared mutable state`() {
-        // It goes out on every connection to an empty document; a caller that wrote through it
+        // It goes out on every connection to an empty document, so a caller that wrote through it
         // would poison every later one.
         YFrames.EMPTY_UPDATE[0] = 9
         YFrames.EMPTY_UPDATE.toList() shouldBe listOf<Byte>(0, 0)

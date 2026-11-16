@@ -36,13 +36,10 @@ import java.util.Optional
 import java.util.UUID
 
 /**
- * The re-check, over a room that really contains two people.
- *
- * The seam is [SocketAuthorization] — "does this credential still see this case?" — because that
- * is the one part of the pass that needs a live Valtimo and a live Keycloak to answer honestly,
- * and mocking anything nearer would stop the test exercising the thing that is actually easy to
- * get wrong: that the pass asks **once per user and not once per socket**, and that the sockets
- * it closes are only that user's.
+ * The scheduled re-check, over a room that really contains two people. The seam is
+ * [SocketAuthorization] — "does this credential still see this case?" — because that is the one
+ * part of the pass needing a live Valtimo and Keycloak to answer honestly; mocking anything
+ * nearer would stop the test exercising the room walk itself.
  */
 class CollabReauthorizerTest {
     private val documentId: UUID = UUID.fromString("7dd2f1cd-0f37-4fa3-9d6e-8a1c0b4b2f10")
@@ -58,7 +55,7 @@ class CollabReauthorizerTest {
         givenTheDocumentExists()
 
         // Two tabs for the partner who has just been removed from the case, one for the colleague
-        // who has not. Two tabs matter: the pass must ask Valtimo about a *user*, not a socket.
+        // who has not.
         val lapsedA = socketOf("j.jansen@farmabv.nl")
         val lapsedB = socketOf("j.jansen@farmabv.nl")
         val staying = socketOf("m.devries@neurologie.nl")
@@ -77,8 +74,7 @@ class CollabReauthorizerTest {
         verify(lapsedB).close(YRelayHandler.DENIED)
         verify(staying, never()).close(any())
 
-        // One call per distinct user: two for the two people in the room, not three for the three
-        // sockets. Valtimo is the thing this pass is not allowed to be expensive against.
+        // One call per distinct user, not one per socket: three sockets, two asks.
         verify(authorization, times(2)).check(any(), any())
     }
 
@@ -103,8 +99,8 @@ class CollabReauthorizerTest {
 
         reauthorizer.reauthorizeOpenSockets()
 
-        // 4401, not 1008. Nothing here says this partner is off the case — only that the portal
-        // has stopped being able to ask, which is a round trip through Keycloak, not a refusal.
+        // EXPIRED is 4401, not 1008: the portal has stopped being able to ask, which is a round
+        // trip through Keycloak rather than a refusal.
         verify(expired).close(YRelayHandler.EXPIRED)
     }
 
@@ -116,7 +112,6 @@ class CollabReauthorizerTest {
         reauthorizer.reauthorizeOpenSockets()
 
         verify(unprovable).close(YRelayHandler.EXPIRED)
-        // It is never even asked about: there is nothing to ask with.
         verify(authorization, never()).check(any(), any())
     }
 

@@ -48,22 +48,19 @@ import java.util.concurrent.BlockingQueue
 import java.util.concurrent.TimeUnit
 
 /**
- * The relay against a real socket on a real Tomcat.
- *
- * Only the collaboration beans are in this context — no datasource, no Valtimo client, no OIDC
- * registration — because the thing under test is the protocol and the room, and both of the
- * boundaries around them ([DocumentSessionService] for "may this user be here" and
- * [DocumentUpdateStore] for the log) are exactly where a mock belongs. What is deliberately *not*
- * mocked is the transport: the handshake, the upgrade, the binary frames and the close code all
- * really happen, because every one of them is a place a hand-written WebSocket endpoint goes
- * wrong in a way no unit test would show.
+ * The relay against a real socket on a real Tomcat. Only the collaboration beans are in this
+ * context — no datasource, no Valtimo client, no OIDC registration — and the two boundaries
+ * ([DocumentSessionService] for "may this user be here" and [DocumentUpdateStore] for the log)
+ * are mocked. The transport deliberately is not: the handshake, the upgrade, the binary frames
+ * and the close code all really happen, each being a place a hand-written WebSocket endpoint
+ * goes wrong in a way no unit test would show.
  */
 @SpringBootTest(
     classes = [YRelayIntegrationTest.RelayTestApplication::class],
     webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
     properties = [
-        // Load no config file at all: application.yml would bring an OIDC registration this
-        // context has no Keycloak to discover and a datasource it has no Postgres to open.
+        // Loads no config file: application.yml would bring an OIDC registration this context has
+        // no Keycloak to discover and a datasource it has no Postgres to open.
         "spring.config.name=relay-test",
         "partnerportal.public-url=http://localhost:3000",
     ],
@@ -90,9 +87,8 @@ class YRelayIntegrationTest {
 
     /**
      * Security is excluded from this context, so nothing autoconfigures the store the handshake
-     * copies the user's credential out of. A mock satisfies the wiring and answers null, which is
-     * the "no credential captured" case — harmless here, because this test never runs the
-     * scheduled re-check that would act on it. [CollabReauthorizerTest] covers that.
+     * copies the user's credential out of. The mock answers null — the "no credential captured"
+     * case, harmless here because this test never runs the re-check that would act on it.
      */
     @MockitoBean
     private lateinit var authorizedClients: OAuth2AuthorizedClientRepository
@@ -115,7 +111,6 @@ class YRelayIntegrationTest {
         connect(a)
         connect(b)
 
-        // The shape `y-websocket` sends on every keystroke: messageSync, syncUpdate, the payload.
         val payload = byteArrayOf(9, 8, 7)
         a.session!!.sendMessage(BinaryMessage(YFrames.updateFrame(payload)))
 
@@ -126,11 +121,11 @@ class YRelayIntegrationTest {
             .payload
             .toList() shouldBe payload.toList()
 
-        // Stored once — and stored as the raw Yjs update, not the framed bytes, so a replayed row
-        // and a compaction baseline are the same kind of thing.
+        // Stored as the raw Yjs update, not the framed bytes, so a replayed row and a compaction
+        // baseline are the same kind of thing.
         verify(updates).append(eq(documentId), org.mockito.kotlin.check { it.toList() shouldBe payload.toList() })
 
-        // And never echoed to its own sender: the Yjs client has already applied it locally.
+        // Never echoed to its own sender: the Yjs client has already applied it locally.
         a.messages.poll(250, TimeUnit.MILLISECONDS) shouldBe null
 
         a.session!!.close()
@@ -145,9 +140,7 @@ class YRelayIntegrationTest {
         // messageSync, syncStep1, a state vector saying "I have nothing".
         a.session!!.sendMessage(BinaryMessage(byteArrayOf(0, 0, 1, 0)))
 
-        // Exactly one frame, and it is the frame that flips `synced`. An empty log answered with
-        // silence is the failure this test exists for: the socket looks healthy and the editor
-        // never becomes writable.
+        // One frame, and it is the empty syncStep2 that flips `synced`.
         a.take().toList() shouldBe listOf<Byte>(0, 1, 2, 0, 0)
         a.messages.poll(250, TimeUnit.MILLISECONDS) shouldBe null
 

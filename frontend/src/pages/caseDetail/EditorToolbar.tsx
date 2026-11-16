@@ -35,21 +35,14 @@ interface EditorToolbarProps {
 type BlockStyle = {id: string; label: string}
 
 /**
- * The toolbar from the prototype, built out of Carbon rather than Tiptap's own UI package.
- *
- * Two reasons, one practical and one from the existing codebase. Tiptap's UI Components still
- * work best on React 18, and this app is on 19; and Tiptap's headless core is the whole reason it
- * was chosen, so styling against `--pp-*` and Carbon's tokens is the point rather than a
- * workaround. The buttons are plain markup for the same reason the header and the nav are — see
- * `AppHeader.tsx` — because a Carbon `Button` with an icon is a product control and this is a
- * text-formatting strip.
+ * The toolbar, built out of Carbon rather than Tiptap's own UI package, which still works best
+ * on React 18 where this app is on 19.
  */
 export function EditorToolbar({editor, disabled}: EditorToolbarProps) {
     const {t} = useTranslation()
 
-    // `useEditorState` rather than reading the editor directly: Tiptap v3 no longer re-renders on
-    // every transaction, so an active-state read outside this hook would show the formatting of
-    // wherever the caret was when the component last happened to render.
+    // Tiptap v3 no longer re-renders on every transaction, so an active-state read outside
+    // `useEditorState` would show the formatting of wherever the caret last happened to be.
     const marks = useEditorState({
         editor,
         selector: ({editor: current}) => ({
@@ -197,8 +190,8 @@ function ToolbarButton({label, active, disabled, onClick, children}: ToolbarButt
             aria-label={label}
             aria-pressed={active}
             disabled={disabled}
-            // The editor loses its selection on blur, and a button that steals focus before its
-            // own click handler runs would format nothing.
+            // The editor loses its selection on blur, so a button that took focus first would
+            // format nothing.
             onMouseDown={(event) => event.preventDefault()}
             onClick={onClick}
         >

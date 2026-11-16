@@ -24,16 +24,8 @@ import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Who is connected to which document, in memory.
- *
- * It is deliberately not persisted and deliberately not shared: a room is a set of sockets on
- * *this* instance, and the portal runs as one. Two instances would need a message bus between
- * them, which is a scaling decision this POC has not had to make and should not pretend to have
- * made.
- *
- * [CollabReauthorizer] re-reads this registry on a schedule to re-ask Valtimo whether each
- * distinct user may still see the case, which is why [occupants] and [snapshot] expose the
- * sessions rather than just a count.
+ * Who is connected to which document, in memory. A room is a set of sockets on *this* instance;
+ * two instances would need a message bus between them.
  */
 @Component
 class DocumentRoomRegistry {
@@ -50,8 +42,8 @@ class DocumentRoomRegistry {
         documentId: UUID,
         session: WebSocketSession,
     ) {
-        // `computeIfPresent` rather than get-then-remove: an empty room is removed under the map's
-        // own lock, so a join racing a leave cannot be dropped into a set nobody will ever read.
+        // `computeIfPresent` so an empty room is removed under the map's own lock: a join racing a
+        // leave cannot be dropped into a set nobody will ever read.
         rooms.computeIfPresent(documentId) { _, sessions ->
             sessions.remove(session)
             sessions.ifEmpty { null }
@@ -61,29 +53,17 @@ class DocumentRoomRegistry {
     fun occupants(documentId: UUID): Set<WebSocketSession> = rooms[documentId].orEmpty()
 
     /**
-     * Every room as it stands right now, copied.
-     *
-     * The scheduled re-authorization pass makes a Valtimo call per distinct user and then closes
-     * sockets, which is far too long to hold a view onto a live concurrent map: a room that
-     * emptied while Valtimo was answering would otherwise be iterated into a
-     * `ConcurrentModificationException`, and closing a socket mutates the very set being walked.
-     * A snapshot can be stale — someone may have joined or left since — and that is correct: the
-     * next pass is five minutes away, and a socket that opened in between was authorized at its
-     * own handshake.
+     * Every room as it stands right now, copied. The re-authorization pass calls Valtimo and then
+     * closes sockets, which mutates the very sets it walks, so it must not hold a view onto the
+     * live map. A stale snapshot is fine: anything that joined since was authorized at its own
+     * handshake.
      */
     fun snapshot(): Map<UUID, Set<WebSocketSession>> = rooms.mapValues { (_, sessions) -> sessions.toSet() }
 
     /**
-     * Sends to everyone in the room except [except], which for a relayed frame is always the
-     * sender: Yjs clients already have their own update applied locally, and echoing it back is
-     * pure noise.
-     *
-     * [except] is `null` for a frame the *server* originated — the comments nudge, which nobody
-     * in the room sent and which everybody in it wants, the author included: their own panel is
-     * then showing the thread the database holds rather than what their POST returned.
-     *
-     * A send that fails takes that one socket out of the fan-out and nothing else. A browser that
-     * walked away mid-frame must not stop the people still typing from seeing each other.
+     * Sends to everyone in the room except [except], which for a relayed frame is the sender —
+     * Yjs clients already applied their own update locally. It is `null` for a frame the server
+     * originated, which everybody wants. A send that fails drops that one socket and nothing else.
      */
     fun broadcast(
         documentId: UUID,

@@ -23,12 +23,8 @@ export interface Crumb {
 }
 
 /**
- * Carbon's `Breadcrumb`, used as-is — unlike the header and the nav, its visual language is the
- * prototype's already, so there is nothing to fight.
- *
- * Each linked crumb renders a react-router `Link` through `BreadcrumbItem`'s `as` prop rather
- * than a bare `href`, so following one stays a client-side navigation and the Dossiers table's
- * filters survive in the history entry behind it.
+ * Carbon's `Breadcrumb`, used as-is. Linked crumbs render a react-router `Link` rather than a
+ * bare `href`, so following one stays a client-side navigation.
  */
 export function Breadcrumbs({crumbs}: {crumbs: Crumb[]}) {
     return (

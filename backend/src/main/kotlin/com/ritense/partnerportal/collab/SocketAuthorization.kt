@@ -27,39 +27,19 @@ import java.time.Instant
 
 /**
  * "May the person on the other end of this socket still see this case?", asked long after the
- * request that opened it ended.
+ * request that opened it ended. It is the handshake's question — `searchCases()`, with PBAC
+ * applied in SQL, where absence is the denial — asked of the same endpoint with the same user's
+ * token rather than a service account's.
  *
- * The handshake answers this question through [com.ritense.partnerportal.cases.CaseDetailService]
- * — `searchCases()`, Valtimo's PBAC applied in SQL, absence is the denial. This asks the same
- * question of the same endpoint with the same user's token, and that sameness is the whole point:
- * anything else would be a second access-control model shadowing the first, drifting from it the
- * first time Valtimo's rule changed.
- *
- * What it cannot reuse is *how the token is found*. Three ways out of that were available and two
- * of them are wrong:
- *
- * - **A client-credentials service token.** Valtimo answers PBAC for the token's own user, so a
- *   service account could only answer this by being granted enough rights to read other people's
- *   cases, and the portal would then have to re-implement `$.participants list_contains` itself.
- *   That is a different check that happens to agree today — the thing this codebase set out not
- *   to do.
- * - **Trusting the handshake and never asking again.** The cheapest, and the gap this phase
- *   exists to close.
- * - **The user's own token, carried on the socket and refreshed when it lapses.** Chosen. What it
- *   costs is set out on [SocketIdentity]; in short, the portal holds a copy of the user's tokens
- *   in memory for as long as their editor is open, and refreshing them keeps their Keycloak
- *   session alive. Keycloak's access tokens live five minutes and the re-check runs every five,
- *   so the refresh is not an edge case — it is the normal path.
+ * The token is the user's own, carried on the socket and refreshed when it lapses; the cost is set
+ * out on [SocketIdentity]. Keycloak's access tokens live five minutes and the re-check runs every
+ * five, so the refresh is the normal path rather than an edge case.
  */
 @Component
 class SocketAuthorization(
     private val valtimo: ValtimoClient,
 ) {
-    /**
-     * Stateless and thread-safe; it holds only a token-response client and a clock, and the
-     * authorized client it works on is passed in. Constructed here rather than injected because
-     * nothing else in the app refreshes outside a request.
-     */
+    /** Stateless and thread-safe; constructed here because nothing else refreshes off-request. */
     private val refresh = RefreshTokenOAuth2AuthorizedClientProvider()
 
     fun check(
@@ -75,9 +55,8 @@ class SocketAuthorization(
                 SocketVerdict.DENIED
             }
         } catch (refused: RestClientResponseException) {
-            // Note that an ordinary PBAC denial is *not* this: the search is filtered in SQL, so
-            // losing access to a case shows up as its absence from the result above. Reaching
-            // here means Valtimo rejected the credential itself.
+            // Not an ordinary PBAC denial: that is filtered in SQL and shows up as absence from
+            // the result above. Reaching here means Valtimo rejected the credential itself.
             if (refused.statusCode.value() in UNAUTHENTICATED_STATUSES) {
                 logger.info { "Valtimo rejected ${identity.username}'s token on case $caseId: ${refused.statusCode}" }
                 SocketVerdict.UNPROVABLE
@@ -90,11 +69,9 @@ class SocketAuthorization(
     }
 
     /**
-     * A Valtimo that cannot be reached has not denied anybody, and closing every open editor in
-     * the building because one call timed out would be a worse failure than the one this guards
-     * against. The socket survives to the next pass, the reason is logged at WARN rather than
-     * swallowed, and the backstop still holds: `Versie vastleggen` goes through Valtimo, where
-     * PBAC is applied in SQL, so nothing a lapsed user typed can reach the system of record.
+     * A Valtimo that cannot be reached has not denied anybody, so the socket survives to the next
+     * pass. The backstop holds regardless: `Versie vastleggen` goes through Valtimo, so nothing a
+     * lapsed user typed can reach the system of record.
      */
     private fun unreachable(
         identity: SocketIdentity,
@@ -106,13 +83,9 @@ class SocketAuthorization(
     }
 
     /**
-     * The access token to ask with, refreshed in place if Keycloak has aged it out.
-     *
-     * Null means the portal can no longer speak for this user — a refresh that Keycloak refused,
-     * or a credential that never carried a refresh token. That is not a denial and must not be
-     * reported as one: it says nothing about whether they are still on the case, only that we
-     * have stopped being able to ask. The caller turns it into "re-authenticate", which is the
-     * same answer the SPA already gives a 401.
+     * The access token to ask with, refreshed in place if Keycloak has aged it out. Null means the
+     * portal can no longer speak for this user, which is not a denial and must not be reported as
+     * one — the caller turns it into "re-authenticate".
      */
     private fun bearer(identity: SocketIdentity): String? {
         val context =
@@ -144,12 +117,8 @@ class SocketAuthorization(
 }
 
 /**
- * The three answers, and the reason this is not a boolean.
- *
- * "No" and "I can no longer ask" are different facts about different things, and collapsing them
- * would tell a user who was merely logged out that they had lost access to a document — and would
- * leave them staring at that sentence instead of logging back in. The portal already draws this
- * line everywhere else: a 403 is a refusal, a 401 is a round trip through Keycloak.
+ * Not a boolean, because "no" and "I can no longer ask" are different facts: collapsing them would
+ * tell a user who was merely logged out that they had lost access to the document.
  */
 enum class SocketVerdict {
     ALLOWED,

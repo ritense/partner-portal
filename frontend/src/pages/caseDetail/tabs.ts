@@ -15,13 +15,9 @@
  */
 
 /**
- * The six tabs of the case detail screen, in the prototype's order, declared once: `routes.tsx`
- * turns each into a sub-route and `CaseDetailPage` turns each into a Carbon `Tab`. A tab is a
- * path segment, which is what makes the breadcrumb honest and the back button behave.
- *
- * Only Documenten is built. The other five render the same placeholder treatment the five
- * unbuilt nav routes already use — rendering all six keeps the screen recognisably the one that
- * was designed, and a tab that is honestly empty asks no questions.
+ * The six tabs of the case detail screen, declared once: `routes.tsx` turns each into a
+ * sub-route and `CaseDetailPage` into a Carbon `Tab`. Only Documenten is built; the rest render
+ * `PlaceholderTab`.
  */
 export interface CaseDetailTab {
     segment: string

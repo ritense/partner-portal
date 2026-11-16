@@ -25,10 +25,9 @@ import org.springframework.web.client.RestClient
 import java.net.URI
 
 /**
- * The only outbound surface in the slice. PBAC is applied in SQL on the *searches*; a denial
- * shrinks the result, it never throws. Everything else here asks for one named thing and a
- * denial is a 403 the exception handler passes straight through — see [resourceBytes] for the
- * one read that is not authorized at all, and [attachToCase] for the only write Valtimo checks.
+ * The only outbound surface. Valtimo applies PBAC in SQL on the searches, so a denial shrinks the
+ * result rather than throwing; elsewhere a denial is a 403. [resourceBytes] is not authorized by
+ * Valtimo at all.
  */
 @Component
 class ValtimoClient(
@@ -38,24 +37,12 @@ class ValtimoClient(
     private val props: PartnerPortalProperties,
 ) {
     /**
-     * This is the case-list endpoint, not `/api/v1/document-search`, because a document's
-     * `content` is absent from every REST representation Valtimo offers — see the Key Discovery.
-     * Each row comes back as `items: [{key, value}]`, one entry per configured list column, so the
-     * columns the PP renders are configuration in Valtimo rather than code here.
+     * The case-list endpoint, not `/api/v1/document-search`: a document's `content` is absent from
+     * every REST representation Valtimo offers.
      */
     fun searchCases(): List<ValtimoCaseRow> = searchCases(rest, bearer = null)
 
-    /**
-     * The same search, for a user who is not making a request.
-     *
-     * The scheduled re-authorization of open editor sockets runs on a scheduler thread, where
-     * `SecurityContextHolder` is empty and the ordinary client's interceptor has nothing to
-     * resolve. So the token is passed in — the user's own, copied off the handshake and refreshed
-     * if it has lapsed (see [com.ritense.partnerportal.collab.SocketAuthorization]) — and this
-     * asks Valtimo exactly the question the handshake asked, with exactly the same credential.
-     * Any other shape (a service account, an admin read, a participants list re-derived here)
-     * would be a different question wearing this one's name.
-     */
+    /** The same search off a request thread, where `SecurityContextHolder` is empty. */
     fun searchCasesAs(accessToken: String): List<ValtimoCaseRow> = searchCases(background, bearer = accessToken)
 
     private fun searchCases(
@@ -101,10 +88,7 @@ class ValtimoClient(
 
     /**
      * The files on a case. There is no `GET /api/v1/document/{id}/resource` — that path does not
-     * exist, and its 403 is the same default deny any unrouted path returns. The file list is the
-     * `relatedFiles` array embedded in the case document itself, which a partner reads on `view`
-     * alone. This call *does* throw on a denial, unlike the searches above: asking for a specific
-     * case the user may not see is a 403 from Valtimo, which the exception handler passes through.
+     * exist; the file list is the `relatedFiles` array embedded in the case document.
      */
     fun caseFiles(caseId: String): List<ValtimoRelatedFile> =
         rest
@@ -116,22 +100,13 @@ class ValtimoClient(
             .orEmpty()
 
     /**
-     * The bytes of one registered file, in two hops.
-     *
-     * Valtimo serves no bytes of its own — `/api/v1/resource/{id}/download` is absent from
-     * `s3-resource`'s security configuration and 403s for everyone, admin included. What it does
-     * serve is a second pre-signed URL, which the portal then fetches itself, server-side, from
-     * inside the compose network. No bucket credential is involved on this side and the URL never
-     * reaches a browser.
-     *
-     * Two things this must not do. It must not rewrite the URL: the store signs the Host header,
-     * so re-pointing it is `SignatureDoesNotMatch` rather than a convenience. And it must not
-     * carry the user's Valtimo token to the store — hence [objectStore], a plain client with no
-     * interceptor, where an `Authorization` header would collide with the query signature.
+     * The bytes of one registered file, in two hops: `/api/v1/resource/{id}/download` is absent
+     * from `s3-resource`'s security configuration and 403s for everyone, so Valtimo serves a
+     * pre-signed URL that the portal fetches server-side. The URL must not be rewritten (the store
+     * signs the Host header) and must not carry the user's token, hence the bare [objectStore].
      *
      * **`GET /api/v1/resource/{id}` applies no PBAC at all**: any authenticated Valtimo user can
-     * resolve any resource id. The case-scoped check therefore lives in the caller, which is why
-     * this is a low-level read and not the endpoint's whole implementation.
+     * resolve any resource id, so the case-scoped check lives in the caller.
      */
     fun resourceBytes(resourceId: String): ValtimoResourceContent {
         val resource =
@@ -157,16 +132,9 @@ class ValtimoClient(
     }
 
     /**
-     * Step one of an upload: Valtimo picks the object key and signs a PUT at it.
-     *
-     * This is the mechanism — the other one is closed. `POST /api/v1/resource/temp` takes a real
-     * multipart upload and hands back an id, which makes "stage, then register that id" look like
-     * a path it is not: [registerResource] derives the extension from the key and a temp id has
-     * none, so it is a 400, and the bytes would sit in Valtimo's container `/tmp` and never in
-     * the bucket. `scripts/check-files.sh` asserts that 400, so an upgrade that changes it fails
-     * there rather than here.
-     *
-     * The response body is the URL itself, not JSON around it.
+     * Step one of an upload: Valtimo picks the object key and signs a PUT at it. The response body
+     * is the URL itself, not JSON around it. `POST /api/v1/resource/temp` is not an alternative —
+     * [registerResource] derives the extension from the key and a temp id has none, so it 400s.
      */
     fun signUpload(fileName: String): ValtimoSignedUpload {
         val url =
@@ -178,7 +146,7 @@ class ValtimoClient(
                 ?: error("Valtimo returned no pre-signed URL for '$fileName'")
 
         // The path is /{bucket}/{key}; `URI.getPath()` decodes the percent-encoding the signature
-        // carries, which is what `register` wants back. The key is read, never computed.
+        // carries, which is what `register` wants back.
         val key =
             URI
                 .create(url)
@@ -189,12 +157,8 @@ class ValtimoClient(
     }
 
     /**
-     * Step two: the bytes, straight at the store, with the URL Valtimo minted.
-     *
-     * The portal holds no bucket credentials and no S3 client — it is the signature in the query
-     * string that authorizes this, which is why [objectStore] carries no interceptor. Server-side
-     * and inside the compose network, so the URL is used exactly as minted: the store signs the
-     * Host header and re-pointing it is `SignatureDoesNotMatch`, not a convenience.
+     * Step two: the bytes, straight at the store, with Valtimo's URL used byte-for-byte. The query
+     * signature authorizes this, and the store signs the Host header, so nothing may be re-pointed.
      */
     fun putBytes(
         signedUrl: String,
@@ -225,13 +189,9 @@ class ValtimoClient(
             ?: error("Valtimo registered '$fileName' but returned no resource id")
 
     /**
-     * Step four, and the only one Valtimo authorizes: attaching the resource to the case needs
-     * `modify` on `JsonSchemaDocument`, which `role-external-partner.json` grants under the
-     * untouched `$.participants` condition. A partner who may not see the case gets a 403 here,
-     * which the exception handler passes straight through.
-     *
-     * The empty JSON body is required: this endpoint takes no parameters but answers a bodyless
-     * request with 415.
+     * Step four, and the only one Valtimo authorizes: attaching needs `modify` on
+     * `JsonSchemaDocument` under the `$.participants` condition. The empty JSON body is required —
+     * the endpoint takes no parameters but answers a bodyless request with 415.
      */
     fun attachToCase(
         caseId: String,

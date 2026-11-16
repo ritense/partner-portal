@@ -14,15 +14,7 @@
  * limitations under the License.
  */
 
-/**
- * `1` → `1.0`, the way a version is written everywhere it is shown.
- *
- * One integer per commit, with a minor part that is always zero. The prototype draws `2.1` and
- * `0.2`, implying a minor part that moves on save — but there is no save, and a number that
- * ticked on a background checkpoint would change under a reader while somebody else types. The
- * backend formats the Documenten tab's column the same way; this is the editor's copy of that
- * one rule, kept beside the other colocated display helpers.
- */
+/** `1` → `1.0`. One integer per commit; the minor part is always zero. */
 export function versionLabel(version: number): string {
     return `${version}.0`
 }

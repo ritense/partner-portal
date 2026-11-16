@@ -47,23 +47,11 @@ interface TableCellShape {
 }
 
 /**
- * The Documenten tab: Valtimo's `relatedFiles` for this case, as the prototype's table.
+ * The Documenten tab: Valtimo's `relatedFiles` for this case.
  *
- * A `Bewerkbaar` row opens the collaborative editor and an `Alleen lezen` row downloads, which
- * is what the status column has been announcing since it was built. One consequence worth
- * stating: an editable file has no download affordance in this table any more. Its bytes are
- * still reachable — the endpoint is unchanged and the editor's own import uses it — but the
- * portal's answer to "give me this document" is now the live working copy rather than the file
- * Valtimo was last given, and those are not the same thing once somebody has typed.
- *
- * An upload does not splice the new row in by hand: it invalidates the query, so the table shows
- * the registry's answer — including who Valtimo recorded as the author and when — rather than a
- * local guess that could differ from the next refetch.
- *
- * The footer copy is not the mockup's. The drawn sentence promises a virus scan and
- * per-organisation sharing, and this stack does neither: files follow the case, and scanning
- * belongs to whoever owns the store — which, by design, is Valtimo. A sentence that gets read
- * aloud and then contradicted costs more than it buys.
+ * A `Bewerkbaar` row opens the collaborative editor, an `Alleen lezen` row downloads — so an
+ * editable file has no download affordance here. Its bytes stay reachable through the unchanged
+ * endpoint, but the portal's answer to "give me this document" is now the live working copy.
  */
 export function DocumentsTab() {
     const {t} = useTranslation()
@@ -72,8 +60,6 @@ export function DocumentsTab() {
     const [downloadError, setDownloadError] = useState<string | null>(null)
     const [isUploadOpen, setUploadOpen] = useState(false)
     const queryClient = useQueryClient()
-    // The first caller of the toast provider anywhere in the app: wired since the first slice,
-    // unused until something could succeed or fail without changing the page.
     const {addToast} = useToast()
 
     const uploaded = (naam: string) => {
@@ -131,9 +117,6 @@ export function DocumentsTab() {
                 <span className="documents-tab__name">
                     <Document size={16} />
                     {original.editable ? (
-                        // An editable row opens the collaborative editor; everything else is a
-                        // download. That is what the status column has been announcing since
-                        // Phase 2 — the portal can open this file, so clicking it does.
                         <Link
                             className="documents-tab__link"
                             to={`/dossiers/${caseId}/documenten/${original.resourceId}`}

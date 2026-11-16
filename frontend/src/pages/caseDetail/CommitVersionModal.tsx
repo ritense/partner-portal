@@ -23,24 +23,15 @@ interface CommitVersionModalProps {
     documentId: string
     /** What the next commit will be called, so the modal can say it before it happens. */
     nextVersion: number
-    /**
-     * Serializes the live editor, called at submit rather than at open: somebody else may type
-     * between the two, and the version should be what the document said when the button was
-     * pressed.
-     */
+    /** Serializes the live editor at submit, not at open: somebody else may type between the two. */
     getHtml: () => string
     onClose: () => void
     onCommitted: (version: number) => void
 }
 
 /**
- * `Versie vastleggen` — the only place in this editor where anything is "saved" in the sense the
- * prototype's `Wijzigingen opslaan` meant, and the reason that button could be dropped.
- *
- * There is no label field. A version is identified by its number alone (design question 12), and
- * the modal exists to make a deliberate act deliberate: it states what is about to happen —
- * a fixed copy of the text, registered on the dossier, visible to everyone and unchangeable —
- * and then does it.
+ * `Versie vastleggen`. No label field: a version is identified by its number alone, and the modal
+ * exists only to state what is about to happen before it happens.
  */
 export function CommitVersionModal({
     documentId,

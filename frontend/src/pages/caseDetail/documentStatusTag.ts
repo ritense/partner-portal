@@ -15,11 +15,7 @@
  */
 import type {CarbonTagType} from '@/pages/dossiers/statusTag'
 
-/**
- * `Bewerkbaar` / `Alleen lezen` as a Carbon `Tag` type, colocated beside the table that uses it
- * the way `statusTag.ts` already is for the case status. Blue is the interactive colour in this
- * palette, which is the right signal: an editable row is one you can open.
- */
+/** `Bewerkbaar` / `Alleen lezen` as a Carbon `Tag` type. Blue is this palette's interactive colour. */
 export function documentTagType(editable: boolean): CarbonTagType {
     return editable ? 'blue' : 'gray'
 }

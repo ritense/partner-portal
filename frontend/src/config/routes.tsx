@@ -27,11 +27,8 @@ import {CASE_DETAIL_TABS, DEFAULT_CASE_DETAIL_TAB} from '@/pages/caseDetail/tabs
 type CarbonIcon = ComponentType<{size?: number}>
 
 /**
- * A route below a nav entry. It carries no `icon` or `labelKey` because it never appears in the
- * nav — only its ancestor does.
- *
- * `children` here is React Router nesting in the ordinary sense: the parent renders an
- * `<Outlet/>` and the child renders into it. One level up, on [AppRoute], it is not — see there.
+ * A route below a nav entry: no `icon` or `labelKey`, because only its ancestor appears in the
+ * nav. `children` here is ordinary React Router nesting; on [AppRoute] it is not — see there.
  */
 export type AppSubRoute = {
     /** Relative to the parent's path; omitted on an index route. */
@@ -50,15 +47,9 @@ export type AppRoute = {
     /** Rendered next to the nav label (currently only Taken's open-task count). */
     showBadge?: boolean
     /**
-     * Deeper URLs under this nav entry, declared here so this table stays the one place a path
-     * is written down — it is consumed twice, by the router *and* by the side nav, and that
-     * contract is worth keeping.
-     *
-     * These are URL children, not layout children: `/dossiers` is a leaf page, and
-     * `/dossiers/:caseId` is a page in its own right rather than something rendered inside the
-     * list. `App.tsx` therefore renders them as siblings with their paths joined. Nesting in the
-     * React Router sense starts one level further down, inside `CaseDetailPage`, whose tab panel
-     * is the `<Outlet/>` for whichever tab the URL names.
+     * Deeper URLs under this nav entry. These are URL children, not layout children: `/dossiers`
+     * is a leaf page, so `App.tsx` renders them as siblings with their paths joined. React
+     * Router nesting starts one level down, inside `CaseDetailPage`.
      */
     children?: AppSubRoute[]
 }
@@ -79,10 +70,9 @@ export const routes: AppRoute[] = [
         icon: Folder,
         element: <DossiersPage />,
         children: [
-            // The editor is a sibling of the case page, not one of its tabs: the prototype draws
-            // it full-page with its own breadcrumb, and a tab bar across the top of a document
-            // somebody is writing would be in the way. React Router ranks by specificity, so the
-            // four-segment path wins over the case page's own tabs without relying on order.
+            // A sibling of the case page, not one of its tabs, so no tab bar sits above a
+            // document somebody is writing. React Router ranks by specificity, so this
+            // four-segment path wins over the case page's tabs without relying on order.
             {
                 path: ':caseId/documenten/:resourceId',
                 element: <DocumentEditorPage />,
@@ -91,8 +81,7 @@ export const routes: AppRoute[] = [
                 path: ':caseId',
                 element: <CaseDetailPage />,
                 children: [
-                    // /dossiers/:caseId with no tab lands on the only built one, replacing the
-                    // history entry so the back button returns to the list rather than bouncing.
+                    // `replace`, so the back button returns to the list rather than bouncing.
                     {index: true, element: <Navigate to={DEFAULT_CASE_DETAIL_TAB} replace />},
                     ...CASE_DETAIL_TABS.map((tab) => ({
                         path: tab.segment,

@@ -57,11 +57,9 @@ import java.util.Optional
 import java.util.UUID
 
 /**
- * Opmerkingen with the database, Valtimo and the socket mocked out.
- *
- * Three things are actually under test, and they are the three the panel would be wrong about if
- * they broke silently: a document has exactly one thread however many people open it at once, an
- * unread count is a fact about one reader rather than about the thread, and a comment is
+ * Opmerkingen with the database, Valtimo and the socket mocked out. Three things the panel would
+ * be silently wrong about: a document has exactly one thread however many people open it at once,
+ * an unread count is a fact about one reader rather than about the thread, and a comment is
  * attributed to the username the rest of the stack uses rather than to Keycloak's `sub`.
  */
 class CommentServiceTest {
@@ -137,8 +135,6 @@ class CommentServiceTest {
         service.post(documentId, "Eerste opmerking")
         service.post(documentId, "Tweede opmerking")
 
-        // One thread, two messages. Two threads would split one conversation in half with nothing
-        // on screen to say so.
         verify(threads).saveAndFlush(any())
         verify(messages, times(2)).saveAndFlush(any())
     }
@@ -162,8 +158,6 @@ class CommentServiceTest {
 
         val posted = service.post(documentId, "Wie schreef dit?")
 
-        // The whole reason CurrentUser exists: Authentication.getName() is the `sub` claim, and a
-        // panel attributing remarks to UUIDs is a bug nobody can read their way out of.
         posted.author shouldBe me
         posted.authorLabel shouldBe "J. Jansen"
     }
@@ -192,9 +186,9 @@ class CommentServiceTest {
 
         service.post(documentId, "Kijk even mee")
 
-        // The frame carries no text and no author: a socket authorized minutes ago is told only
-        // that something changed, and the panel then re-reads the thread through the GET, which
-        // is authorized on that request.
+        // The frame carries no text and no author: a socket authorized minutes ago learns only
+        // that something changed, and the panel re-reads the thread through the per-request
+        // authorized GET.
         verify(rooms).broadcast(eq(documentId), eq(YFrames.commentsChangedFrame()), isNull())
     }
 
@@ -279,9 +273,9 @@ class CommentServiceTest {
     }
 
     /**
-     * A real [DefaultOidcUser], because the thing being asserted is that the service reads
-     * `preferred_username` rather than `Authentication.getName()` — and with a plain token those
-     * two would be the same string and the test would pass for the wrong reason.
+     * A real [DefaultOidcUser], because the assertion is that the service reads
+     * `preferred_username` rather than `Authentication.getName()` — with a plain token those two
+     * would be the same string and the test would pass for the wrong reason.
      */
     private fun signedInAs(username: String) {
         val idToken =

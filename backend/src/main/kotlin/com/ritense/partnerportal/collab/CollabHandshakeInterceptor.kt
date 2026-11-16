@@ -32,23 +32,16 @@ import org.springframework.web.socket.server.HandshakeInterceptor
 import java.util.UUID
 
 /**
- * Everything that has to be decided while the upgrade is still an HTTP request.
+ * Everything that has to be decided while the upgrade is still an HTTP request. This is the last
+ * moment a Valtimo call can borrow the user's token: the handshake runs through the servlet filter
+ * chain, so `SecurityContextHolder` is populated, whereas every later callback is a bare container
+ * thread. The credential is also *copied* here, for [CollabReauthorizer] to re-ask with later —
+ * see [SocketIdentity] for what that costs.
  *
- * This is the last moment a Valtimo call can borrow the user's token: the handshake runs through
- * the servlet filter chain, so `SecurityContextHolder` is populated, whereas every later callback
- * is a bare container thread. Asking "may this user see this case?" anywhere downstream would mean
- * giving the relay its own credential, which is precisely what this portal's architecture avoids.
- *
- * It is also where the socket's one CSRF-shaped hole is closed. CSRF protection, on since Phase 3,
- * covers non-GET requests — and a WebSocket handshake is a GET. The session cookie is `SameSite=Lax`,
- * which is sent on top-level navigations, so a page on another origin could open this socket with
- * the user's own session and read every keystroke in the room. Nothing but the `Origin` check below
- * stops that.
- *
- * And it is where the user's credential is *copied* out of the request, because the check has to
- * be repeatable: a socket lives for hours on the strength of one verdict, and
- * [CollabReauthorizer] re-asks every few minutes from a thread that has none of the above. See
- * [SocketIdentity] for what that copy costs.
+ * **The `Origin` check below is the socket's only CSRF defence.** CSRF protection covers non-GET
+ * requests and a WebSocket handshake is a GET, while the session cookie is `SameSite=Lax` and so
+ * is sent on top-level navigations. Without it a page on another origin could open this socket
+ * with the user's own session and read every keystroke in the room.
  */
 class CollabHandshakeInterceptor(
     private val sessions: DocumentSessionService,
@@ -62,10 +55,9 @@ class CollabHandshakeInterceptor(
         wsHandler: WebSocketHandler,
         attributes: MutableMap<String, Any>,
     ): Boolean {
-        // Browsers always send Origin on a WebSocket handshake, so a *mismatched* one is a
-        // cross-site page and is refused. An absent one is not a browser — the smoke test and the
-        // integration test among them — and it still has to present a valid session cookie,
-        // which no cross-site attacker can read.
+        // Browsers always send Origin on a handshake, so a mismatched one is a cross-site page. An
+        // absent one is not a browser (the smoke and integration tests) and still has to present a
+        // valid session cookie, which no cross-site attacker can read.
         val origin = request.headers.origin
         if (origin != null && origin != allowedOrigin) {
             logger.warn { "Refusing a WebSocket handshake from origin $origin" }

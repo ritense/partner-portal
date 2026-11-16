@@ -27,25 +27,17 @@ interface VersionSnapshotViewProps {
 }
 
 /**
- * A committed version, read-only.
+ * A committed version, read-only. The snapshot is an ordinary file on the case, fetched through
+ * the same download endpoint — and the same two assertions — as any other.
  *
- * The snapshot is not held anywhere special: it is the HTML the browser serialized at commit
- * time, registered with Valtimo and attached to the case, so it is fetched through exactly the
- * download endpoint every other file uses — with the two assertions that endpoint already makes,
- * which is why no new authorization appears here.
- *
- * It is rendered through a second, non-collaborative Tiptap instance rather than set as inner
- * HTML. Two reasons, and the first is the important one: ProseMirror parses the HTML against the
- * schema, so anything that is not a node or mark this editor knows about is dropped rather than
- * inserted into the page. The second is that it then looks exactly like the live canvas, because
- * it is the same canvas.
+ * Rendered through a second, non-collaborative Tiptap instance rather than as inner HTML:
+ * ProseMirror parses against the schema, so anything that is not a node or mark this editor
+ * knows is dropped rather than inserted into the page.
  */
 export function VersionSnapshotView({caseId, resourceId}: VersionSnapshotViewProps) {
     const {t} = useTranslation()
-    // The fetched state carries the request it answers, rather than being reset in the effect
-    // body: switching versions is a prop change, and the previous version's text is not an
-    // answer about this one. (It is also the shape the hooks lint rule insists on — clearing it
-    // with a synchronous setState would be a cascading render.)
+    // State carries the request it answers: the previous version's text is not an answer about
+    // this one, and clearing it with a synchronous setState would be a cascading render.
     const key = `${caseId}/${resourceId}`
     const [state, setState] = useState<{key: string; html: string | null; error: string | null}>({
         key,

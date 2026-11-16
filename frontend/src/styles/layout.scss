@@ -196,8 +196,7 @@
 // Tables
 //
 // Carbon's DataTable ships a grey header band and full-bleed borders; the prototype has
-// neither — blue column labels on white, hairline row rules. Written once as a mixin because
-// the Dossiers list and the Documenten tab are the same table twice.
+// neither. A mixin because the Dossiers list and the Documenten tab are the same table twice.
 // ---------------------------------------------------------------------------
 @mixin pp-data-table {
   .cds--data-table-container,
@@ -516,10 +515,8 @@
 // ---------------------------------------------------------------------------
 // Document editor — toolbar, paged canvas, and Tiptap's generated markup
 //
-// Tiptap is headless: it emits a bare contenteditable with the document's own tags and no CSS
-// at all. Everything the canvas looks like is below, styled from the same custom properties as
-// the rest of the app, which is the whole reason a headless editor was chosen over one that
-// ships its own design.
+// Tiptap is headless: it emits a bare contenteditable with no CSS at all, so everything the
+// canvas looks like is below.
 // ---------------------------------------------------------------------------
 .document-editor {
   &__header {
@@ -540,14 +537,12 @@
     color: var(--pp-text);
   }
 
-  // "Alle wijzigingen opgeslagen", where the prototype draws a save button. The sentence is the
-  // feature: there is nothing to press because the typing is already on the server.
+  // "Alle wijzigingen opgeslagen", where the prototype draws a save button.
   &__status {
     color: var(--pp-text-muted);
   }
 
-  // The version dropdown and the three buttons the prototype draws beside it, minus
-  // `Wijzigingen opslaan`. `Sluiten` sits at the far end because it leaves the screen.
+  // The version dropdown and the buttons beside it. `Sluiten` sits at the far end.
   &__actions {
     display: flex;
     align-items: center;
@@ -559,8 +554,8 @@
     width: 18rem;
   }
 
-  // The real file input for `Word-bestand inlezen`: present, focusable by nothing, clicked by the
-  // button next to it. `display: none` would take it out of the accessibility tree entirely.
+  // The real file input for `Word-bestand inlezen`, clicked by the button next to it.
+  // `display: none` would take it out of the accessibility tree entirely.
   &__file-input {
     position: absolute;
     width: 1px;
@@ -618,8 +613,7 @@
     }
   }
 
-  // A sheet of paper on the card, as the prototype draws it. Fixed width like the rest of the
-  // app — there are no media queries anywhere in this codebase, by decision.
+  // A sheet of paper on the card. Fixed width: there are no media queries in this codebase.
   &__page {
     padding: 3rem 4rem 4rem;
     min-height: 40rem;
@@ -704,10 +698,8 @@
 // ---------------------------------------------------------------------------
 // Presence — who is in this document right now
 //
-// Hand-rolled for the reason AppHeader and AppSideNav give for theirs: Carbon core has no avatar,
-// and the one in @carbon/ibm-products would be a dependency with an untested resolution against
-// the pinned Carbon for two circles. The colour arrives as an inline style, because it is derived
-// per person from a hash of their username (presenceColour.ts) and cannot be a class.
+// Hand-rolled: Carbon core has no avatar. The colour arrives as an inline style because it is
+// hashed per person from their username (presenceColour.ts) and cannot be a class.
 // ---------------------------------------------------------------------------
 .presence-bar {
   display: flex;
@@ -796,10 +788,8 @@
 // ---------------------------------------------------------------------------
 // Opmerkingen — the thread beside the document
 //
-// Hand-rolled for the same reason the header, the nav and the presence bar are: Carbon's
-// SidePanel lives in @carbon/ibm-products, which is a dependency with an untested resolution
-// against the pinned Carbon for one column of cards. What is Carbon here is what fits as-is —
-// TextArea, Button, SkeletonText.
+// Hand-rolled: Carbon's SidePanel is in @carbon/ibm-products. What is Carbon here is what fits
+// as-is — TextArea, Button, SkeletonText.
 // ---------------------------------------------------------------------------
 .comment-panel {
   @include pp-card;

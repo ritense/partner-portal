@@ -24,9 +24,8 @@ export interface CaseDetailResult {
 }
 
 /**
- * One case, in the same two-line unwrap of the Orval `{data, status}` envelope every hook in
- * this app uses. Unlike the list, this one's `error` has a consumer: a case the user does not
- * participate in is a 403, and the page renders an <ErrorState> for it.
+ * One case. A case the user does not participate in is a 403, which the page renders as an
+ * `<ErrorState>`.
  */
 export function useCaseDetail(caseId: string): CaseDetailResult {
     const query = useGetCase(caseId)

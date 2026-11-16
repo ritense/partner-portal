@@ -100,8 +100,7 @@ class DocumentSessionServiceTest {
     @Test
     fun `losing the create race reads the winner's row rather than failing`() {
         // Both callers found nothing and both inserted; the unique constraint on
-        // (case_id, valtimo_resource_id) rejected this one. The right answer is the other one's
-        // document id, not an error — they are opening the same file.
+        // (case_id, valtimo_resource_id) rejected this one.
         whenever(documents.findByCaseIdAndValtimoResourceId(caseId, resourceId))
             .thenReturn(null)
             .thenReturn(row())
@@ -134,8 +133,8 @@ class DocumentSessionServiceTest {
 
         service.claimSeed(documentId).documentId shouldBe documentId.toString()
 
-        // Zero rows updated means somebody else's UPDATE got there first. Answering this with a
-        // success would have the loser import the .docx a second time — and a CRDT merges rather
+        // Zero rows updated means somebody else's UPDATE got there first. Answering with a
+        // success would have the loser import the .docx a second time, and a CRDT merges rather
         // than overwrites, so the document would hold its own contents twice, permanently.
         shouldThrow<SeedAlreadyClaimedException> { service.claimSeed(documentId) }
     }

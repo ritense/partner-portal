@@ -44,13 +44,10 @@ import org.springframework.web.client.HttpServerErrorException
 import org.springframework.web.client.RestClientResponseException
 
 /**
- * The upload, with Valtimo mocked out. The choreography is the thing under test — four calls in
- * one order, with the object key read back out of the URL Valtimo minted and never computed —
- * plus what each way it can fail becomes on the wire.
- *
- * That last part runs the real [AppExceptionHandler] over the exception the service lets
- * through, because the status a partner sees is the whole contract of a BFF whose policy is
- * "Valtimo's status, straight through".
+ * The upload, with Valtimo mocked out: four calls in one order, with the object key read back out
+ * of the URL Valtimo minted and never computed, plus what each failure becomes on the wire. The
+ * failure cases run the real [AppExceptionHandler], because the status a partner sees is the
+ * whole contract of a BFF whose policy is "Valtimo's status, straight through".
  */
 class DocumentUploadServiceTest {
     private val valtimo: ValtimoClient = mock()
