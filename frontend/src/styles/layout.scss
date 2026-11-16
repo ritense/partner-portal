@@ -486,6 +486,22 @@
     text-align: right;
   }
 
+  // The open tooltip must not eat the click that opened it.
+  //
+  // Carbon gives `.cds--popover-content` `pointer-events: auto` and `z-index: 6000`, because a
+  // Popover may hold interactive content. A *tooltip* never does, and this one is attached to the
+  // icon button it describes: once hovering opens it, its box — extended rightwards by the caret
+  // bridge `::before`, which is also `pointer-events: auto` — covers the trigger, so pointerdown,
+  // mousedown and click all land on the tooltip and the download never runs. It only bites a real
+  // pointer, which dwells long enough to open the tooltip before pressing; a synthetic click that
+  // never hovers hits the button and passes, which is why this survived automated checks.
+  //
+  // Scoped to `.cds--tooltip-content` rather than all popover content, so an interactive popover
+  // added later still receives its own clicks.
+  .cds--popover-content.cds--tooltip-content {
+    pointer-events: none;
+  }
+
   // Icon plus name, with the name a button rather than an anchor: the download goes through
   // fetch so a refusal becomes an error the page can render, not a JSON document in a new tab.
   // Long filenames wrap rather than eliding. `text-overflow` was tried and cannot work here:
