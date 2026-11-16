@@ -17,6 +17,7 @@ import type {ComponentType, ReactElement} from 'react'
 import {Chat, Email, Folder, Home, Task, UserMultiple} from '@carbon/react/icons'
 import {PlaceholderPage} from '@/pages/PlaceholderPage'
 import {DossiersPage} from '@/pages/DossiersPage'
+import {CaseDetailPage} from '@/pages/CaseDetailPage'
 
 type CarbonIcon = ComponentType<{size?: number}>
 
@@ -80,3 +81,14 @@ export const beheerRoute: AppRoute = {
 }
 
 export const allRoutes: AppRoute[] = [...routes, beheerRoute]
+
+// Routes that are reachable but carry no nav entry (no icon/label): case detail opens from a
+// row in the Dossiers table, not from the side nav.
+export type ContentRoute = {
+    path: string
+    element: ReactElement
+}
+
+export const detailRoutes: ContentRoute[] = [
+    {path: '/dossiers/:id', element: <CaseDetailPage />},
+]

@@ -19,7 +19,7 @@ import {GlobalTheme, Loading} from '@carbon/react'
 import {ToastProvider} from '@/providers/ToastProvider'
 import {QueryProvider} from '@/providers/QueryProvider'
 import {AppLayout} from '@/components/layout/AppLayout'
-import {allRoutes} from '@/config/routes'
+import {allRoutes, detailRoutes} from '@/config/routes'
 
 // No AuthProvider here, unlike the exchange scaffold: the browser holds no token. The BFF
 // is a confidential OIDC client and the session is an httpOnly cookie, so there is nothing
@@ -35,6 +35,9 @@ function App() {
                             <Suspense fallback={<Loading withOverlay={false} />}>
                                 <Routes>
                                     {allRoutes.map(({path, element}) => (
+                                        <Route key={path} path={path} element={element} />
+                                    ))}
+                                    {detailRoutes.map(({path, element}) => (
                                         <Route key={path} path={path} element={element} />
                                     ))}
                                 </Routes>
