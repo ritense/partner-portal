@@ -28,6 +28,15 @@ type CaseListDto {
     totalCount: Integer
 }
 
+type CaseDetailDto {
+    id: String,
+    naam: String,
+    zaaknummer: String,
+    soort: String,
+    status: CaseStatusDto?,
+    bijgewerkt: String
+}
+
 endpoint GetCurrentUser GET /api/v1/me -> {
     200 -> CurrentUserDto
     500 -> ErrorResponseDto
@@ -36,5 +45,11 @@ endpoint GetCurrentUser GET /api/v1/me -> {
 endpoint GetCases GET /api/v1/cases ?{soort: String?, status: String?, onlyOpenTasks: Boolean?, q: String?} -> {
     200 -> CaseListDto
     403 -> ErrorResponseDto
+    500 -> ErrorResponseDto
+}
+
+endpoint GetCase GET /api/v1/cases/{id: String} -> {
+    200 -> CaseDetailDto
+    404 -> ErrorResponseDto
     500 -> ErrorResponseDto
 }

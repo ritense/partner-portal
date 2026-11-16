@@ -5,6 +5,7 @@
  * OpenAPI spec version: 0.0.0
  */
 
+export * from "./caseDetailDto";
 export * from "./caseListDto";
 export * from "./caseRowDto";
 export * from "./caseStatusDto";

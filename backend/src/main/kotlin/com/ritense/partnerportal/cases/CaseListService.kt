@@ -16,12 +16,15 @@
 
 package com.ritense.partnerportal.cases
 
+import com.ritense.partnerportal.api.generated.model.CaseDetailDto
 import com.ritense.partnerportal.api.generated.model.CaseListDto
 import com.ritense.partnerportal.api.generated.model.CaseRowDto
 import com.ritense.partnerportal.api.generated.model.CaseStatusDto
 import com.ritense.partnerportal.config.PartnerPortalProperties
 import com.ritense.partnerportal.domain.CaseRow
 import com.ritense.partnerportal.domain.Zaaknummer
+import com.ritense.partnerportal.exceptions.CaseNotFoundException
+import com.ritense.partnerportal.valtimo.ValtimoCaseRow
 import com.ritense.partnerportal.valtimo.ValtimoClient
 import com.ritense.partnerportal.valtimo.ValtimoInternalStatus
 import org.springframework.stereotype.Service
@@ -44,28 +47,7 @@ class CaseListService(
         val statuses = valtimo.internalStatuses().associateBy { it.key }
 
         // Each row is `items: [{key, value}]`, keyed by the list columns configured in Valtimo.
-        val all =
-            documents.map { row ->
-                val items = row.items.associate { it.key to it.value }
-                CaseRow(
-                    id = row.id,
-                    naam = items.text(props.case.columns.naam),
-                    zaaknummer =
-                        Zaaknummer.of(
-                            props.case.zaaknummerPrefix,
-                            items.instant(props.case.columns.createdOn),
-                            items.long(props.case.columns.sequence),
-                            ZONE,
-                        ),
-                    soort = items.text(props.case.columns.soort),
-                    statusKey = items.text(props.case.columns.status).ifBlank { null },
-                    openTaskCount = openByCase[row.id] ?: 0,
-                    // modifiedOn is null on a never-modified case.
-                    bijgewerkt =
-                        items.instantOrNull(props.case.columns.modifiedOn)
-                            ?: items.instant(props.case.columns.createdOn),
-                )
-            }
+        val all = documents.map { mapRow(it, openByCase) }
 
         // Option lists come from the UNFILTERED set, so selecting a filter never empties the
         // dropdown that produced it.
@@ -97,6 +79,46 @@ class CaseListService(
         )
     }
 
+    /**
+     * One case's identity, resolved from the same PBAC-filtered `searchCases()` the list uses: a
+     * case the current partner may not see is never in that result, so it is indistinguishable from
+     * a non-existent one and both answer [CaseNotFoundException] (→ a neutral 404). No separate
+     * document fetch, so no second authorisation path that could 403 and leak the case's existence.
+     */
+    fun getById(id: String): CaseDetailDto {
+        val row =
+            valtimo.searchCases().firstOrNull { it.id == id }
+                ?: throw CaseNotFoundException(id)
+        val statuses = valtimo.internalStatuses().associateBy { it.key }
+        // No open-task count is needed for the detail header, so myOpenTasks() is not called here.
+        return mapRow(row, emptyMap()).toDetailDto(statuses)
+    }
+
+    private fun mapRow(
+        row: ValtimoCaseRow,
+        openByCase: Map<String, Int>,
+    ): CaseRow {
+        val items = row.items.associate { it.key to it.value }
+        return CaseRow(
+            id = row.id,
+            naam = items.text(props.case.columns.naam),
+            zaaknummer =
+                Zaaknummer.of(
+                    props.case.zaaknummerPrefix,
+                    items.instant(props.case.columns.createdOn),
+                    items.long(props.case.columns.sequence),
+                    ZONE,
+                ),
+            soort = items.text(props.case.columns.soort),
+            statusKey = items.text(props.case.columns.status).ifBlank { null },
+            openTaskCount = openByCase[row.id] ?: 0,
+            // modifiedOn is null on a never-modified case.
+            bijgewerkt =
+                items.instantOrNull(props.case.columns.modifiedOn)
+                    ?: items.instant(props.case.columns.createdOn),
+        )
+    }
+
     companion object {
         private val ZONE: ZoneId = ZoneId.of("Europe/Amsterdam")
     }
@@ -110,6 +132,16 @@ private fun CaseRow.toDto(statuses: Map<String, ValtimoInternalStatus>): CaseRow
         soort = soort,
         status = statusKey?.let { statuses[it] }?.toDto(),
         openTaskCount = openTaskCount.toLong(),
+        bijgewerkt = bijgewerkt.toString(),
+    )
+
+private fun CaseRow.toDetailDto(statuses: Map<String, ValtimoInternalStatus>): CaseDetailDto =
+    CaseDetailDto(
+        id = id,
+        naam = naam,
+        zaaknummer = zaaknummer,
+        soort = soort,
+        status = statusKey?.let { statuses[it] }?.toDto(),
         bijgewerkt = bijgewerkt.toString(),
     )
 
