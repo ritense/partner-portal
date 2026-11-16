@@ -72,6 +72,21 @@ class DocumentListService(
         return valtimo.resourceBytes(resourceId)
     }
 
+    /**
+     * One row, re-read from the registry after a write.
+     *
+     * [DocumentUploadService] could assemble this from what it just sent, but `createdOn` and
+     * `createdBy` are Valtimo's to decide, and a row the table shows should be the row the
+     * registry holds. No visibility check here: the only caller has already made one, and this
+     * is not reachable from a controller.
+     */
+    internal fun row(
+        caseId: String,
+        resourceId: String,
+    ): CaseDocumentDto =
+        valtimo.caseFiles(caseId).firstOrNull { it.fileId == resourceId }?.toDto()
+            ?: error("Resource $resourceId was attached to case $caseId but is not in its relatedFiles")
+
     private fun ValtimoRelatedFile.toDto(): CaseDocumentDto =
         CaseDocumentDto(
             resourceId = fileId,

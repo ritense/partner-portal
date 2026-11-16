@@ -23,6 +23,14 @@ spring:
         url: ${PP_DATASOURCE_URL:jdbc:postgresql://localhost:54321/partnerportal}
         username: ${PP_DATASOURCE_USERNAME:partnerportal}
         password: ${PP_DATASOURCE_PASSWORD:partnerportal}
+    servlet:
+        multipart:
+            # The upload ceiling, matching valtimo-backend's own (docker-compose.yaml) so a file
+            # the portal accepts is a file Valtimo will take. Over it is a 413, not a 500 — see
+            # AppExceptionHandler — and the upload modal checks the same number before it sends.
+            # Spring Boot's defaults are 1MB/10MB, which a scanned PDF passes on its first try.
+            max-file-size: ${PP_MAX_UPLOAD_SIZE:25MB}
+            max-request-size: ${PP_MAX_UPLOAD_SIZE:25MB}
     jpa:
         hibernate: { ddl-auto: none }
         open-in-view: false

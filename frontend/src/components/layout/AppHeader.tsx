@@ -16,6 +16,7 @@
 import {Logout, Notification, UserAvatar} from '@carbon/react/icons'
 import {useTranslation} from 'react-i18next'
 import {useCurrentUser} from '@/api/currentUser'
+import {readCsrfToken} from '@/api/mutator'
 
 /**
  * The shell's top band, built as plain markup rather than Carbon's `Header`: the Carbon UI
@@ -34,10 +35,31 @@ export function AppHeader() {
     const {t} = useTranslation()
     const {user} = useCurrentUser()
 
+    /**
+     * CSRF is on since the first write endpoint, and that makes Spring Security's logout
+     * POST-only — the navigation that used to stand here is now a 405.
+     *
+     * A form, not `fetch`: logging out ends in a 302 to Keycloak's end-session endpoint, and only
+     * a top-level navigation can follow that cross-origin redirect and come back signed out. The
+     * token travels as the `_csrf` field because a form cannot set a header; the backend's plain
+     * (non-masking) CSRF handler accepts it either way, which is why it is configured that way.
+     */
     const handleLogout = () => {
-        // A real POST would need CSRF back on for this one endpoint; the slice is read-only
-        // everywhere else, so a navigation to Spring Security's logout endpoint is simplest.
-        window.location.href = '/logout'
+        const form = document.createElement('form')
+        form.method = 'POST'
+        form.action = '/logout'
+
+        const token = readCsrfToken()
+        if (token) {
+            const field = document.createElement('input')
+            field.type = 'hidden'
+            field.name = '_csrf'
+            field.value = token
+            form.appendChild(field)
+        }
+
+        document.body.appendChild(form)
+        form.submit()
     }
 
     return (

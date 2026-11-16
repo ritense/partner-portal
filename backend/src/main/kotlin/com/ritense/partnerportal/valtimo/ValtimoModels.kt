@@ -86,6 +86,31 @@ data class ValtimoRelatedFile(
     val createdBy: String? = null,
 )
 
+/**
+ * `GET /api/v1/resource/pre-signed-url/{name}` → where the bytes go, and under which key.
+ *
+ * Valtimo answers with the signed URL alone; [key] is read back out of its path rather than
+ * computed, because the key layout is Valtimo's implementation detail and deriving it is how an
+ * upgrade breaks the portal silently.
+ */
+data class ValtimoSignedUpload(
+    val url: String,
+    val key: String,
+)
+
+/** The body `PUT /api/v1/resource` registers an object that is already in the bucket. */
+data class ValtimoResourceRegistration(
+    val key: String,
+    val name: String,
+    val sizeInBytes: Long,
+)
+
+/** Its answer: the resource id the case is then given. */
+@JsonIgnoreProperties(ignoreUnknown = true)
+data class ValtimoRegisteredResource(
+    val id: String,
+)
+
 /** `GET /api/v1/resource/{id}` → a freshly signed URL plus the resource's own metadata. */
 @JsonIgnoreProperties(ignoreUnknown = true)
 data class ValtimoResourceUrl(

@@ -32,6 +32,20 @@
     },
     "documenten": {
       "title": "Documenten",
+      "add": "Document toevoegen",
+      "upload": {
+        "title": "Document toevoegen",
+        "intro": "Het bestand wordt toegevoegd aan dit dossier en is zichtbaar voor alle betrokkenen.",
+        "label": "Bestand",
+        "hint": "Eén bestand, maximaal {{max}} MB.",
+        "button": "Bestand kiezen",
+        "remove": "Bestand verwijderen",
+        "submit": "Toevoegen",
+        "cancel": "Annuleren",
+        "tooLarge": "Dit bestand is groter dan {{max}} MB en kan niet worden toegevoegd.",
+        "failed": "Het bestand kon niet worden toegevoegd.",
+        "succeeded": "{{naam}} is toegevoegd aan dit dossier."
+      },
       "columns": {
         "naam": "Naam", "status": "Status", "versie": "Versie",
         "gewijzigdDoor": "Laatst gewijzigd door", "datum": "Datum"

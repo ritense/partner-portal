@@ -25,8 +25,10 @@ import org.springframework.web.client.RestClient
 import java.net.URI
 
 /**
- * The only outbound surface in the slice. PBAC is applied in SQL on these queries; a denial
- * shrinks the result, it never throws — with one exception, noted on [resourceBytes].
+ * The only outbound surface in the slice. PBAC is applied in SQL on the *searches*; a denial
+ * shrinks the result, it never throws. Everything else here asks for one named thing and a
+ * denial is a 403 the exception handler passes straight through — see [resourceBytes] for the
+ * one read that is not authorized at all, and [attachToCase] for the only write Valtimo checks.
  */
 @Component
 class ValtimoClient(
@@ -132,5 +134,95 @@ class ValtimoClient(
                     .body(ByteArray::class.java)
                     ?: ByteArray(0),
         )
+    }
+
+    /**
+     * Step one of an upload: Valtimo picks the object key and signs a PUT at it.
+     *
+     * This is the mechanism — the other one is closed. `POST /api/v1/resource/temp` takes a real
+     * multipart upload and hands back an id, which makes "stage, then register that id" look like
+     * a path it is not: [registerResource] derives the extension from the key and a temp id has
+     * none, so it is a 400, and the bytes would sit in Valtimo's container `/tmp` and never in
+     * the bucket. `scripts/check-files.sh` asserts that 400, so an upgrade that changes it fails
+     * there rather than here.
+     *
+     * The response body is the URL itself, not JSON around it.
+     */
+    fun signUpload(fileName: String): ValtimoSignedUpload {
+        val url =
+            rest
+                .get()
+                .uri("/api/v1/resource/pre-signed-url/{name}", fileName)
+                .retrieve()
+                .body(String::class.java)
+                ?: error("Valtimo returned no pre-signed URL for '$fileName'")
+
+        // The path is /{bucket}/{key}; `URI.getPath()` decodes the percent-encoding the signature
+        // carries, which is what `register` wants back. The key is read, never computed.
+        val key =
+            URI
+                .create(url)
+                .path
+                .removePrefix("/")
+                .substringAfter('/')
+        return ValtimoSignedUpload(url = url, key = key)
+    }
+
+    /**
+     * Step two: the bytes, straight at the store, with the URL Valtimo minted.
+     *
+     * The portal holds no bucket credentials and no S3 client — it is the signature in the query
+     * string that authorizes this, which is why [objectStore] carries no interceptor. Server-side
+     * and inside the compose network, so the URL is used exactly as minted: the store signs the
+     * Host header and re-pointing it is `SignatureDoesNotMatch`, not a convenience.
+     */
+    fun putBytes(
+        signedUrl: String,
+        bytes: ByteArray,
+    ) {
+        objectStore
+            .put()
+            .uri(URI.create(signedUrl))
+            .body(bytes)
+            .retrieve()
+            .toBodilessEntity()
+    }
+
+    /** Step three: tell Valtimo about the object that is now in its bucket. */
+    fun registerResource(
+        key: String,
+        fileName: String,
+        sizeInBytes: Long,
+    ): String =
+        rest
+            .put()
+            .uri("/api/v1/resource")
+            .contentType(MediaType.APPLICATION_JSON)
+            .body(ValtimoResourceRegistration(key = key, name = fileName, sizeInBytes = sizeInBytes))
+            .retrieve()
+            .body(ValtimoRegisteredResource::class.java)
+            ?.id
+            ?: error("Valtimo registered '$fileName' but returned no resource id")
+
+    /**
+     * Step four, and the only one Valtimo authorizes: attaching the resource to the case needs
+     * `modify` on `JsonSchemaDocument`, which `role-external-partner.json` grants under the
+     * untouched `$.participants` condition. A partner who may not see the case gets a 403 here,
+     * which the exception handler passes straight through.
+     *
+     * The empty JSON body is required: this endpoint takes no parameters but answers a bodyless
+     * request with 415.
+     */
+    fun attachToCase(
+        caseId: String,
+        resourceId: String,
+    ) {
+        rest
+            .post()
+            .uri("/api/v1/document/{caseId}/resource/{resourceId}", caseId, resourceId)
+            .contentType(MediaType.APPLICATION_JSON)
+            .body("{}")
+            .retrieve()
+            .toBodilessEntity()
     }
 }

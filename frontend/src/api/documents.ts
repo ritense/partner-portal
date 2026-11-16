@@ -15,8 +15,16 @@
  */
 import {useMemo} from 'react'
 import {useGetCaseDocuments} from '@/api/generated'
+import type {CaseDocumentDto} from '@/api/generated/models/caseDocumentDto'
 import type {CaseDocumentListDto} from '@/api/generated/models/caseDocumentListDto'
 import {customFetch} from '@/api/mutator'
+
+/**
+ * The upload ceiling, mirroring `spring.servlet.multipart.max-file-size` in the backend's
+ * `application.yml`, which in turn mirrors Valtimo's. Checked here so a 25 MB mistake is a
+ * sentence in the modal rather than a round trip that ends in a 413.
+ */
+export const MAX_UPLOAD_BYTES = 25 * 1024 * 1024
 
 export interface CaseDocumentsResult {
     data: CaseDocumentListDto | undefined
@@ -66,4 +74,26 @@ export async function downloadDocument(
     } finally {
         URL.revokeObjectURL(objectUrl)
     }
+}
+
+/**
+ * The upload, also by hand and for the same reason: multipart cannot be expressed in the
+ * contract either.
+ *
+ * `FormData` deliberately gets no `Content-Type` — `customFetch` omits it so the browser can set
+ * the multipart boundary — and the CSRF header it adds for every non-GET is what makes this the
+ * first request in the app that could be refused for not carrying one.
+ *
+ * The answer is the new row as Valtimo now holds it, so the caller can refresh the list from the
+ * server rather than guessing what it will say.
+ */
+export async function uploadDocument(caseId: string, file: File): Promise<CaseDocumentDto> {
+    const body = new FormData()
+    body.append('file', file)
+
+    const {data} = await customFetch<{data: CaseDocumentDto}>(
+        `/api/v1/cases/${caseId}/documents`,
+        {method: 'POST', body},
+    )
+    return data
 }

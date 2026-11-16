@@ -39,12 +39,34 @@ export function errorStatus(error: unknown): number | undefined {
         : undefined
 }
 
+/**
+ * The CSRF token Spring writes to a readable cookie on every response. It is read here per
+ * request rather than cached: logging in rotates it, and logging out clears it.
+ *
+ * The cookie name and the header below are `CookieCsrfTokenRepository.withHttpOnlyFalse()`'s
+ * defaults, which is why neither is configured on either side.
+ */
+export function readCsrfToken(): string | undefined {
+    const match = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]*)/)
+    return match ? decodeURIComponent(match[1]) : undefined
+}
+
+// The methods Spring Security does not check, matching its own list exactly.
+const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS', 'TRACE'])
+
 export async function customFetch<T>(
     url: string,
     options?: RequestInit
 ): Promise<T> {
+    // CSRF is on from the first write endpoint (documents). A missing token is left missing
+    // rather than failed here: the backend's 403 is the honest answer, and inventing an error
+    // in the browser would hide a cookie that genuinely never arrived.
+    const method = (options?.method ?? 'GET').toUpperCase()
+    const csrfToken = SAFE_METHODS.has(method) ? undefined : readCsrfToken()
+
     const headers: Record<string, string> = {
         ...(options?.body instanceof FormData ? {} : {'Content-Type': 'application/json'}),
+        ...(csrfToken ? {'X-XSRF-TOKEN': csrfToken} : {}),
         ...(options?.headers as Record<string, string> | undefined),
     }
 

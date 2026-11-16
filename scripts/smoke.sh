@@ -4,8 +4,8 @@
 #
 # Logs in as each persona through the real browser-facing origin — the full
 # authorization-code flow, with a cookie jar standing in for the browser — and asserts that
-# each one sees exactly their own cases, can open one of them, and sees the files on it.
-# One URL, four tokens, four different answers.
+# each one sees exactly their own cases, can open one of them, sees the files on it, and can
+# add one that the next participant sees. One URL, four tokens, four different answers.
 #
 # Nothing here knows *why* the lists differ. The portal doesn't either: Valtimo's PBAC
 # compiled the participants rule into the search SQL. If this script passes, the thing the
@@ -34,6 +34,7 @@ failures=0
 # seed/01-velatrimab-nsclc.json lists jansen, de Vries and Bakker — Willems is on the other two.
 CASE_NAME="Velatrimab"
 MEMBER=j.jansen@farmabv.nl
+OTHER_MEMBER=m.devries@neurologie.nl
 OUTSIDER=p.willems@hoofdpijnvereniging.nl
 
 # as <persona> <curl args...>  — a request with that persona's session cookie, body on stdout.
@@ -41,6 +42,18 @@ as() { local user=$1; shift; curl -fsS -b "$jar_dir/$user.jar" "$@"; }
 # status <persona> <path>  — HTTP status on stdout, body discarded.
 status() {
     curl -sS -o /dev/null -w '%{http_code}' -b "$jar_dir/$1.jar" "$PP$2"
+}
+
+# csrf <persona>  — that persona's current CSRF token, for the X-XSRF-TOKEN header.
+#
+# The backend writes XSRF-TOKEN on every response (it is readable by design — the SPA echoes it),
+# but curl only records a cookie when the jar is being written, and `as` above only reads. So
+# refresh the jar with one GET first, then read the token out of it. Columns 6 and 7 of the
+# Netscape cookie format are the name and the value.
+csrf() {
+    local jar="$jar_dir/$1.jar"
+    curl -fsS -b "$jar" -c "$jar" -o /dev/null "$PP/api/v1/cases"
+    awk '$6 == "XSRF-TOKEN" {print $7}' "$jar" | tail -1
 }
 
 # Logs a persona in and prints their case list as JSON.
@@ -189,6 +202,90 @@ print(len(docs), docs[0]["resourceId"] if docs else "", docs[0]["naam"] if docs 
             echo "✗ downloading a foreign resource id through one's own case returned $cross, expected 403"
             failures=$((failures + 1))
         fi
+    fi
+
+    # -----------------------------------------------------------------------------------------
+    # The first write: upload, and the CSRF header that now guards every non-GET.
+    #
+    # The portal stages the bytes at a URL Valtimo mints, registers the object and attaches it to
+    # the case — so the proof that it worked is not the 201 but another participant seeing the
+    # file in their own list, through their own session, from Valtimo's own registry.
+    # -----------------------------------------------------------------------------------------
+
+    UPLOAD_NAME="smoke upload $(date -u '+%Y-%m-%dT%H:%M:%SZ').txt"
+    printf 'smoke.sh was here\n' > "$jar_dir/upload.txt"
+    MEMBER_CSRF=$(csrf "$MEMBER")
+
+    created=$(curl -sS -o "$jar_dir/upload.json" -w '%{http_code}' \
+        -b "$jar_dir/$MEMBER.jar" -H "X-XSRF-TOKEN: $MEMBER_CSRF" \
+        -F "file=@$jar_dir/upload.txt;filename=$UPLOAD_NAME" \
+        "$PP/api/v1/cases/$CASE_ID/documents")
+
+    if [ "$created" = "201" ]; then
+        read -r new_id new_author <<<"$(python3 -c '
+import sys, json
+d = json.load(open(sys.argv[1]))
+print(d["resourceId"], d["gewijzigdDoor"])' "$jar_dir/upload.json")"
+        echo "✓ $MEMBER — uploads '$UPLOAD_NAME' ($created)"
+
+        # createdBy is the partner's own username, not a service account: the attach happens as
+        # them, which is what keeps per-user attribution in the shared registry.
+        if [ "$new_author" = "$MEMBER" ]; then
+            echo "✓ the new row is attributed to $new_author"
+        else
+            echo "✗ the new row says '$new_author' changed it, expected $MEMBER"
+            failures=$((failures + 1))
+        fi
+
+        # The bytes really reached the bucket, rather than only the metadata reaching Valtimo:
+        # the portal PUT them at a URL Valtimo signed, and this reads them back out through a
+        # second signed URL. `$(...)` eats the trailing newline, hence the bare comparison.
+        if [ "$(as "$MEMBER" "$PP/api/v1/cases/$CASE_ID/documents/$new_id/download")" = "smoke.sh was here" ]; then
+            echo "✓ the uploaded file downloads back byte for byte"
+        else
+            echo "✗ the uploaded file did not come back as it went in"
+            failures=$((failures + 1))
+        fi
+
+        # The other half of "the same files on both sides", through a second session.
+        if as "$OTHER_MEMBER" "$PP/api/v1/cases/$CASE_ID/documents" \
+             | python3 -c 'import sys,json
+docs = json.load(sys.stdin)["documents"]
+sys.exit(0 if any(d["resourceId"] == sys.argv[1] for d in docs) else 1)' "$new_id"; then
+            echo "✓ $OTHER_MEMBER — sees the file $MEMBER just uploaded"
+        else
+            echo "✗ $OTHER_MEMBER — the uploaded file never reached a co-participant's list"
+            failures=$((failures + 1))
+        fi
+    else
+        echo "✗ $MEMBER — upload returned $created, expected 201"
+        failures=$((failures + 1))
+    fi
+
+    # The same request, minus the header. The session cookie is still sent — that is the point:
+    # a cookie alone must no longer be enough to write.
+    no_csrf=$(curl -sS -o /dev/null -w '%{http_code}' \
+        -b "$jar_dir/$MEMBER.jar" \
+        -F "file=@$jar_dir/upload.txt;filename=$UPLOAD_NAME" \
+        "$PP/api/v1/cases/$CASE_ID/documents")
+    if [ "$no_csrf" = "403" ]; then
+        echo "✓ an upload without the X-XSRF-TOKEN header is refused ($no_csrf)"
+    else
+        echo "✗ an upload without the CSRF header returned $no_csrf, expected 403"
+        failures=$((failures + 1))
+    fi
+
+    # A non-participant holding a valid session and a valid CSRF token still cannot write.
+    OUTSIDER_CSRF=$(csrf "$OUTSIDER")
+    outsider_upload=$(curl -sS -o /dev/null -w '%{http_code}' \
+        -b "$jar_dir/$OUTSIDER.jar" -H "X-XSRF-TOKEN: $OUTSIDER_CSRF" \
+        -F "file=@$jar_dir/upload.txt;filename=$UPLOAD_NAME" \
+        "$PP/api/v1/cases/$CASE_ID/documents")
+    if [ "$outsider_upload" = "403" ]; then
+        echo "✓ $OUTSIDER — cannot upload to a case they are not on ($outsider_upload)"
+    else
+        echo "✗ $OUTSIDER — upload returned $outsider_upload, expected 403"
+        failures=$((failures + 1))
     fi
 
     for path in "/api/v1/cases/$CASE_ID" "/api/v1/cases/$CASE_ID/documents"; do

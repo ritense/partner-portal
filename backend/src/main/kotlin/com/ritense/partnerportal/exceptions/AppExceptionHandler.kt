@@ -26,6 +26,7 @@ import org.springframework.security.oauth2.client.ClientAuthorizationException
 import org.springframework.web.bind.annotation.ControllerAdvice
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.client.RestClientResponseException
+import org.springframework.web.multipart.MaxUploadSizeExceededException
 
 /**
  * Translates Valtimo's status straight through the BFF: a 403 from Valtimo is the PP's 403.
@@ -34,9 +35,11 @@ import org.springframework.web.client.RestClientResponseException
  * response is always rendered as the Wirespec-advertised `ErrorResponseDto { message }` shape,
  * which is what the frontend's `customFetch` unwraps.
  *
- * The slice only reads, so only this thrown-failure branch can fire; Valtimo's other idiom
- * (business failures as 200/400 with an `errors` array in the body, see [ValtimoFailure]) applies
- * only to the form/process-document endpoints a later plan adds.
+ * There is a write path now (document upload), and it changes nothing here: registering and
+ * attaching a resource are thrown-failure endpoints like every read. Valtimo's other idiom
+ * (business failures as 200/400 with an `errors` array in the body, see [ValtimoFailure]) still
+ * applies only to the form/process-document endpoints a later plan adds, so that taxonomy still
+ * has no caller.
  */
 @ControllerAdvice
 class AppExceptionHandler {
@@ -54,14 +57,37 @@ class AppExceptionHandler {
     }
 
     /**
-     * A 403 raised by this app's own Spring Security filter chain (not by Valtimo) — none of the
-     * read endpoints in this slice trigger one today, since every authenticated user is
-     * authorized, but the handler is kept so a future role check fails the same way Valtimo's own
-     * denials do.
+     * A 403 raised by this app itself rather than by Valtimo: a case that is absent from the
+     * caller's search result, or a resource id that is not among that case's files. Valtimo's
+     * list denials are silent, so the portal is the one that has to turn an absence into a
+     * refusal — and it answers with the same status Valtimo would have.
      */
     @ExceptionHandler(AccessDeniedException::class)
     fun handleAccessDenied(): ResponseEntity<ErrorResponseDto> =
         ResponseEntity.status(HttpStatus.FORBIDDEN).body(ErrorResponseDto(message = "Forbidden"))
+
+    /**
+     * Over the multipart ceiling (`spring.servlet.multipart.*`, set to match Valtimo's own). A
+     * 413 rather than a 500, because the browser can say something useful about it — and the
+     * upload modal checks the same limit before it sends, so this is the backstop, not the
+     * first line.
+     */
+    @ExceptionHandler(MaxUploadSizeExceededException::class)
+    fun handleUploadTooLarge(exception: MaxUploadSizeExceededException): ResponseEntity<ErrorResponseDto> {
+        logger.warn { "Upload refused: ${exception.message}" }
+        return ResponseEntity
+            .status(HttpStatus.CONTENT_TOO_LARGE)
+            .body(ErrorResponseDto(message = "The uploaded file is too large"))
+    }
+
+    /** A malformed request this app rejected itself — an upload part with no filename, today. */
+    @ExceptionHandler(IllegalArgumentException::class)
+    fun handleBadRequest(exception: IllegalArgumentException): ResponseEntity<ErrorResponseDto> {
+        logger.warn { "Bad request: ${exception.message}" }
+        return ResponseEntity
+            .badRequest()
+            .body(ErrorResponseDto(message = exception.message ?: "Bad request"))
+    }
 
     /**
      * The session outlived its authorization: Keycloak's SSO session hit `ssoSessionIdleTimeout`

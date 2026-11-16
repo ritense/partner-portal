@@ -514,6 +514,24 @@
 }
 
 // ---------------------------------------------------------------------------
+// Upload modal — Carbon's Modal and FileUploader, with the page's own type
+// ---------------------------------------------------------------------------
+.upload-document {
+  &__intro {
+    margin: 0 0 1.5rem;
+    font-size: 0.9375rem;
+    color: var(--pp-text-muted);
+    max-width: 36rem;
+  }
+
+  &__error {
+    margin: 1rem 0 0;
+    font-size: 0.9375rem;
+    color: #a2191f;
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Error state — the counterpart to the empty state, for a request that failed
 // ---------------------------------------------------------------------------
 .error-state {

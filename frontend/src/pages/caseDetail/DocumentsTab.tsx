@@ -16,7 +16,9 @@
 import {useState} from 'react'
 import {useParams} from 'react-router-dom'
 import {useTranslation} from 'react-i18next'
+import {useQueryClient} from '@tanstack/react-query'
 import {
+    Button,
     DataTable,
     DataTableSkeleton,
     Table,
@@ -28,12 +30,15 @@ import {
     TableRow,
     Tag,
 } from '@carbon/react'
-import {Document} from '@carbon/react/icons'
+import {Add, Document} from '@carbon/react/icons'
 import {downloadDocument, useCaseDocuments} from '@/api/documents'
+import {getGetCaseDocumentsQueryKey} from '@/api/generated'
 import type {CaseDocumentDto} from '@/api/generated/models/caseDocumentDto'
 import {EmptyState} from '@/components/EmptyState'
 import {ErrorState} from '@/components/ErrorState'
+import {useToast} from '@/contexts/ToastContext'
 import {documentTagType} from '@/pages/caseDetail/documentStatusTag'
+import {UploadDocumentModal} from '@/pages/caseDetail/UploadDocumentModal'
 import {formatDate} from '@/utils/formatDate'
 
 interface TableCellShape {
@@ -47,6 +52,10 @@ interface TableCellShape {
  * Every row downloads for now. From Phase 4 an editable row opens the collaborative editor
  * instead, which is why the status column exists before there is anything to edit.
  *
+ * An upload does not splice the new row in by hand: it invalidates the query, so the table shows
+ * the registry's answer — including who Valtimo recorded as the author and when — rather than a
+ * local guess that could differ from the next refetch.
+ *
  * The footer copy is not the mockup's. The drawn sentence promises a virus scan and
  * per-organisation sharing, and this stack does neither: files follow the case, and scanning
  * belongs to whoever owns the store — which, by design, is Valtimo. A sentence that gets read
@@ -57,6 +66,17 @@ export function DocumentsTab() {
     const {caseId = ''} = useParams()
     const {data, isLoading, error} = useCaseDocuments(caseId)
     const [downloadError, setDownloadError] = useState<string | null>(null)
+    const [isUploadOpen, setUploadOpen] = useState(false)
+    const queryClient = useQueryClient()
+    // The first caller of the toast provider anywhere in the app: wired since the first slice,
+    // unused until something could succeed or fail without changing the page.
+    const {addToast} = useToast()
+
+    const uploaded = (naam: string) => {
+        setUploadOpen(false)
+        void queryClient.invalidateQueries({queryKey: getGetCaseDocumentsQueryKey(caseId)})
+        addToast({kind: 'success', title: t('caseDetail.documenten.upload.succeeded', {naam})})
+    }
 
     const headers = [
         {key: 'naam', header: t('caseDetail.documenten.columns.naam')},
@@ -130,6 +150,9 @@ export function DocumentsTab() {
         <div className="documents-tab">
             <div className="documents-tab__heading">
                 <h2>{t('caseDetail.documenten.title')}</h2>
+                <Button kind="primary" size="md" renderIcon={Add} onClick={() => setUploadOpen(true)}>
+                    {t('caseDetail.documenten.add')}
+                </Button>
             </div>
 
             <div className="documents-tab__card">
@@ -182,6 +205,14 @@ export function DocumentsTab() {
             )}
 
             <p className="documents-tab__note">{t('caseDetail.documenten.note')}</p>
+
+            {isUploadOpen && (
+                <UploadDocumentModal
+                    caseId={caseId}
+                    onClose={() => setUploadOpen(false)}
+                    onUploaded={uploaded}
+                />
+            )}
         </div>
     )
 }

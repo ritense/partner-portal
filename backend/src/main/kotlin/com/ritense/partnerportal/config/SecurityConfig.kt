@@ -32,6 +32,9 @@ import org.springframework.security.oauth2.client.oidc.web.logout.OidcClientInit
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository
 import org.springframework.security.web.SecurityFilterChain
 import org.springframework.security.web.authentication.HttpStatusEntryPoint
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository
+import org.springframework.security.web.csrf.CsrfFilter
+import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher
 
 /**
@@ -50,8 +53,27 @@ class SecurityConfig(
             // No browser ever calls this API cross-origin: nginx (demo) and Vite (dev) proxy
             // /api, /login and /oauth2 from the SPA's own origin. No CORS anywhere in the PP.
             .cors { it.disable() }
-            // The slice is read-only. CSRF goes back on with the first write endpoint — note it.
-            .csrf { it.disable() }
+            // Documents are the first write path, which is the condition the previous note here
+            // named. The SPA reads the XSRF-TOKEN cookie and echoes it on every non-GET.
+            //
+            // The plain CsrfTokenRequestAttributeHandler, not Spring Security 7's `spa()`: that
+            // preset masks the token per request (BREACH) and accepts the raw cookie value only
+            // from the header. Logout cannot send a header — RP-initiated logout has to be a
+            // top-level form POST so the browser can follow the 302 to Keycloak — so it arrives
+            // as the `_csrf` parameter, which the masking handler would reject.
+            .csrf { csrf ->
+                csrf
+                    .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
+                    .csrfTokenRequestHandler(CsrfTokenRequestAttributeHandler())
+                    // The demo reset is an operator's curl from a terminal: no session, no
+                    // cookie, nothing to forge. @Profile("demo") is what gates it — see
+                    // DemoResetController — and CSRF would only break the documented command.
+                    .ignoringRequestMatchers(
+                        PathPatternRequestMatcher.pathPattern(HttpMethod.POST, "/api/demo/reset"),
+                    )
+            }
+            // Writes the cookie that csrf() above would otherwise only produce lazily.
+            .addFilterAfter(CsrfCookieFilter(), CsrfFilter::class.java)
             .authorizeHttpRequests { auth ->
                 auth
                     .requestMatchers("/actuator/health", "/actuator/info")
@@ -71,6 +93,10 @@ class SecurityConfig(
                     // Wirespec cannot express a binary response — so the constant lives on the
                     // controller and is referenced here rather than written twice.
                     .requestMatchers(HttpMethod.GET, DocumentBinaryController.DOWNLOAD_PATH)
+                    .authenticated()
+                    // The first write. Authenticated is all this chain checks; whether this user
+                    // may write to *this* case is Valtimo's answer, asked in DocumentUploadService.
+                    .requestMatchers(HttpMethod.POST, DocumentBinaryController.UPLOAD_PATH)
                     .authenticated()
                     .requestMatchers(HttpMethod.GET, GetCurrentUser.Handler.pathTemplate)
                     .authenticated()
