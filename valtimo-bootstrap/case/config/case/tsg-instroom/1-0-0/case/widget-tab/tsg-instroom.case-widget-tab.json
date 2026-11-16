@@ -14,6 +14,7 @@
                 "key": "geneesmiddel",
                 "type": "fields",
                 "title": "Geneesmiddel",
+                "icon": "file-document-outline",
                 "width": 2,
                 "highContrast": false,
                 "properties": {
@@ -22,27 +23,88 @@
                             {
                                 "key": "naam",
                                 "title": "Naam",
-                                "value": "doc:naam",
+                                "value": "doc:geneesmiddel",
                                 "displayProperties": {
                                     "type": "text"
                                 }
                             },
                             {
-                                "key": "geneesmiddel",
-                                "title": "Geneesmiddel",
-                                "value": "doc:geneesmiddel",
+                                "key": "werkzame-stof",
+                                "title": "Werkzame stof",
+                                "value": "doc:werkzameStof",
+                                "displayProperties": {
+                                    "type": "text"
+                                }
+                            },
+                            {
+                                "key": "atc-code",
+                                "title": "ATC-code",
+                                "value": "doc:atcCode",
+                                "displayProperties": {
+                                    "type": "text"
+                                }
+                            },
+                            {
+                                "key": "toedieningsvorm",
+                                "title": "Toedieningsvorm",
+                                "value": "doc:toedieningsvorm",
+                                "displayProperties": {
+                                    "type": "text"
+                                }
+                            },
+                            {
+                                "key": "sterkte",
+                                "title": "Sterkte",
+                                "value": "doc:sterkte",
                                 "displayProperties": {
                                     "type": "text"
                                 }
                             }
-                        ],
+                        ]
+                    ]
+                }
+            },
+            {
+                "key": "aanvrager",
+                "type": "fields",
+                "title": "Aanvrager en registratie",
+                "icon": "folder-outline",
+                "width": 2,
+                "highContrast": false,
+                "properties": {
+                    "columns": [
                         [
                             {
-                                "key": "indicatie",
-                                "title": "Indicatie",
-                                "value": "doc:indicatie",
+                                "key": "aanvrager",
+                                "title": "Aanvrager",
+                                "value": "doc:aanvrager",
                                 "displayProperties": {
                                     "type": "text"
+                                }
+                            },
+                            {
+                                "key": "registratiehouder",
+                                "title": "Registratiehouder",
+                                "value": "doc:registratiehouder",
+                                "displayProperties": {
+                                    "type": "text"
+                                }
+                            },
+                            {
+                                "key": "contactpersoon",
+                                "title": "Contactpersoon",
+                                "value": "doc:contactpersoon",
+                                "displayProperties": {
+                                    "type": "text"
+                                }
+                            },
+                            {
+                                "key": "ingediend-op",
+                                "title": "Ingediend op",
+                                "value": "doc:ingediendOp",
+                                "displayProperties": {
+                                    "type": "date",
+                                    "format": "D MMMM YYYY"
                                 }
                             },
                             {
@@ -55,72 +117,206 @@
                             }
                         ]
                     ]
-                },
-                "icon": "file-document-outline"
-            },
-            {
-                "key": "toelichting",
-                "type": "text",
-                "title": "Toelichting",
-                "width": 2,
-                "highContrast": false,
-                "properties": {
-                    "content": "Deze gegevens beheert Zorginstituut Nederland in Valtimo."
                 }
             },
             {
-                "key": "betrokken-partijen-tabel",
-                "type": "table",
-                "title": "Betrokken partijen",
+                "key": "indicatie",
+                "type": "fields",
+                "title": "Indicatie en markttoelating",
+                "icon": "checkbox-marked-outline",
                 "width": 4,
                 "highContrast": false,
                 "properties": {
-                    "collection": "doc:betrokkenPartijen",
+                    "columns": [
+                        [
+                            {
+                                "key": "indicatie",
+                                "title": "Indicatie",
+                                "value": "doc:indicatie",
+                                "displayProperties": {
+                                    "type": "text"
+                                }
+                            },
+                            {
+                                "key": "doelgroep",
+                                "title": "Doelgroep",
+                                "value": "doc:doelgroep",
+                                "displayProperties": {
+                                    "type": "text"
+                                }
+                            },
+                            {
+                                "key": "status-ema",
+                                "title": "Status EMA",
+                                "value": "doc:statusEma",
+                                "displayProperties": {
+                                    "type": "text"
+                                }
+                            }
+                        ],
+                        [
+                            {
+                                "key": "verwacht-besluit-ec",
+                                "title": "Verwacht besluit EC",
+                                "value": "doc:verwachtBesluitEc",
+                                "displayProperties": {
+                                    "type": "date",
+                                    "format": "D MMMM YYYY"
+                                }
+                            },
+                            {
+                                "key": "instroomroute",
+                                "title": "Instroomroute",
+                                "value": "doc:instroomroute",
+                                "displayProperties": {
+                                    "type": "text"
+                                }
+                            },
+                            {
+                                "key": "horizonscan",
+                                "title": "Horizonscan",
+                                "value": "doc:/horizonScan/nummer",
+                                "displayProperties": {
+                                    "type": "text"
+                                }
+                            }
+                        ]
+                    ]
+                }
+            },
+            {
+                "key": "risicoduiding",
+                "type": "divider",
+                "title": "Risicoduiding",
+                "width": 4,
+                "highContrast": false
+            },
+            {
+                "key": "rapid-review",
+                "type": "fields",
+                "title": "Rapid review",
+                "icon": "message-outline",
+                "width": 2,
+                "highContrast": false,
+                "properties": {
+                    "columns": [
+                        [
+                            {
+                                "key": "planning",
+                                "title": "Planning",
+                                "value": "doc:/rapidReview/planning",
+                                "displayProperties": {
+                                    "type": "text"
+                                }
+                            },
+                            {
+                                "key": "risicoprofiel",
+                                "title": "Risicoprofiel",
+                                "value": "doc:/rapidReview/risicoprofiel",
+                                "displayProperties": {
+                                    "type": "text"
+                                }
+                            },
+                            {
+                                "key": "advies-route",
+                                "title": "Advies beoordelingsroute",
+                                "value": "doc:/rapidReview/adviesRoute",
+                                "displayProperties": {
+                                    "type": "text"
+                                }
+                            },
+                            {
+                                "key": "betrokken-partijen",
+                                "title": "Betrokken partijen",
+                                "value": "doc:/rapidReview/betrokkenPartijen",
+                                "displayProperties": {
+                                    "type": "text"
+                                }
+                            }
+                        ]
+                    ]
+                }
+            },
+            {
+                "key": "kosten",
+                "type": "fields",
+                "title": "Kosten en budgetimpact",
+                "icon": "email-outline",
+                "width": 2,
+                "highContrast": false,
+                "properties": {
+                    "columns": [
+                        [
+                            {
+                                "key": "aantal-patienten",
+                                "title": "Verwacht aantal patiënten",
+                                "value": "doc:/kosten/aantalPatienten",
+                                "displayProperties": {
+                                    "type": "text"
+                                }
+                            },
+                            {
+                                "key": "budgetimpact",
+                                "title": "Budgetimpact",
+                                "value": "doc:/kosten/budgetimpact",
+                                "displayProperties": {
+                                    "type": "text"
+                                }
+                            },
+                            {
+                                "key": "prijs",
+                                "title": "Prijs",
+                                "value": "doc:/kosten/prijs",
+                                "displayProperties": {
+                                    "type": "text"
+                                }
+                            }
+                        ]
+                    ]
+                }
+            },
+            {
+                "key": "beheersacties",
+                "type": "table",
+                "title": "Beheersacties",
+                "width": 4,
+                "highContrast": false,
+                "properties": {
+                    "collection": "doc:controlActions",
                     "defaultPageSize": 10,
                     "firstColumnAsTitle": true,
                     "columns": [
                         {
-                            "key": "naam",
-                            "title": "Naam",
-                            "value": "naam",
+                            "key": "actie",
+                            "title": "Actie",
+                            "value": "actie",
                             "displayProperties": {
                                 "type": "text"
                             }
                         },
                         {
-                            "key": "rol",
-                            "title": "Rol",
-                            "value": "rol",
+                            "key": "eigenaar",
+                            "title": "Eigenaar",
+                            "value": "eigenaar",
                             "displayProperties": {
                                 "type": "text"
                             }
-                        }
-                    ]
-                }
-            },
-            {
-                "key": "partijen",
-                "type": "collection",
-                "title": "Partijen",
-                "width": 4,
-                "highContrast": false,
-                "properties": {
-                    "collection": "doc:betrokkenPartijen",
-                    "defaultPageSize": 10,
-                    "title": {
-                        "value": "naam",
-                        "displayProperties": {
-                            "type": "text"
-                        }
-                    },
-                    "fields": [
+                        },
                         {
-                            "key": "rol",
-                            "title": "Rol",
-                            "value": "rol",
-                            "width": "half",
+                            "key": "status",
+                            "title": "Status",
+                            "value": "status",
                             "displayProperties": {
                                 "type": "text"
+                            }
+                        },
+                        {
+                            "key": "deadline",
+                            "title": "Deadline",
+                            "value": "deadline",
+                            "displayProperties": {
+                                "type": "date",
+                                "format": "D MMMM YYYY"
                             }
                         }
                     ]
