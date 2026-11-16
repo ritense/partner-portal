@@ -6,9 +6,10 @@ spring:
             client:
                 provider:
                     keycloak:
-                        # Default is the dev loop, where the backend runs on the host and so
-                        # shares the browser's view of Keycloak. The demo profile overrides it —
-                        # see Phase 5, where the containerised backend needs a split client.
+                        # The dev loop, where the backend runs on the host and so shares the
+                        # browser's view of Keycloak. The demo profile overrides it — with the
+                        # same URL, now that the containerised BFF forwards localhost:8081 to
+                        # Keycloak rather than naming it twice; see OidcClientConfig.
                         issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8081/auth/realms/valtimo}
                 registration:
                     keycloak:
@@ -51,13 +52,12 @@ server:
 partnerportal:
     public-url: ${PP_PUBLIC_URL:http://localhost:3000}
     # Only consumed by OidcClientConfig under the "demo" profile, where the containerised BFF
-    # needs a hand-built ClientRegistration: issuerUri and authorizationUri are browser-facing —
-    # tokens are minted against whichever host made the front-channel request, the browser's —
-    # while tokenUri/jwkSetUri are container-facing, because this bean makes those two calls
-    # itself, from inside its own container. There is no userInfoUri at all: see OidcClientConfig
-    # for why. In the dev loop (this file, no profile active) these are left empty and the
-    # autoconfigured discovery-based registration below is used instead, because the BFF runs on
-    # the host and shares the browser's view of Keycloak.
+    # builds its ClientRegistration by hand. All four name the same host, localhost:8081 — the
+    # browser's — because a client that calls one Keycloak by two names gets tokens one half of
+    # it will not accept; the container makes that name resolve rather than working around it.
+    # There is no userInfoUri at all: see OidcClientConfig for why. In the dev loop (this file, no
+    # profile active) these are left empty and the autoconfigured discovery-based registration
+    # above is used instead.
     keycloak:
         client-id: partner-portal
         client-secret: ${KEYCLOAK_CLIENT_SECRET:partner-portal-poc-secret}

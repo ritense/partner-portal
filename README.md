@@ -2,16 +2,18 @@
 
 > No `/etc/hosts` entry is needed. Keycloak runs in dynamic-hostname mode throughout: containers
 > reach it at `http://keycloak:8081/auth`, your browser and anything on the host at
-> `http://localhost:8081/auth`. For a browser login, the token's issuer is pinned to whichever
-> host made the *original* authorization request — always the browser's `localhost:8081` — no
-> matter which host later redeems the code. Valtimo's backend validates signature and expiry
-> only — it has no issuer validator — so it never notices which URL a token was minted against.
-> The containerised Partnerportaal backend (the `demo` profile) *does* validate the issuer,
-> because it is a confidential OIDC client; it solves the two-hostname problem not by pinning
-> Keycloak's hostname (that breaks Valtimo's own OIDC client — see the `keycloak` service's
-> comment in `docker-compose.yaml`) but by building its own `ClientRegistration` by hand:
-> `localhost:8081` for the issuer and the one URL the browser itself navigates to, `keycloak:8081`
-> for the token/JWKS/userinfo calls it makes itself.
+> `http://localhost:8081/auth`. It mints every token's `iss` from the host of the request it is
+> answering, and then refuses any token whose `iss` is not the issuer it resolves for the request
+> presenting it — so a client that knows it by two names loses that argument the moment a token
+> comes back to be refreshed. Valtimo's backend never notices: it validates signature and expiry
+> only, and has no issuer validator anywhere in it.
+>
+> The containerised Partnerportaal backend (the `demo` profile) is the one component that does
+> care, because it is a confidential OIDC client that both sends the browser away and redeems
+> tokens itself. It knows Keycloak by exactly one name, the browser's `localhost:8081`, and makes
+> that name true inside its own container by forwarding `127.0.0.1:8081` to `keycloak:8081` — see
+> `backend/entrypoint.sh`. Keycloak's own hostname is deliberately left unpinned; the `keycloak`
+> service's comment in `docker-compose.yaml` records what pinning it costs, in both directions.
 
 ## Prerequisites
 

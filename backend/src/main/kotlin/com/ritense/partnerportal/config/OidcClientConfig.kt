@@ -30,51 +30,43 @@ import org.springframework.security.oauth2.core.oidc.IdTokenClaimNames
 /**
  * The dev loop (no profile) lets Spring Boot autoconfigure the `ClientRegistrationRepository`
  * from `spring.security.oauth2.client.*` in `application.yml`: it does OIDC discovery against a
- * single `issuer-uri`, which works because the BFF runs on the host and so shares the browser's
- * view of Keycloak (`localhost:8081`).
+ * single `issuer-uri`.
  *
- * The containerised BFF (`demo` profile) cannot do that: it must redirect the *browser* to an
- * authorization endpoint the browser can resolve (`localhost:8081`), but it does everything else
- * itself, from inside its own container — the token endpoint and JWKS, only reachable at
- * `keycloak:8081`.
+ * The containerised BFF (`demo` profile) uses this bean instead, and points it at **the same
+ * single host the browser uses**, `localhost:8081` — all four URIs below, not just the two the
+ * browser navigates to.
  *
- * Keycloak itself is left in the **same fully dynamic-hostname mode as Phases 1-4** (no
- * `KC_HOSTNAME`). Empirically (verified by running the full authorization-code flow end to end
- * with a curl cookie jar, logging in as a partner): for that flow, the `iss` Keycloak mints is
- * pinned to whichever host made the *front-channel* authorization request — the browser's
- * `localhost:8081` — regardless of which host later redeems the code at the token endpoint. (A
- * bare direct-access-grant token request, with no browser session behind it, resolves
- * dynamically per-request instead; that is a different code path and does not apply to login.)
- * So `issuerUri` is pinned to the same browser-facing value as `authorizationUri` below, while
- * `tokenUri`/`jwkSetUri` stay container-facing, because those are literal network calls this
- * bean makes itself, from inside its own container.
+ * That is the fix for a bug worth stating plainly. These four used to name two hosts:
+ * `localhost:8081` for `issuerUri`/`authorizationUri`, `keycloak:8081` for `tokenUri`/`jwkSetUri`,
+ * on the reasoning that the browser cannot resolve a Docker service name and this container
+ * cannot resolve the browser's. Both halves of that are true and the conclusion was still wrong,
+ * because Keycloak runs in dynamic-hostname mode: it stamps `iss` with the host that made the
+ * front-channel request and then refuses any token whose `iss` is not the issuer it resolves for
+ * the request presenting it. The authorization-code exchange survived that (there is no incoming
+ * token to check). The *refresh* did not:
  *
- * There is deliberately **no `userInfoUri`**. Keycloak's own resource endpoints — userinfo
- * included — reject a bearer token whose `iss` does not match *that endpoint's own* dynamically
- * resolved issuer for the request that presents it: a token minted with
- * `iss=http://localhost:8081/...` (the browser's session, per above) gets
- * `invalid_token: Token verification failed` when presented to
- * `http://keycloak:8081/.../userinfo` (verified empirically — this is a second, independent
- * instance of the same two-hostname problem, internal to Keycloak itself, that `KC_HOSTNAME`
- * cannot fix without breaking valtimo-backend, below). The fix is simpler than another hostname
- * split: there is nothing `getCurrentUser` needs that the ID token does not already carry —
+ *     invalid_grant: Invalid token issuer. Expected 'http://keycloak:8081/auth/realms/valtimo'
+ *
+ * so every session died the first time its 300s access token needed renewing — from 240s, once
+ * Spring's 60s clock skew is allowed for. Far enough in to be missed by a smoke test that
+ * finishes in under a minute, and exactly far enough in to ruin a demo.
+ *
+ * `localhost:8081` is not a fiction in this container: `entrypoint.sh` forwards 127.0.0.1:8081 to
+ * Keycloak (`KEYCLOAK_BACKCHANNEL_UPSTREAM`). So this bean names one Keycloak once, sends the
+ * same `Host` the browser sent, and gets back tokens Keycloak will still recognise as its own
+ * four minutes later. Keycloak's own hostname is left alone, which it has to be —
+ * `docker-compose.yaml` has the long version of why pinning it breaks valtimo-backend's boot,
+ * and why pinning it to a third name both sides resolve breaks `scripts/smoke.sh` instead.
+ *
+ * There is still deliberately **no `userInfoUri`**, now purely as an economy rather than a
+ * workaround. There is nothing `getCurrentUser` needs that the ID token does not already carry —
  * `preferred_username`/`given_name`/`family_name` come from the `profile` scope, and the
- * `organisatie` protocol mapper has `id.token.claim=true` — so leaving `userInfoUri` unset makes
- * Spring Security skip the userinfo round trip entirely and build the `OidcUser` from the ID
- * token's claims alone, which is also strictly fewer calls than the dev loop's
- * discovery-and-userinfo-fetching default makes.
- *
- * The `ClientRegistration` is built by hand rather than via `issuer-uri` + discovery for a
- * different reason again: this bean never calls `/.well-known/openid-configuration` at all, so
- * it never has to reconcile a discovery document's `issuer` field against the URI used to fetch
- * it the way `ClientRegistrations.fromIssuerLocation` would. (That reconciliation is exactly
- * what broke when `KC_HOSTNAME` + `KC_HOSTNAME_BACKCHANNEL_DYNAMIC` — the plan's originally
- * prescribed fix — was tried: valtimo-backend's own `keycloakjwt`/`keycloakapi` registrations
- * *do* go through Spring Boot's standard issuer-uri discovery against `keycloak:8081` at boot,
- * and with `KC_HOSTNAME` pinned, the `issuer` field that discovery document reports is
- * unconditionally the browser-facing value — a mismatch against the `keycloak:8081` URI used to
- * fetch it, which Spring rejects outright and Valtimo refuses to boot. See the `keycloak`
- * service's comment in `docker-compose.yaml`.)
+ * `organisatie` protocol mapper has `id.token.claim=true` — so leaving it unset makes Spring
+ * Security skip the round trip and build the `OidcUser` from the ID token's claims alone.
+ * (It used to be a necessity too: Keycloak's userinfo endpoint rejected a `localhost:8081`-issued
+ * token presented at `keycloak:8081` with `invalid_token: Token verification failed` — the same
+ * mismatch one endpoint over. Going through the forwarder it would now work. There is still no
+ * reason to make the call.)
  *
  * Defining this bean makes Spring Boot's own `ClientRegistrationRepository` autoconfiguration
  * back off (`@ConditionalOnMissingBean`), so the `issuer-uri` left in `application.yml` for the

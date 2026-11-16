@@ -104,9 +104,18 @@ class AppExceptionHandler {
     }
 
     /**
-     * The session outlived its authorization: Keycloak's SSO session hit `ssoSessionIdleTimeout`
-     * (30 minutes in the demo realm), so the refresh token died with it and the access token can
-     * no longer be renewed. Spring raises this from the client manager, deep inside a Valtimo call.
+     * The session outlived its authorization: Spring's client manager could not renew the access
+     * token, and raises this from deep inside a Valtimo call.
+     *
+     * The legitimate cause is Keycloak's SSO session hitting `ssoSessionIdleTimeout` (30 minutes
+     * in the demo realm), which kills the refresh token with it. For a long time it had a second,
+     * illegitimate cause that this comment used to blame the first for: in the containerised
+     * demo profile *every* refresh was refused, four minutes into every session, because the
+     * token's `iss` named the host the browser logged in at and the BFF redeemed it at another —
+     * `invalid_grant: Invalid token issuer`. That is fixed where it belonged, in the BFF's own
+     * container (see `OidcClientConfig`), so reaching this handler now means what it says. If it
+     * starts firing in minutes rather than half-hours again, read the `errorCode` and
+     * description logged below before believing the word "idle".
      *
      * It must answer **401**, not 500. The SPA re-authenticates on a 401 and only on a 401 — a 500
      * leaves a logged-out user staring at a page that never loads, which is exactly what happens
@@ -120,7 +129,9 @@ class AppExceptionHandler {
         exception: ClientAuthorizationException,
         request: HttpServletRequest,
     ): ResponseEntity<ErrorResponseDto> {
-        logger.info { "Authorization lapsed (${exception.error.errorCode}); session invalidated" }
+        logger.info {
+            "Authorization lapsed (${exception.error.errorCode}: ${exception.error.description}); session invalidated"
+        }
         request.getSession(false)?.invalidate()
         return ResponseEntity
             .status(HttpStatus.UNAUTHORIZED)

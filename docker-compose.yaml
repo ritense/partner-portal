@@ -20,17 +20,42 @@ services:
             KC_DB_USERNAME: keycloak
             KC_DB_PASSWORD: keycloak
             KC_HTTP_RELATIVE_PATH: /auth
-            # Kept in fully dynamic-hostname mode (no KC_HOSTNAME) through Phase 5 too. The
-            # plan's prescribed fix for the containerised BFF — KC_HOSTNAME pinned to
-            # localhost:8081 plus KC_HOSTNAME_BACKCHANNEL_DYNAMIC — was tried and reverted: it
-            # breaks valtimo-backend's *own* OIDC client registrations, which do Spring Boot's
-            # standard issuer-uri discovery against keycloak:8081 at boot. With KC_HOSTNAME set,
-            # the `issuer` field Keycloak reports in that discovery document is unconditionally
-            # the pinned localhost:8081 value, even though hostname-backchannel-dynamic
-            # correctly resolves token_endpoint/jwks_uri to keycloak:8081 in the same document —
-            # so Spring's self-consistency check ("the issuer must match the URI used for
-            # discovery") fails and valtimo-backend refuses to start. See pp-backend's own
-            # environment block below for how this is solved instead, entirely on the PP side.
+            # Deliberately left in fully dynamic-hostname mode: no KC_HOSTNAME, so Keycloak
+            # derives its own public identity — the `iss` it stamps on tokens, and the `iss` it
+            # demands when one comes back — from the Host header of each request.
+            #
+            # That is what made every portal session die four minutes in (see pp-backend's
+            # KEYCLOAK_TOKEN_URI below), so it was *not* left this way for free. It is here
+            # because every alternative costs more:
+            #
+            #   * KC_HOSTNAME=http://localhost:8081/auth (+ KC_HOSTNAME_BACKCHANNEL_DYNAMIC, the
+            #     plan's originally prescribed fix) stops valtimo-backend booting, and not for a
+            #     reason any flag fixes. Its keycloakjwt/keycloakapi registrations go through
+            #     Spring Boot's issuer-uri discovery, and ClientRegistrations.fromIssuerLocation
+            #     rejects a document whose `issuer` is not the URI it was fetched from — so the
+            #     issuer has to be a URI valtimo-backend can itself fetch, which localhost:8081
+            #     from inside a container is not. Valtimo's Keycloak admin client is built from
+            #     that same string too (ValtimoKeycloakPropertyResolver splits it on "realms/"),
+            #     so pointing it somewhere unreachable breaks user management as well as boot.
+            #     Verified again, against this exact image: "The Issuer
+            #     http://localhost:8081/auth/realms/valtimo provided in the configuration
+            #     metadata did not match the requested issuer http://keycloak:8081/...".
+            #
+            #   * KC_HOSTNAME pinned to a *third* name that both sides resolve (keycloak.localhost
+            #     — loopback in the browser per RFC 6761, a Docker network alias in here) does
+            #     work, and gives one self-consistent issuer for everybody; it was built and
+            #     tested. It is not here because it breaks scripts/smoke.sh, and with it the only
+            #     automated proof the demo is honest. Keycloak marks its login cookies
+            #     `Secure; SameSite=None`, and curl's secure-context exemption for plain HTTP
+            #     matches the hostname "localhost" exactly, not "*.localhost" as browsers do — so
+            #     curl silently drops AUTH_SESSION_ID and the login POST comes back 400. The
+            #     browser-facing name has to stay literally localhost for the acceptance test to
+            #     be able to log in at all.
+            #
+            # So Keycloak keeps deriving its identity from the Host header, and the one component
+            # that was contradicting itself — the containerised BFF, which sent the browser to one
+            # host and redeemed the code at another — is made to use a single host instead. See
+            # pp-backend below.
         volumes:
             - ./imports/keycloak:/opt/keycloak/data/import
         command: "start-dev --import-realm --http-port=8081"
@@ -84,6 +109,13 @@ services:
             - SPRING_DATASOURCE_USERNAME=valtimo
             - SPRING_DATASOURCE_PASSWORD=password
             - VALTIMO_APP_HOSTNAME=http://localhost:4200
+            # Container-facing, and necessarily so: these two issuer-uris are resolved by Spring
+            # Boot fetching <issuer-uri>/.well-known/openid-configuration and refusing the answer
+            # unless the `issuer` it reports is that same string — so this value has to be both a
+            # host this container can open a socket to and the issuer Keycloak advertises to it.
+            # It is also where Valtimo's Keycloak admin client gets its base URL (see the
+            # keycloak service's comment). These two are the constraint that decides what
+            # Keycloak above is allowed to call itself; changing them changes that too.
             - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWKSETURI=http://keycloak:8081/auth/realms/valtimo/protocol/openid-connect/certs
             - SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_KEYCLOAKAPI_ISSUERURI=http://keycloak:8081/auth/realms/valtimo
             - SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_KEYCLOAKJWT_ISSUERURI=http://keycloak:8081/auth/realms/valtimo
@@ -222,44 +254,44 @@ services:
         container_name: pp-backend
         profiles: ["demo"]
         environment:
-            # The containerised BFF is the one component that cannot use a single Keycloak URL:
-            # it must redirect the *browser* somewhere the browser can resolve (localhost:8081),
-            # but it fetches tokens and JWKS itself, from inside its own container
-            # (keycloak:8081). There is no userinfo call at all — see OidcClientConfig.kt.
+            # One Keycloak URL for this container, and it is the *browser's* one, localhost:8081.
             #
-            # Keycloak here runs in the same fully dynamic-hostname mode as Phases 1-4 (no
-            # KC_HOSTNAME). Empirically (verified by running the full authorization-code flow
-            # with a curl cookie jar): for that flow, the `iss` Keycloak mints is pinned to the
-            # host that made the *front-channel* authorization request — i.e. the browser's
-            # localhost:8081 — not to whichever host later redeems the code at the token
-            # endpoint. (A bare direct-access-grant token request, with no browser session
-            # behind it, dynamically resolves per-request instead — that is a different code
-            # path and does not apply here.) So issuerUri is pinned to the browser-facing value,
-            # the same as authorizationUri, while tokenUri/jwkSetUri stay container-facing,
-            # because those are literal network calls this container makes.
+            # These four used to be two: localhost:8081 for the issuer and the authorization
+            # endpoint (the browser navigates there), keycloak:8081 for the token endpoint and
+            # JWKS (this container calls those itself). That split is what killed every session
+            # after about four minutes. Keycloak, running in dynamic-hostname mode, mints a token
+            # whose `iss` names the host that made the *front-channel* request — the browser's
+            # localhost:8081 — and then refuses to honour that token at a token endpoint reached
+            # under a different name:
             #
-            # The plan's originally prescribed fix (KC_HOSTNAME + KC_HOSTNAME_BACKCHANNEL_DYNAMIC
-            # on the keycloak service) was tried first and reverted: it breaks valtimo-backend's
-            # *own* OIDC client registrations (keycloakjwt/keycloakapi), which do Spring Boot's
-            # standard issuer-uri discovery against keycloak:8081 at boot. With KC_HOSTNAME set,
-            # the issuer Keycloak reports in that discovery document is unconditionally the
-            # pinned localhost:8081 value — even though hostname-backchannel-dynamic correctly
-            # resolves token_endpoint/jwks_uri to keycloak:8081 in the same document — so
-            # Spring's `ClientRegistrations.fromIssuerLocation` self-consistency check ("the
-            # issuer returned must match the URI used for discovery") fails and valtimo-backend
-            # refuses to start. Leaving Keycloak's hostname alone and relying on this bean's own
-            # hand-built registration (which never calls that discovery endpoint at all) is what
-            # actually works, without touching anything Valtimo-side.
+            #   invalid_grant: Invalid token issuer. Expected 'http://keycloak:8081/auth/realms/valtimo'
+            #
+            # So every refresh_token grant failed, and a partner's first request after the 300s
+            # access-token lifespan (less Spring's 60s clock skew — i.e. from 240s) came back 401.
+            # Nothing noticed because scripts/smoke.sh finishes inside a minute.
+            #
+            # localhost:8081 is a real address in here, not a fiction: entrypoint.sh runs a
+            # loopback forwarder from 127.0.0.1:8081 to KEYCLOAK_BACKCHANNEL_UPSTREAM below. The
+            # Host header this container sends therefore matches the one the browser sent, which
+            # is the whole fix — Keycloak resolves the same issuer for both and the grant is
+            # accepted. It is the same idiom the object-store URLs use two services up: keep the
+            # URL exactly as it has to read, and redirect only the TCP connection.
             - KEYCLOAK_ISSUER_URI=http://localhost:8081/auth/realms/valtimo
             - KEYCLOAK_AUTHORIZATION_URI=http://localhost:8081/auth/realms/valtimo/protocol/openid-connect/auth
-            - KEYCLOAK_TOKEN_URI=http://keycloak:8081/auth/realms/valtimo/protocol/openid-connect/token
-            - KEYCLOAK_JWK_SET_URI=http://keycloak:8081/auth/realms/valtimo/protocol/openid-connect/certs
+            - KEYCLOAK_TOKEN_URI=http://localhost:8081/auth/realms/valtimo/protocol/openid-connect/token
+            - KEYCLOAK_JWK_SET_URI=http://localhost:8081/auth/realms/valtimo/protocol/openid-connect/certs
+            # Where that forwarder sends them. Unset (the dev loop, where the BFF runs on the
+            # host) it does not run at all, because there localhost:8081 already *is* Keycloak —
+            # which is why the dev loop never had this bug.
+            - KEYCLOAK_BACKCHANNEL_UPSTREAM=keycloak:8081
             - KEYCLOAK_CLIENT_SECRET=partner-portal-poc-secret
             - PP_PUBLIC_URL=http://localhost:3000
             - VALTIMO_BASE_URL=http://valtimo-backend:8080
             - PP_DATASOURCE_URL=jdbc:postgresql://pp-database:5432/partnerportal
             # Container-facing, for the demo reset endpoint (POST /api/demo/reset), which re-runs
-            # the bootstrap script from inside the container.
+            # the bootstrap script from inside the container. It could equally go through the
+            # loopback forwarder above; it does not need to, because the bootstrap only ever
+            # presents its admin token back to the same host it asked for it.
             - BOOTSTRAP_KEYCLOAK_URL=http://keycloak:8081/auth
             - BOOTSTRAP_VALTIMO_URL=http://valtimo-backend:8080
             # The bootstrap PUTs seed files to the object store with a URL Valtimo mints for it,

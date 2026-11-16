@@ -16,7 +16,12 @@ LABEL org.opencontainers.image.description="Partnerportaal application container
 # The demo-profile reset endpoint (POST /api/demo/reset) re-runs valtimo-bootstrap/bootstrap.sh
 # from inside this container (mounted read-only by docker-compose.yaml), so the image needs its
 # interpreter and the tools the script itself shells out to.
-RUN apk add --no-cache bash curl zip python3
+#
+# socat is for something else: entrypoint.sh uses it to make localhost:8081 — the URL the
+# *browser* knows Keycloak by, and therefore the only URL this container may redeem tokens at
+# without being told its tokens have the wrong issuer — resolve to Keycloak from in here too.
+# See KEYCLOAK_BACKCHANNEL_UPSTREAM in docker-compose.yaml.
+RUN apk add --no-cache bash curl zip python3 socat
 
 EXPOSE 8090
 

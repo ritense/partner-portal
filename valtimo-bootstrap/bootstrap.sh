@@ -2,7 +2,11 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-KEYCLOAK="${KEYCLOAK_URL:-http://localhost:8081/auth}"   # runs from the host
+# Default is the host's view; the demo reset runs this same script inside pp-backend and passes
+# KEYCLOAK_URL=http://keycloak:8081/auth instead. Either is fine, because nothing below presents
+# a token anywhere but back to the host it asked for it — which is the whole of the two-hostname
+# problem the portal's own OIDC client has to work much harder to avoid (see docker-compose.yaml).
+KEYCLOAK="${KEYCLOAK_URL:-http://localhost:8081/auth}"
 VALTIMO="${VALTIMO_URL:-http://localhost:8080}"
 KEY=tsg-instroom
 
