@@ -96,6 +96,13 @@ partnerportal:
     documents:
         # Lowercase, no dot. Anything else is listed as `Alleen lezen` and downloads only.
         editable-extensions: [docx, doc, odt, html, htm, md, txt, rtf]
+    collab:
+        # How long a user who has lost access to a case can keep watching people type in one of
+        # its documents. An open socket is authorized once, at its handshake; CollabReauthorizer
+        # re-asks Valtimo this often, one call per distinct user per room, and closes the sockets
+        # of anyone who no longer qualifies. Shorter is safer and costs more Valtimo calls; the
+        # typing path itself is unaffected either way, because it makes none.
+        reauthorize-interval: ${PP_COLLAB_REAUTHORIZE_INTERVAL:PT5M}
     # The display half of `Betrokken:` — see PartnerPortalProperties.participants for why it is
     # config rather than data. Bracket keys because the usernames contain dots.
     participants:

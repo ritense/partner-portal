@@ -20,7 +20,9 @@ import {Button, SkeletonText, Tag} from '@carbon/react'
 import {EditorContent, useEditor} from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import Collaboration from '@tiptap/extension-collaboration'
+import CollaborationCaret from '@tiptap/extension-collaboration-caret'
 import {useCaseDetail} from '@/api/caseDetail'
+import {useCurrentUser} from '@/api/currentUser'
 import {claimDocumentImport, useDocumentSession} from '@/api/documentSession'
 import {fetchDocumentBlob, useCaseDocuments} from '@/api/documents'
 import {errorStatus} from '@/api/mutator'
@@ -29,6 +31,9 @@ import {ErrorState} from '@/components/ErrorState'
 import {carbonTagType} from '@/pages/dossiers/statusTag'
 import {EditorToolbar} from '@/pages/caseDetail/EditorToolbar'
 import {documentToHtml} from '@/pages/caseDetail/importDocument'
+import {PresenceBar} from '@/pages/caseDetail/PresenceBar'
+import {presenceColour} from '@/pages/caseDetail/presenceColour'
+import type {CollabUser} from '@/pages/caseDetail/useCollaborativeDoc'
 import {useCollaborativeDoc} from '@/pages/caseDetail/useCollaborativeDoc'
 
 /**
@@ -53,7 +58,20 @@ export function DocumentEditorPage() {
     // it is Valtimo's, and `pp_document` deliberately does not copy it.
     const documents = useCaseDocuments(caseId)
     const session = useDocumentSession(caseId, resourceId)
-    const {doc, status, synced} = useCollaborativeDoc(session.data?.documentId)
+
+    // Who this browser announces itself as, in the document and in the bar. Memoized because the
+    // hook announces it from an effect: a fresh object every render would re-announce on every
+    // render, and awareness updates are broadcast to everyone in the room.
+    const {user} = useCurrentUser()
+    const me = useMemo<CollabUser | undefined>(
+        () =>
+            user
+                ? {username: user.username, name: user.displayName, colour: presenceColour(user.username)}
+                : undefined,
+        [user],
+    )
+
+    const {doc, awareness, status, synced, peers} = useCollaborativeDoc(session.data?.documentId, me)
 
     const file = useMemo(
         () => documents.data?.documents.find((row) => row.resourceId === resourceId),
@@ -74,6 +92,22 @@ export function DocumentEditorPage() {
                     // StarterKit's own history would do.
                     StarterKit.configure({undoRedo: false}),
                     Collaboration.configure({document: doc}),
+                    // The carets in the text. The extension wants a "provider" but reads nothing
+                    // off it except `.awareness`, so it is handed the awareness channel the hook
+                    // already owns rather than the socket — which also means the caret layer does
+                    // not have to wait for the connection to exist.
+                    //
+                    // Only once the user is known: the extension writes `user` into the local
+                    // awareness state when its plugin starts, and configuring it with a blank one
+                    // would overwrite the name the hook announced.
+                    ...(awareness && me
+                        ? [
+                            CollaborationCaret.configure({
+                                provider: {awareness},
+                                user: {username: me.username, name: me.name, color: me.colour},
+                            }),
+                        ]
+                        : []),
                 ]
                 : [],
             // Nothing types until the server has answered syncStep1. Letting someone write into a
@@ -83,7 +117,7 @@ export function DocumentEditorPage() {
             editable: false,
             editorProps: {attributes: {class: 'document-editor__content'}},
         },
-        [doc],
+        [doc, awareness, me],
     )
 
     useEffect(() => {
@@ -153,6 +187,30 @@ export function DocumentEditorPage() {
         )
     }
 
+    // The socket was closed with 1008 — either the handshake refused it, or the scheduled
+    // re-check found this user is no longer on the case while they had the document open. The
+    // canvas is removed rather than frozen: a page that still looks like an editor, with other
+    // people's last-known carets in it, invites someone to keep typing into a document that is no
+    // longer theirs and has already stopped receiving what they write.
+    if (status === 'denied') {
+        return (
+            <div className="document-editor">
+                <Breadcrumbs crumbs={crumbsTo(caseId, caseDetail.data.naam, t)} />
+                <ErrorState
+                    title={t('caseDetail.editor.connection.denied')}
+                    description={
+                        <>
+                            {t('caseDetail.errors.deniedBody')}{' '}
+                            <Link to={`/dossiers/${caseId}/documenten`}>
+                                {t('caseDetail.editor.backToDocuments')}
+                            </Link>
+                        </>
+                    }
+                />
+            </div>
+        )
+    }
+
     return (
         <div className="document-editor">
             <Breadcrumbs crumbs={crumbsTo(caseId, caseDetail.data.naam, t, file?.naam)} />
@@ -169,6 +227,7 @@ export function DocumentEditorPage() {
                     <span className="document-editor__status" role="status">
                         {t(`caseDetail.editor.connection.${connectionKey(status, synced)}`)}
                     </span>
+                    <PresenceBar people={peers} />
                     <Button
                         kind="tertiary"
                         size="md"
@@ -199,9 +258,11 @@ export function DocumentEditorPage() {
     )
 }
 
-/** `connecting` and `connected-but-not-yet-synced` read the same to a user: not ready. */
+/**
+ * `connecting` and `connected-but-not-yet-synced` read the same to a user: not ready. `denied`
+ * never reaches here — it replaces the whole page above.
+ */
 function connectionKey(status: string, synced: boolean): string {
-    if (status === 'denied') return 'denied'
     if (status === 'disconnected') return 'disconnected'
     return synced && status === 'connected' ? 'saved' : 'connecting'
 }

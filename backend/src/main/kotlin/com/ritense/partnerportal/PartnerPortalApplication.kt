@@ -21,9 +21,16 @@ import community.flock.wirespec.integration.spring.kotlin.configuration.EnableWi
 import org.springframework.boot.autoconfigure.SpringBootApplication
 import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.boot.runApplication
+import org.springframework.scheduling.annotation.EnableScheduling
 
+/**
+ * `@EnableScheduling` has exactly one job here: the periodic re-authorization of open editor
+ * sockets (`CollabReauthorizer`). A WebSocket is the only thing in this app that outlives the
+ * request that created it, so it is the only thing that needs re-asking on a timer.
+ */
 @SpringBootApplication
 @EnableWirespecController
+@EnableScheduling
 @EnableConfigurationProperties(PartnerPortalProperties::class)
 class PartnerPortalApplication
 

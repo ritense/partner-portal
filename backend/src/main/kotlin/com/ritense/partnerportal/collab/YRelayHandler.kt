@@ -144,6 +144,18 @@ class YRelayHandler(
         /** RFC 6455 "policy violation" — the close the front end reads as "you may not be here". */
         val DENIED: CloseStatus = CloseStatus.POLICY_VIOLATION
 
+        /**
+         * "Your session ended; go and sign in again" — the socket's version of a 401.
+         *
+         * A private code (RFC 6455 reserves 4000-4999) rather than reusing [DENIED], because the
+         * two mean opposite things to the person reading the screen: one is a refusal to act on,
+         * the other is a round trip through Keycloak that puts them straight back where they
+         * were. 4401 echoes the HTTP status deliberately, and it sits in the 4400-4499 band
+         * `y-websocket` already treats as permanent, so its client stops reconnecting into it and
+         * lets the page decide.
+         */
+        val EXPIRED: CloseStatus = CloseStatus(4401, "authorization expired")
+
         private const val ATTR_SENDER = "pp.sender"
 
         /** A peer that cannot absorb a frame in a second is a peer the typists wait on. */

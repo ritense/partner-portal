@@ -34,6 +34,7 @@ import java.net.URI
 class ValtimoClient(
     @param:Qualifier("valtimoRestClient") private val rest: RestClient,
     @param:Qualifier("objectStoreRestClient") private val objectStore: RestClient,
+    @param:Qualifier("valtimoBackgroundRestClient") private val background: RestClient,
     private val props: PartnerPortalProperties,
 ) {
     /**
@@ -42,8 +43,26 @@ class ValtimoClient(
      * Each row comes back as `items: [{key, value}]`, one entry per configured list column, so the
      * columns the PP renders are configuration in Valtimo rather than code here.
      */
-    fun searchCases(): List<ValtimoCaseRow> =
-        rest
+    fun searchCases(): List<ValtimoCaseRow> = searchCases(rest, bearer = null)
+
+    /**
+     * The same search, for a user who is not making a request.
+     *
+     * The scheduled re-authorization of open editor sockets runs on a scheduler thread, where
+     * `SecurityContextHolder` is empty and the ordinary client's interceptor has nothing to
+     * resolve. So the token is passed in — the user's own, copied off the handshake and refreshed
+     * if it has lapsed (see [com.ritense.partnerportal.collab.SocketAuthorization]) — and this
+     * asks Valtimo exactly the question the handshake asked, with exactly the same credential.
+     * Any other shape (a service account, an admin read, a participants list re-derived here)
+     * would be a different question wearing this one's name.
+     */
+    fun searchCasesAs(accessToken: String): List<ValtimoCaseRow> = searchCases(background, bearer = accessToken)
+
+    private fun searchCases(
+        client: RestClient,
+        bearer: String?,
+    ): List<ValtimoCaseRow> =
+        client
             .post()
             .uri {
                 it
@@ -52,6 +71,7 @@ class ValtimoClient(
                     .queryParam("size", props.valtimo.pageSize)
                     .build(props.case.definitionKey)
             }.contentType(MediaType.APPLICATION_JSON)
+            .apply { bearer?.let { token -> headers { headers -> headers.setBearerAuth(token) } } }
             .body("{}")
             .retrieve()
             .body(object : ParameterizedTypeReference<RestPage<ValtimoCaseRow>>() {})!!

@@ -51,6 +51,21 @@ export function readCsrfToken(): string | undefined {
     return match ? decodeURIComponent(match[1]) : undefined
 }
 
+/**
+ * The app's one answer to "this session is over": start the authorization-code flow again.
+ *
+ * There is no client-side auth state to clear — the browser holds no token, only an httpOnly
+ * session cookie — so re-authenticating is a navigation and nothing else. Keycloak's own SSO
+ * cookie usually makes it invisible: the user lands back on the page they were on.
+ *
+ * Exported because the WebSocket needs it too. The relay closes a socket whose user can no longer
+ * be proved with 4401, which is this same event arriving over a different transport, and it
+ * deserves the same answer rather than an error message the user cannot act on.
+ */
+export function reauthenticate(): void {
+    window.location.href = '/oauth2/authorization/keycloak'
+}
+
 // The methods Spring Security does not check, matching its own list exactly.
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS', 'TRACE'])
 
@@ -82,7 +97,7 @@ export async function customFetch<T>(
     // to Keycloak, precisely so this branch can fire instead of fetch() silently following a
     // redirect it cannot complete and failing to parse the resulting HTML as JSON.
     if (response.status === 401) {
-        window.location.href = '/oauth2/authorization/keycloak'
+        reauthenticate()
         // Never resolves; the navigation takes over.
         return new Promise<T>(() => {})
     }

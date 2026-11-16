@@ -35,6 +35,7 @@ import org.springframework.boot.security.autoconfigure.web.servlet.ServletWebSec
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.test.web.server.LocalServerPort
 import org.springframework.context.annotation.Import
+import org.springframework.security.oauth2.client.web.OAuth2AuthorizedClientRepository
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.web.socket.BinaryMessage
 import org.springframework.web.socket.CloseStatus
@@ -86,6 +87,15 @@ class YRelayIntegrationTest {
 
     @MockitoBean
     private lateinit var updates: DocumentUpdateStore
+
+    /**
+     * Security is excluded from this context, so nothing autoconfigures the store the handshake
+     * copies the user's credential out of. A mock satisfies the wiring and answers null, which is
+     * the "no credential captured" case — harmless here, because this test never runs the
+     * scheduled re-check that would act on it. [CollabReauthorizerTest] covers that.
+     */
+    @MockitoBean
+    private lateinit var authorizedClients: OAuth2AuthorizedClientRepository
 
     @LocalServerPort
     private var port: Int = 0

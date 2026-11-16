@@ -19,6 +19,7 @@ package com.ritense.partnerportal.collab
 import com.ritense.partnerportal.documents.DocumentSessionService
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Configuration
+import org.springframework.security.oauth2.client.web.OAuth2AuthorizedClientRepository
 import org.springframework.web.socket.config.annotation.EnableWebSocket
 import org.springframework.web.socket.config.annotation.WebSocketConfigurer
 import org.springframework.web.socket.config.annotation.WebSocketHandlerRegistry
@@ -40,12 +41,13 @@ import org.springframework.web.socket.config.annotation.WebSocketHandlerRegistry
 class CollabWebSocketConfig(
     private val relay: YRelayHandler,
     private val sessions: DocumentSessionService,
+    private val authorizedClients: OAuth2AuthorizedClientRepository,
     @param:Value("\${partnerportal.public-url}") private val publicUrl: String,
 ) : WebSocketConfigurer {
     override fun registerWebSocketHandlers(registry: WebSocketHandlerRegistry) {
         registry
             .addHandler(relay, "$DOCUMENTS_PATH/*")
-            .addInterceptors(CollabHandshakeInterceptor(sessions, publicUrl))
+            .addInterceptors(CollabHandshakeInterceptor(sessions, authorizedClients, publicUrl))
     }
 
     companion object {

@@ -31,8 +31,9 @@ import java.util.concurrent.ConcurrentHashMap
  * them, which is a scaling decision this POC has not had to make and should not pretend to have
  * made.
  *
- * Phase 5 re-reads this registry on a schedule to re-ask Valtimo whether each distinct user may
- * still see the case, which is why [occupants] exposes the sessions rather than just a count.
+ * [CollabReauthorizer] re-reads this registry on a schedule to re-ask Valtimo whether each
+ * distinct user may still see the case, which is why [occupants] and [snapshot] expose the
+ * sessions rather than just a count.
  */
 @Component
 class DocumentRoomRegistry {
@@ -58,6 +59,19 @@ class DocumentRoomRegistry {
     }
 
     fun occupants(documentId: UUID): Set<WebSocketSession> = rooms[documentId].orEmpty()
+
+    /**
+     * Every room as it stands right now, copied.
+     *
+     * The scheduled re-authorization pass makes a Valtimo call per distinct user and then closes
+     * sockets, which is far too long to hold a view onto a live concurrent map: a room that
+     * emptied while Valtimo was answering would otherwise be iterated into a
+     * `ConcurrentModificationException`, and closing a socket mutates the very set being walked.
+     * A snapshot can be stale — someone may have joined or left since — and that is correct: the
+     * next pass is five minutes away, and a socket that opened in between was authorized at its
+     * own handshake.
+     */
+    fun snapshot(): Map<UUID, Set<WebSocketSession>> = rooms.mapValues { (_, sessions) -> sessions.toSet() }
 
     /**
      * Sends to everyone in the room except [except], which is always the sender: Yjs clients

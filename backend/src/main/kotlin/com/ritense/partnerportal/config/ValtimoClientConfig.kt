@@ -51,9 +51,28 @@ class ValtimoClientConfig {
         @Value("\${partnerportal.valtimo.base-url}") baseUrl: String,
     ): RestClient {
         val interceptor = OAuth2ClientHttpRequestInterceptor(authorizedClientManager)
-        interceptor.setClientRegistrationIdResolver { _ -> "keycloak" }
+        interceptor.setClientRegistrationIdResolver { _ -> REGISTRATION_ID }
         return builder.baseUrl(baseUrl).requestInterceptor(interceptor).build()
     }
+
+    /**
+     * The same Valtimo, asked from a thread that has no security context: the scheduled
+     * re-authorization of open editor sockets.
+     *
+     * [valtimoRestClient] cannot serve that call. Its interceptor resolves the principal from
+     * `SecurityContextHolder`, which is empty on a scheduler thread, and the authorized-client
+     * store it reads is reached through the servlet request. So this client has the base URL and
+     * nothing else, and the one caller that uses it — `ValtimoClient.searchCasesAs` — supplies
+     * the bearer token itself, out of the credential the handshake copied onto the socket. There
+     * is no second identity here and no service account: it is still the user's own token, asked
+     * on the user's own behalf, which is the only way the answer means the same thing as the one
+     * the handshake got.
+     */
+    @Bean
+    fun valtimoBackgroundRestClient(
+        builder: RestClient.Builder,
+        @Value("\${partnerportal.valtimo.base-url}") baseUrl: String,
+    ): RestClient = builder.baseUrl(baseUrl).build()
 
     /**
      * For the second hop of a download: the pre-signed URL Valtimo mints, fetched server-side.
@@ -86,4 +105,13 @@ class ValtimoClientConfig {
                     .build(),
             )
         }
+
+    companion object {
+        /**
+         * The one OIDC registration this app has. Named here rather than spelled as a literal in
+         * three places, because the WebSocket handshake now loads an authorized client by it too
+         * and a typo there would fail closed and silently.
+         */
+        const val REGISTRATION_ID = "keycloak"
+    }
 }
