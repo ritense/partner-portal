@@ -14,9 +14,10 @@
  * limitations under the License.
  */
 import {useMemo} from 'react'
-import {useGetCase, useGetCases} from '@/api/generated'
+import {useGetCase, useGetCaseWidgetTab, useGetCases} from '@/api/generated'
 import type {CaseDetailDto} from '@/api/generated/models/caseDetailDto'
 import type {CaseListDto} from '@/api/generated/models/caseListDto'
+import type {CaseWidgetTabDto} from '@/api/generated/models/caseWidgetTabDto'
 
 export interface CaseListFilters {
     soort?: string
@@ -67,6 +68,38 @@ export interface CaseDetailResult {
 export function useCaseDetail(id: string): CaseDetailResult {
     const query = useGetCase(id, {
         query: {
+            retry: (failureCount, error) =>
+                (error as unknown as {status?: number} | null)?.status !== 404 && failureCount < 1,
+        },
+    })
+
+    return useMemo(() => {
+        const status = (query.error as unknown as {status?: number} | null)?.status
+        return {
+            data: query.data?.status === 200 ? query.data.data : undefined,
+            isLoading: query.isLoading,
+            notFound: status === 404,
+            error: query.error,
+        }
+    }, [query.data, query.isLoading, query.error])
+}
+
+export interface CaseWidgetTabResult {
+    data: CaseWidgetTabDto | undefined
+    isLoading: boolean
+    notFound: boolean
+    error: unknown
+}
+
+/**
+ * Wraps the generated `useGetCaseWidgetTab` like `useCaseDetail`: a 404 is the neutral answer for a
+ * tab the partner may not see, surfaced as `notFound` and not retried. `enabled` keeps inactive
+ * tabs from fetching.
+ */
+export function useCaseWidgetTab(id: string, tabKey: string, enabled: boolean): CaseWidgetTabResult {
+    const query = useGetCaseWidgetTab(id, tabKey, {
+        query: {
+            enabled,
             retry: (failureCount, error) =>
                 (error as unknown as {status?: number} | null)?.status !== 404 && failureCount < 1,
         },

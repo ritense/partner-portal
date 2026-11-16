@@ -16,11 +16,20 @@
 import {useTranslation} from 'react-i18next'
 import type {CaseTabDto} from '@/api/generated/models/caseTabDto'
 import {EmptyState} from '@/components/EmptyState'
+import {WidgetsTabPanel} from '@/pages/case-detail/WidgetsTabPanel'
 
-export function CaseTabPanel({tab}: {tab: CaseTabDto}) {
+interface CaseTabPanelProps {
+    caseId: string
+    tab: CaseTabDto
+    active: boolean
+}
+
+export function CaseTabPanel({caseId, tab, active}: CaseTabPanelProps) {
     const {t} = useTranslation()
 
     switch (tab.tabType) {
+        case 'widgets':
+            return <WidgetsTabPanel caseId={caseId} tabKey={tab.key} active={active} />
         default:
             return <EmptyState title={t('detail.tabs.unsupported')} />
     }

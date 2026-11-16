@@ -98,9 +98,9 @@ export function CaseDetailPage() {
                             ))}
                         </TabList>
                         <TabPanels>
-                            {tabs.map((tab) => (
+                            {tabs.map((tab, index) => (
                                 <TabPanel key={tab.key}>
-                                    <CaseTabPanel tab={tab} />
+                                    <CaseTabPanel caseId={data.id} tab={tab} active={index === activeIndex} />
                                 </TabPanel>
                             ))}
                         </TabPanels>
