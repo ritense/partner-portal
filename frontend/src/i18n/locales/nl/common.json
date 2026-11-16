@@ -33,7 +33,9 @@
     "widgets": {
       "notFound": "Dit onderdeel is niet beschikbaar.",
       "error": "Er ging iets mis bij het laden van dit onderdeel.",
-      "empty": "Er is in dit onderdeel nog niets ingericht."
+      "empty": "Er is in dit onderdeel nog niets ingericht.",
+      "unsupported": "Dit onderdeel kan het Partnerportaal (nog) niet tonen.",
+      "unreadable": "Dit onderdeel kon niet worden gelezen."
     }
   },
   "placeholder": { "title": "Nog niet beschikbaar", "body": "Dit onderdeel is nog niet gebouwd." }

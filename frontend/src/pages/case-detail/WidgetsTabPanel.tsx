@@ -17,6 +17,7 @@ import {useTranslation} from 'react-i18next'
 import {SkeletonPlaceholder} from '@carbon/react'
 import {useCaseWidgetTab} from '@/api/cases'
 import {EmptyState} from '@/components/EmptyState'
+import {CaseWidget} from '@/pages/case-detail/widgets/CaseWidget'
 
 interface WidgetsTabPanelProps {
     caseId: string
@@ -52,14 +53,7 @@ export function WidgetsTabPanel({caseId, tabKey, active}: WidgetsTabPanelProps) 
     return (
         <div className="widget-grid">
             {data.widgets.map((widget) => (
-                <section
-                    key={widget.key}
-                    className="widget-card"
-                    data-widget-type={widget.widgetType}
-                    style={{gridColumn: `span ${Math.min(4, Math.max(1, widget.width))}`}}
-                >
-                    <h3 className="widget-card__title">{widget.title}</h3>
-                </section>
+                <CaseWidget key={widget.key} widget={widget} />
             ))}
         </div>
     )
