@@ -20,6 +20,7 @@ import {PlaceholderPage} from '@/pages/PlaceholderPage'
 import {DossiersPage} from '@/pages/DossiersPage'
 import {CaseDetailPage} from '@/pages/CaseDetailPage'
 import {DocumentsTab} from '@/pages/caseDetail/DocumentsTab'
+import {DocumentEditorPage} from '@/pages/caseDetail/DocumentEditorPage'
 import {PlaceholderTab} from '@/pages/caseDetail/PlaceholderTab'
 import {CASE_DETAIL_TABS, DEFAULT_CASE_DETAIL_TAB} from '@/pages/caseDetail/tabs'
 
@@ -78,6 +79,14 @@ export const routes: AppRoute[] = [
         icon: Folder,
         element: <DossiersPage />,
         children: [
+            // The editor is a sibling of the case page, not one of its tabs: the prototype draws
+            // it full-page with its own breadcrumb, and a tab bar across the top of a document
+            // somebody is writing would be in the way. React Router ranks by specificity, so the
+            // four-segment path wins over the case page's own tabs without relying on order.
+            {
+                path: ':caseId/documenten/:resourceId',
+                element: <DocumentEditorPage />,
+            },
             {
                 path: ':caseId',
                 element: <CaseDetailPage />,

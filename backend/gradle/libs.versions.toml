@@ -41,6 +41,9 @@ spring-boot-starter-flyway = { group = "org.springframework.boot", name = "sprin
 spring-boot-starter-security = { group = "org.springframework.boot", name = "spring-boot-starter-security" }
 spring-boot-starter-oauth2-client = { group = "org.springframework.boot", name = "spring-boot-starter-security-oauth2-client" }
 spring-boot-starter-actuator = { group = "org.springframework.boot", name = "spring-boot-starter-actuator" }
+# The Yjs relay. Servlet-stack WebSocket on the embedded Tomcat that is already here — no
+# WebFlux, no Netty, no second deployable.
+spring-boot-starter-websocket = { group = "org.springframework.boot", name = "spring-boot-starter-websocket" }
 # Spring Boot 4's modularised RestClient support — not pulled in transitively by
 # spring-boot-starter-webmvc, so it must be added explicitly for a `RestClient.Builder` bean to
 # be auto-configured (verified: no RestClientAutoConfiguration class resolves without it).

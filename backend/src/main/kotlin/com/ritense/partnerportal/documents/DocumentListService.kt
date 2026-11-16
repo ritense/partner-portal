@@ -73,6 +73,28 @@ class DocumentListService(
     }
 
     /**
+     * The same two assertions as [download], plus one: the portal can actually open this file.
+     *
+     * "Editable" is this portal's word, not Valtimo's — it means the live working copy is a CRDT
+     * the browser can render, which the extension decides. Asking for an editing session on a PDF
+     * is refused rather than quietly answered with an empty document, because an empty document
+     * is what the user would then save over their file.
+     */
+    fun requireEditable(
+        caseId: String,
+        resourceId: String,
+    ): CaseDocumentDto {
+        caseDetail.requireVisible(caseId)
+        val file =
+            valtimo.caseFiles(caseId).firstOrNull { it.fileId == resourceId }?.toDto()
+                ?: throw AccessDeniedException("Resource $resourceId is not attached to case $caseId")
+        if (!file.editable) {
+            throw AccessDeniedException("Resource $resourceId is not an editable document")
+        }
+        return file
+    }
+
+    /**
      * One row, re-read from the registry after a write.
      *
      * [DocumentUploadService] could assemble this from what it just sent, but `createdOn` and

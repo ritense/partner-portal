@@ -53,15 +53,24 @@ export function useCaseDocuments(caseId: string): CaseDocumentsResult {
  * waiting since the first slice — that branch returns a `Blob`, and it also brings the 401
  * redirect and the `ErrorResponseDto` unwrapping with it. A plain `<a download>` would skip all
  * three and show the user a JSON error document in a new tab on a refusal.
+ *
+ * [fetchDocumentBlob] is the same request without the save dialog: the editor uses it to pull a
+ * `.docx` through mammoth the first time anyone opens it, which happens in the browser because
+ * the server never parses document content.
  */
+export async function fetchDocumentBlob(caseId: string, resourceId: string): Promise<Blob> {
+    const {data} = await customFetch<{data: Blob}>(
+        `/api/v1/cases/${caseId}/documents/${resourceId}/download`,
+    )
+    return data
+}
+
 export async function downloadDocument(
     caseId: string,
     resourceId: string,
     fileName: string,
 ): Promise<void> {
-    const {data} = await customFetch<{data: Blob}>(
-        `/api/v1/cases/${caseId}/documents/${resourceId}/download`,
-    )
+    const data = await fetchDocumentBlob(caseId, resourceId)
 
     const objectUrl = URL.createObjectURL(data)
     try {

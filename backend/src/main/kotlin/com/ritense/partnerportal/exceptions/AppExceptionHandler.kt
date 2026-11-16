@@ -17,6 +17,7 @@
 package com.ritense.partnerportal.exceptions
 
 import com.ritense.partnerportal.api.generated.model.ErrorResponseDto
+import com.ritense.partnerportal.documents.SeedAlreadyClaimedException
 import io.github.oshai.kotlinlogging.KotlinLogging
 import jakarta.servlet.http.HttpServletRequest
 import org.springframework.http.HttpStatus
@@ -78,6 +79,19 @@ class AppExceptionHandler {
         return ResponseEntity
             .status(HttpStatus.CONTENT_TOO_LARGE)
             .body(ErrorResponseDto(message = "The uploaded file is too large"))
+    }
+
+    /**
+     * Somebody else won the seed claim. Expected, not exceptional — every client but the first
+     * gets this — but it has to be a status the browser can tell apart from success, because a
+     * loser that imported anyway would duplicate the document's contents permanently.
+     */
+    @ExceptionHandler(SeedAlreadyClaimedException::class)
+    fun handleSeedAlreadyClaimed(exception: SeedAlreadyClaimedException): ResponseEntity<ErrorResponseDto> {
+        logger.debug { exception.message }
+        return ResponseEntity
+            .status(HttpStatus.CONFLICT)
+            .body(ErrorResponseDto(message = "This document has already been imported"))
     }
 
     /** A malformed request this app rejected itself — an upload part with no filename, today. */

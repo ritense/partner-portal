@@ -16,10 +16,13 @@
 
 package com.ritense.partnerportal.config
 
+import com.ritense.partnerportal.api.generated.endpoint.ClaimDocumentSeed
 import com.ritense.partnerportal.api.generated.endpoint.GetCase
 import com.ritense.partnerportal.api.generated.endpoint.GetCaseDocuments
 import com.ritense.partnerportal.api.generated.endpoint.GetCases
 import com.ritense.partnerportal.api.generated.endpoint.GetCurrentUser
+import com.ritense.partnerportal.api.generated.endpoint.OpenDocumentSession
+import com.ritense.partnerportal.collab.CollabWebSocketConfig
 import com.ritense.partnerportal.documents.DocumentBinaryController
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Bean
@@ -97,6 +100,19 @@ class SecurityConfig(
                     // The first write. Authenticated is all this chain checks; whether this user
                     // may write to *this* case is Valtimo's answer, asked in DocumentUploadService.
                     .requestMatchers(HttpMethod.POST, DocumentBinaryController.UPLOAD_PATH)
+                    .authenticated()
+                    // Opening a document for editing, and the claim on importing its Valtimo file
+                    // into an empty CRDT. Both are POSTs, so both carry the CSRF token.
+                    .requestMatchers(HttpMethod.POST, OpenDocumentSession.Handler.pathTemplate)
+                    .authenticated()
+                    .requestMatchers(HttpMethod.POST, ClaimDocumentSeed.Handler.pathTemplate)
+                    .authenticated()
+                    // The Yjs relay. `authenticated()` is as far as this chain goes: whether this
+                    // user may see *this* document's case is asked once at the handshake, inside
+                    // the filter chain, where there is still a security context to ask Valtimo
+                    // with — see CollabHandshakeInterceptor. The upgrade is a GET, so CSRF does
+                    // not cover it and the interceptor's Origin check is what does.
+                    .requestMatchers("${CollabWebSocketConfig.DOCUMENTS_PATH}/**")
                     .authenticated()
                     .requestMatchers(HttpMethod.GET, GetCurrentUser.Handler.pathTemplate)
                     .authenticated()

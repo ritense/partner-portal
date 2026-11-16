@@ -4,15 +4,18 @@
  * Wirespec
  * OpenAPI spec version: 0.0.0
  */
-import {useQuery} from '@tanstack/react-query'
+import {useMutation, useQuery} from '@tanstack/react-query'
 import type {
     DataTag,
     DefinedInitialDataOptions,
     DefinedUseQueryResult,
+    MutationFunction,
     QueryClient,
     QueryFunction,
     QueryKey,
     UndefinedInitialDataOptions,
+    UseMutationOptions,
+    UseMutationResult,
     UseQueryOptions,
     UseQueryResult,
 } from '@tanstack/react-query'
@@ -22,12 +25,231 @@ import type {
     CaseDocumentListDto,
     CaseListDto,
     CurrentUserDto,
+    DocumentSeedClaimDto,
+    DocumentSessionDto,
     ErrorResponseDto,
     GetCasesParams,
 } from './models'
 
 import {customFetch} from '../mutator'
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1]
+
+export type openDocumentSessionResponse200 = {
+    data: DocumentSessionDto
+    status: 200
+}
+
+export type openDocumentSessionResponse403 = {
+    data: ErrorResponseDto
+    status: 403
+}
+
+export type openDocumentSessionResponse500 = {
+    data: ErrorResponseDto
+    status: 500
+}
+
+export type openDocumentSessionResponseSuccess = openDocumentSessionResponse200 & {
+    headers: Headers
+}
+export type openDocumentSessionResponseError = (
+    | openDocumentSessionResponse403
+    | openDocumentSessionResponse500
+) & {
+    headers: Headers
+}
+
+export type openDocumentSessionResponse =
+    | openDocumentSessionResponseSuccess
+    | openDocumentSessionResponseError
+
+export const getOpenDocumentSessionUrl = (caseId: string, resourceId: string) => {
+    return `/api/v1/cases/${caseId}/documents/${resourceId}/session`
+}
+
+export const openDocumentSession = async (
+    caseId: string,
+    resourceId: string,
+    options?: RequestInit,
+): Promise<openDocumentSessionResponse> => {
+    return customFetch<openDocumentSessionResponse>(getOpenDocumentSessionUrl(caseId, resourceId), {
+        ...options,
+        method: 'POST',
+    })
+}
+
+export const getOpenDocumentSessionMutationOptions = <
+    TError = ErrorResponseDto,
+    TContext = unknown,
+>(options?: {
+    mutation?: UseMutationOptions<
+        Awaited<ReturnType<typeof openDocumentSession>>,
+        TError,
+        {caseId: string; resourceId: string},
+        TContext
+    >
+    request?: SecondParameter<typeof customFetch>
+}): UseMutationOptions<
+    Awaited<ReturnType<typeof openDocumentSession>>,
+    TError,
+    {caseId: string; resourceId: string},
+    TContext
+> => {
+    const mutationKey = ['openDocumentSession']
+    const {mutation: mutationOptions, request: requestOptions} = options
+        ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+            ? options
+            : {...options, mutation: {...options.mutation, mutationKey}}
+        : {mutation: {mutationKey}, request: undefined}
+
+    const mutationFn: MutationFunction<
+        Awaited<ReturnType<typeof openDocumentSession>>,
+        {caseId: string; resourceId: string}
+    > = (props) => {
+        const {caseId, resourceId} = props ?? {}
+
+        return openDocumentSession(caseId, resourceId, requestOptions)
+    }
+
+    return {mutationFn, ...mutationOptions}
+}
+
+export type OpenDocumentSessionMutationResult = NonNullable<
+    Awaited<ReturnType<typeof openDocumentSession>>
+>
+
+export type OpenDocumentSessionMutationError = ErrorResponseDto
+
+export const useOpenDocumentSession = <TError = ErrorResponseDto, TContext = unknown>(
+    options?: {
+        mutation?: UseMutationOptions<
+            Awaited<ReturnType<typeof openDocumentSession>>,
+            TError,
+            {caseId: string; resourceId: string},
+            TContext
+        >
+        request?: SecondParameter<typeof customFetch>
+    },
+    queryClient?: QueryClient,
+): UseMutationResult<
+    Awaited<ReturnType<typeof openDocumentSession>>,
+    TError,
+    {caseId: string; resourceId: string},
+    TContext
+> => {
+    return useMutation(getOpenDocumentSessionMutationOptions(options), queryClient)
+}
+
+export type claimDocumentSeedResponse200 = {
+    data: DocumentSeedClaimDto
+    status: 200
+}
+
+export type claimDocumentSeedResponse403 = {
+    data: ErrorResponseDto
+    status: 403
+}
+
+export type claimDocumentSeedResponse409 = {
+    data: ErrorResponseDto
+    status: 409
+}
+
+export type claimDocumentSeedResponse500 = {
+    data: ErrorResponseDto
+    status: 500
+}
+
+export type claimDocumentSeedResponseSuccess = claimDocumentSeedResponse200 & {
+    headers: Headers
+}
+export type claimDocumentSeedResponseError = (
+    | claimDocumentSeedResponse403
+    | claimDocumentSeedResponse409
+    | claimDocumentSeedResponse500
+) & {
+    headers: Headers
+}
+
+export type claimDocumentSeedResponse =
+    | claimDocumentSeedResponseSuccess
+    | claimDocumentSeedResponseError
+
+export const getClaimDocumentSeedUrl = (documentId: string) => {
+    return `/api/v1/documents/${documentId}/seed-claim`
+}
+
+export const claimDocumentSeed = async (
+    documentId: string,
+    options?: RequestInit,
+): Promise<claimDocumentSeedResponse> => {
+    return customFetch<claimDocumentSeedResponse>(getClaimDocumentSeedUrl(documentId), {
+        ...options,
+        method: 'POST',
+    })
+}
+
+export const getClaimDocumentSeedMutationOptions = <
+    TError = ErrorResponseDto,
+    TContext = unknown,
+>(options?: {
+    mutation?: UseMutationOptions<
+        Awaited<ReturnType<typeof claimDocumentSeed>>,
+        TError,
+        {documentId: string},
+        TContext
+    >
+    request?: SecondParameter<typeof customFetch>
+}): UseMutationOptions<
+    Awaited<ReturnType<typeof claimDocumentSeed>>,
+    TError,
+    {documentId: string},
+    TContext
+> => {
+    const mutationKey = ['claimDocumentSeed']
+    const {mutation: mutationOptions, request: requestOptions} = options
+        ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+            ? options
+            : {...options, mutation: {...options.mutation, mutationKey}}
+        : {mutation: {mutationKey}, request: undefined}
+
+    const mutationFn: MutationFunction<
+        Awaited<ReturnType<typeof claimDocumentSeed>>,
+        {documentId: string}
+    > = (props) => {
+        const {documentId} = props ?? {}
+
+        return claimDocumentSeed(documentId, requestOptions)
+    }
+
+    return {mutationFn, ...mutationOptions}
+}
+
+export type ClaimDocumentSeedMutationResult = NonNullable<
+    Awaited<ReturnType<typeof claimDocumentSeed>>
+>
+
+export type ClaimDocumentSeedMutationError = ErrorResponseDto
+
+export const useClaimDocumentSeed = <TError = ErrorResponseDto, TContext = unknown>(
+    options?: {
+        mutation?: UseMutationOptions<
+            Awaited<ReturnType<typeof claimDocumentSeed>>,
+            TError,
+            {documentId: string},
+            TContext
+        >
+        request?: SecondParameter<typeof customFetch>
+    },
+    queryClient?: QueryClient,
+): UseMutationResult<
+    Awaited<ReturnType<typeof claimDocumentSeed>>,
+    TError,
+    {documentId: string},
+    TContext
+> => {
+    return useMutation(getClaimDocumentSeedMutationOptions(options), queryClient)
+}
 
 export type getCaseResponse200 = {
     data: CaseDetailDto

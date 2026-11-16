@@ -514,6 +514,176 @@
 }
 
 // ---------------------------------------------------------------------------
+// Document editor — toolbar, paged canvas, and Tiptap's generated markup
+//
+// Tiptap is headless: it emits a bare contenteditable with the document's own tags and no CSS
+// at all. Everything the canvas looks like is below, styled from the same custom properties as
+// the rest of the app, which is the whole reason a headless editor was chosen over one that
+// ships its own design.
+// ---------------------------------------------------------------------------
+.document-editor {
+  &__header {
+    margin-bottom: 1.5rem;
+  }
+
+  &__title {
+    font-size: 2rem;
+    font-weight: 300;
+    margin: 0 0 0.75rem;
+  }
+
+  &__meta {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 0.9375rem;
+    color: var(--pp-text);
+  }
+
+  // "Alle wijzigingen opgeslagen", where the prototype draws a save button. The sentence is the
+  // feature: there is nothing to press because the typing is already on the server.
+  &__status {
+    color: var(--pp-text-muted);
+  }
+
+  &__close {
+    margin-left: auto;
+  }
+
+  &__canvas {
+    @include pp-card;
+    padding: 0;
+    overflow: hidden;
+  }
+
+  // A sheet of paper on the card, as the prototype draws it. Fixed width like the rest of the
+  // app — there are no media queries anywhere in this codebase, by decision.
+  &__page {
+    padding: 3rem 4rem 4rem;
+    min-height: 40rem;
+    background-color: var(--pp-card-bg);
+  }
+
+  &__content {
+    outline: none;
+    font-size: 1rem;
+    line-height: 1.6;
+    color: var(--pp-text);
+
+    &:empty::before {
+      content: '';
+    }
+
+    h1,
+    h2,
+    h3 {
+      font-weight: 600;
+      margin: 1.75rem 0 0.75rem;
+
+      &:first-child {
+        margin-top: 0;
+      }
+    }
+
+    h1 { font-size: 1.625rem; }
+    h2 { font-size: 1.3125rem; }
+    h3 { font-size: 1.0625rem; }
+
+    p {
+      margin: 0 0 0.875rem;
+    }
+
+    ul,
+    ol {
+      margin: 0 0 0.875rem;
+      padding-left: 1.5rem;
+    }
+
+    // Carbon's reset strips list markers globally; inside a document they are the content.
+    ul { list-style: disc; }
+    ol { list-style: decimal; }
+
+    li {
+      margin-bottom: 0.25rem;
+    }
+
+    a {
+      color: var(--pp-link);
+      text-decoration: underline;
+    }
+
+    blockquote {
+      margin: 0 0 0.875rem;
+      padding-left: 1rem;
+      border-left: 3px solid var(--pp-border);
+      color: var(--pp-text-muted);
+    }
+  }
+
+  &__error {
+    margin: 1rem 0 0;
+    font-size: 0.9375rem;
+    color: #a2191f;
+  }
+
+  &__note {
+    margin: 1.25rem 0 0;
+    font-size: 0.9375rem;
+    color: var(--pp-text-muted);
+    max-width: 48rem;
+  }
+}
+
+.editor-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid var(--pp-border);
+  background-color: #fbfbfc;
+
+  &__style {
+    width: 11rem;
+    margin-right: 0.5rem;
+  }
+
+  &__divider {
+    width: 1px;
+    align-self: stretch;
+    margin: 0.25rem 0.5rem;
+    background-color: var(--pp-border);
+  }
+
+  &__button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border: none;
+    border-radius: 6px;
+    background: none;
+    color: var(--pp-text);
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      background-color: var(--pp-nav-active-bg);
+    }
+
+    &:disabled {
+      color: #9aa2ae;
+      cursor: not-allowed;
+    }
+
+    &--active {
+      background-color: var(--pp-nav-active-bg);
+      color: var(--pp-navy);
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Upload modal — Carbon's Modal and FileUploader, with the page's own type
 // ---------------------------------------------------------------------------
 .upload-document {

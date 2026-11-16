@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 import {useState} from 'react'
-import {useParams} from 'react-router-dom'
+import {Link, useParams} from 'react-router-dom'
 import {useTranslation} from 'react-i18next'
 import {useQueryClient} from '@tanstack/react-query'
 import {
@@ -49,8 +49,12 @@ interface TableCellShape {
 /**
  * The Documenten tab: Valtimo's `relatedFiles` for this case, as the prototype's table.
  *
- * Every row downloads for now. From Phase 4 an editable row opens the collaborative editor
- * instead, which is why the status column exists before there is anything to edit.
+ * A `Bewerkbaar` row opens the collaborative editor and an `Alleen lezen` row downloads, which
+ * is what the status column has been announcing since it was built. One consequence worth
+ * stating: an editable file has no download affordance in this table any more. Its bytes are
+ * still reachable — the endpoint is unchanged and the editor's own import uses it — but the
+ * portal's answer to "give me this document" is now the live working copy rather than the file
+ * Valtimo was last given, and those are not the same thing once somebody has typed.
  *
  * An upload does not splice the new row in by hand: it invalidates the query, so the table shows
  * the registry's answer — including who Valtimo recorded as the author and when — rather than a
@@ -126,13 +130,25 @@ export function DocumentsTab() {
             return (
                 <span className="documents-tab__name">
                     <Document size={16} />
-                    <button
-                        type="button"
-                        className="documents-tab__link"
-                        onClick={() => download(original)}
-                    >
-                        {original.naam}
-                    </button>
+                    {original.editable ? (
+                        // An editable row opens the collaborative editor; everything else is a
+                        // download. That is what the status column has been announcing since
+                        // Phase 2 — the portal can open this file, so clicking it does.
+                        <Link
+                            className="documents-tab__link"
+                            to={`/dossiers/${caseId}/documenten/${original.resourceId}`}
+                        >
+                            {original.naam}
+                        </Link>
+                    ) : (
+                        <button
+                            type="button"
+                            className="documents-tab__link"
+                            onClick={() => download(original)}
+                        >
+                            {original.naam}
+                        </button>
+                    )}
                 </span>
             )
         }

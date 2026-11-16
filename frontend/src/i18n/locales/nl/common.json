@@ -57,6 +57,34 @@
       "errorTitle": "De documenten konden niet worden opgehaald.",
       "downloadError": "Het bestand kon niet worden gedownload."
     },
+    "editor": {
+      "untitled": "Document",
+      "close": "Sluiten",
+      "toolbarLabel": "Opmaak",
+      "linkPrompt": "Naar welk adres moet deze link verwijzen?",
+      "bold": "Vet",
+      "italic": "Cursief",
+      "underline": "Onderstreept",
+      "bulletList": "Opsomming",
+      "orderedList": "Genummerde lijst",
+      "link": "Link",
+      "clearFormatting": "Opmaak wissen",
+      "styles": {
+        "paragraph": "Normale tekst",
+        "heading1": "Kop 1",
+        "heading2": "Kop 2",
+        "heading3": "Kop 3"
+      },
+      "connection": {
+        "connecting": "Verbinden met het document…",
+        "saved": "Alle wijzigingen opgeslagen",
+        "disconnected": "Geen verbinding — wijzigingen worden niet opgeslagen",
+        "denied": "U heeft geen toegang meer tot dit document."
+      },
+      "note": "Wat u typt wordt meteen opgeslagen en is direct zichtbaar voor de andere betrokkenen. Een Word-bestand wordt ingelezen met behoud van structuur — koppen, lijsten en vet — maar niet van de opmaak van Word.",
+      "importFailed": "Het bestand kon niet worden ingelezen.",
+      "errorTitle": "Dit document kon niet worden geopend."
+    },
     "errors": {
       "deniedTitle": "U heeft geen toegang tot dit dossier.",
       "deniedBody": "U bent geen betrokkene bij dit dossier. Neem contact op met Zorginstituut Nederland als dit niet klopt.",

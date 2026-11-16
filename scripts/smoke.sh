@@ -288,6 +288,84 @@ sys.exit(0 if any(d["resourceId"] == sys.argv[1] for d in docs) else 1)' "$new_i
         failures=$((failures + 1))
     fi
 
+    # -----------------------------------------------------------------------------------------
+    # Opening a document for editing.
+    #
+    # The WebSocket itself is out of reach for curl, but everything that decides whether it may
+    # open is not: the room is keyed on the document id this endpoint mints, and the handshake
+    # asks the same question this POST does. Two properties matter. Get-or-create has to hold —
+    # two people clicking the same file must land in the same room, or they type past each other
+    # in two documents with one name. And a non-participant has to be refused here, because the
+    # socket's authorization is this same predicate asked once at the upgrade.
+    # -----------------------------------------------------------------------------------------
+
+    EDITABLE_ID=$(as "$MEMBER" "$PP/api/v1/cases/$CASE_ID/documents" | python3 -c '
+import sys, json
+docs = json.load(sys.stdin)["documents"]
+print(next((d["resourceId"] for d in docs if d["editable"]), ""))')
+
+    if [ -z "$EDITABLE_ID" ]; then
+        echo "✗ $MEMBER — no editable document on the case; the bootstrap should have seeded a .docx"
+        failures=$((failures + 1))
+    else
+        session_path="/api/v1/cases/$CASE_ID/documents/$EDITABLE_ID/session"
+        first=$(as "$MEMBER" -X POST -H "X-XSRF-TOKEN: $(csrf "$MEMBER")" "$PP$session_path" \
+            | python3 -c 'import sys,json;print(json.load(sys.stdin)["documentId"])' || true)
+        second=$(as "$MEMBER" -X POST -H "X-XSRF-TOKEN: $(csrf "$MEMBER")" "$PP$session_path" \
+            | python3 -c 'import sys,json;print(json.load(sys.stdin)["documentId"])' || true)
+
+        if [ -n "$first" ] && [ "$first" = "$second" ]; then
+            echo "✓ $MEMBER — opens the document session $first, and again to the same id"
+        else
+            echo "✗ $MEMBER — session ids differed ('$first' then '$second'); get-or-create is broken"
+            failures=$((failures + 1))
+        fi
+
+        # The co-participant has to reach the *same* room, which is the whole point of the row.
+        shared=$(as "$OTHER_MEMBER" -X POST -H "X-XSRF-TOKEN: $(csrf "$OTHER_MEMBER")" "$PP$session_path" \
+            | python3 -c 'import sys,json;print(json.load(sys.stdin)["documentId"])' || true)
+        if [ "$shared" = "$first" ]; then
+            echo "✓ $OTHER_MEMBER — opens the same document as $MEMBER"
+        else
+            echo "✗ $OTHER_MEMBER — got document '$shared', expected '$first'"
+            failures=$((failures + 1))
+        fi
+
+        outsider_session=$(curl -sS -o /dev/null -w '%{http_code}' -X POST \
+            -b "$jar_dir/$OUTSIDER.jar" -H "X-XSRF-TOKEN: $(csrf "$OUTSIDER")" "$PP$session_path")
+        if [ "$outsider_session" = "403" ]; then
+            echo "✓ $OUTSIDER — cannot open a document on a case they are not on ($outsider_session)"
+        else
+            echo "✗ $OUTSIDER — session returned $outsider_session, expected 403"
+            failures=$((failures + 1))
+        fi
+
+        # An unauthenticated upgrade never reaches the relay: SecurityConfig refuses it first.
+        ws_anon=$(curl -sS -o /dev/null -w '%{http_code}' "$PP/ws/documents/$first")
+        if [ "$ws_anon" = "401" ]; then
+            echo "✓ an unauthenticated WebSocket handshake is 401"
+        else
+            echo "✗ an unauthenticated WebSocket handshake returned $ws_anon, expected 401"
+            failures=$((failures + 1))
+        fi
+
+        # A handshake from another origin is refused even with a valid session cookie. This is
+        # the socket's only CSRF-shaped defence: the upgrade is a GET, so the token that guards
+        # every other write does not cover it, and the cookie is SameSite=Lax.
+        ws_origin=$(curl -sS -o /dev/null -w '%{http_code}' \
+            -b "$jar_dir/$MEMBER.jar" \
+            -H "Origin: http://evil.example" \
+            -H "Connection: Upgrade" -H "Upgrade: websocket" \
+            -H "Sec-WebSocket-Version: 13" -H "Sec-WebSocket-Key: c21va2V0ZXN0MTIzNDU2Nw==" \
+            "$PP/ws/documents/$first")
+        if [ "$ws_origin" = "403" ]; then
+            echo "✓ a WebSocket handshake from a foreign origin is refused ($ws_origin)"
+        else
+            echo "✗ a foreign-origin handshake returned $ws_origin, expected 403"
+            failures=$((failures + 1))
+        fi
+    fi
+
     for path in "/api/v1/cases/$CASE_ID" "/api/v1/cases/$CASE_ID/documents"; do
         denied=$(status "$OUTSIDER" "$path")
         if [ "$denied" = "403" ]; then
