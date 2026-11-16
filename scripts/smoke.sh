@@ -453,6 +453,89 @@ print(snap.get("versie", "-"), snap.get("editable", "-"), live.get("versie", "-"
             echo "✗ $OUTSIDER — committing returned $outsider_commit, expected 403"
             failures=$((failures + 1))
         fi
+
+        # -------------------------------------------------------------------------------------
+        # Opmerkingen.
+        #
+        # The first writer pp_thread / pp_message / pp_read_state have ever had. Three things
+        # are worth asserting below the browser, and all three would be invisible on screen if
+        # they broke: one partner's comment reaches another partner's panel through their own
+        # session, the author is recorded as the username the rest of the stack uses rather than
+        # as Keycloak's subject UUID, and the unread count is a fact about *one reader* — it is
+        # non-zero for the co-participant and zero again once they have marked the thread read.
+        #
+        # What cannot be asserted here is the part that makes it feel live: the one-byte nudge
+        # the server fans out over the editor's own socket. curl holds no WebSocket, so that
+        # stays a two-browser check in the manual list.
+        # -------------------------------------------------------------------------------------
+
+        COMMENT_BODY="smoke.sh zegt hallo tegen @Beroepsvereniging Neurologie"
+        posted=$(curl -sS -o "$jar_dir/comment.json" -w '%{http_code}' -X POST \
+            -b "$jar_dir/$MEMBER.jar" -H "X-XSRF-TOKEN: $(csrf "$MEMBER")" \
+            -H 'Content-Type: application/json' \
+            --data-binary "$(python3 -c '
+import json, sys
+print(json.dumps({"body": sys.argv[1]}))' "$COMMENT_BODY")" \
+            "$PP/api/v1/documents/$first/comments")
+
+        if [ "$posted" = "201" ]; then
+            read -r comment_author comment_label <<<"$(python3 -c '
+import json, sys
+d = json.load(open(sys.argv[1]))
+print(d["author"], d["authorLabel"].replace(" ", "_"))' "$jar_dir/comment.json")"
+            echo "✓ $MEMBER — posts a comment, signed ${comment_label//_/ }"
+
+            # The lesson of the version commit, re-asserted: Authentication.getName() is the
+            # `sub` claim, and a thread attributing remarks to UUIDs would be unreadable.
+            if [ "$comment_author" != "$MEMBER" ]; then
+                echo "✗ the comment says '$comment_author' wrote it, expected $MEMBER"
+                failures=$((failures + 1))
+            fi
+        else
+            echo "✗ $MEMBER — posting a comment returned $posted, expected 201"
+            failures=$((failures + 1))
+        fi
+
+        read -r seen unread <<<"$(as "$OTHER_MEMBER" "$PP/api/v1/documents/$first/comments" \
+            | python3 -c '
+import sys, json
+d = json.load(sys.stdin)
+print(len(d["comments"]), d["unreadCount"])' || echo "0 0")"
+        if [ "${seen:-0}" -gt 0 ] && [ "${unread:-0}" -gt 0 ]; then
+            echo "✓ $OTHER_MEMBER — reads $seen comment(s), $unread of them unread"
+        else
+            echo "✗ $OTHER_MEMBER — saw $seen comment(s) with $unread unread, expected both non-zero"
+            failures=$((failures + 1))
+        fi
+
+        as "$OTHER_MEMBER" -o /dev/null -X POST -H "X-XSRF-TOKEN: $(csrf "$OTHER_MEMBER")" \
+            "$PP/api/v1/documents/$first/comments/read"
+        after_read=$(as "$OTHER_MEMBER" "$PP/api/v1/documents/$first/comments" \
+            | python3 -c 'import sys,json;print(json.load(sys.stdin)["unreadCount"])' || echo -1)
+        # And unread for one reader is not unread for everyone: the author's own count was never
+        # anything but zero, because writing something is reading it.
+        author_unread=$(as "$MEMBER" "$PP/api/v1/documents/$first/comments" \
+            | python3 -c 'import sys,json;print(json.load(sys.stdin)["unreadCount"])' || echo -1)
+        if [ "$after_read" = "0" ] && [ "$author_unread" = "0" ]; then
+            echo "✓ marking the thread read clears it for that reader alone"
+        else
+            echo "✗ after marking read the count was $after_read for the reader and" \
+                 "$author_unread for the author, expected 0 and 0"
+            failures=$((failures + 1))
+        fi
+
+        outsider_comments=$(status "$OUTSIDER" "/api/v1/documents/$first/comments")
+        outsider_post=$(curl -sS -o /dev/null -w '%{http_code}' -X POST \
+            -b "$jar_dir/$OUTSIDER.jar" -H "X-XSRF-TOKEN: $(csrf "$OUTSIDER")" \
+            -H 'Content-Type: application/json' --data-binary '{"body":"mag ik meelezen?"}' \
+            "$PP/api/v1/documents/$first/comments")
+        if [ "$outsider_comments" = "403" ] && [ "$outsider_post" = "403" ]; then
+            echo "✓ $OUTSIDER — can neither read nor write the thread ($outsider_comments/$outsider_post)"
+        else
+            echo "✗ $OUTSIDER — comments returned $outsider_comments reading and $outsider_post" \
+                 "writing, expected 403 for both"
+            failures=$((failures + 1))
+        fi
     fi
 
     for path in "/api/v1/cases/$CASE_ID" "/api/v1/cases/$CASE_ID/documents"; do

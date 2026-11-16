@@ -105,12 +105,21 @@ partnerportal:
         reauthorize-interval: ${PP_COLLAB_REAUTHORIZE_INTERVAL:PT5M}
     # The display half of `Betrokken:` — see PartnerPortalProperties.participants for why it is
     # config rather than data. Bracket keys because the usernames contain dots.
+    #
+    # `name` is the same half-measure one step further: it is how a comment names its author, and
+    # it exists because a username is not a name and there is nowhere else to ask — a token names
+    # its own bearer and Valtimo has no user directory. Spelled exactly as Keycloak's
+    # given_name/family_name render in the header, so one person reads the same in the masthead,
+    # the presence bar and the Opmerkingen panel.
     participants:
-        "[j.jansen@farmabv.nl]": { organisation: "Farma BV", role: "farmaceut" }
-        "[m.devries@neurologie.nl]": { organisation: "Beroepsvereniging Neurologie", role: "beroepsgroep" }
-        "[s.bakker@zn.nl]": { organisation: "Zorgverzekeraars Nederland", role: "zorgverzekeraars" }
+        "[j.jansen@farmabv.nl]":
+            { organisation: "Farma BV", role: "farmaceut", name: "J. Jansen" }
+        "[m.devries@neurologie.nl]":
+            { organisation: "Beroepsvereniging Neurologie", role: "beroepsgroep", name: "M. de Vries" }
+        "[s.bakker@zn.nl]":
+            { organisation: "Zorgverzekeraars Nederland", role: "zorgverzekeraars", name: "S. Bakker" }
         "[p.willems@hoofdpijnvereniging.nl]":
-            { organisation: "Patiëntenvereniging Hoofdpijn", role: "patiëntenorganisatie" }
+            { organisation: "Patiëntenvereniging Hoofdpijn", role: "patiëntenorganisatie", name: "P. Willems" }
 
 management:
     endpoints:

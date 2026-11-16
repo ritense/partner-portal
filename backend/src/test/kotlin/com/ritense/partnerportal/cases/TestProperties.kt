@@ -25,9 +25,13 @@ import com.ritense.partnerportal.config.PartnerPortalProperties
 fun testProperties(
     participants: Map<String, PartnerPortalProperties.Participant> =
         mapOf(
-            "j.jansen@farmabv.nl" to PartnerPortalProperties.Participant("Farma BV", "farmaceut"),
+            "j.jansen@farmabv.nl" to PartnerPortalProperties.Participant("Farma BV", "farmaceut", "J. Jansen"),
             "m.devries@neurologie.nl" to
-                PartnerPortalProperties.Participant("Beroepsvereniging Neurologie", "beroepsgroep"),
+                PartnerPortalProperties.Participant(
+                    "Beroepsvereniging Neurologie",
+                    "beroepsgroep",
+                    "M. de Vries",
+                ),
         ),
 ): PartnerPortalProperties =
     PartnerPortalProperties(

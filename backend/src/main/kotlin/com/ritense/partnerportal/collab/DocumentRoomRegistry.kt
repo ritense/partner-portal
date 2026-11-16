@@ -74,8 +74,13 @@ class DocumentRoomRegistry {
     fun snapshot(): Map<UUID, Set<WebSocketSession>> = rooms.mapValues { (_, sessions) -> sessions.toSet() }
 
     /**
-     * Sends to everyone in the room except [except], which is always the sender: Yjs clients
-     * already have their own update applied locally, and echoing it back is pure noise.
+     * Sends to everyone in the room except [except], which for a relayed frame is always the
+     * sender: Yjs clients already have their own update applied locally, and echoing it back is
+     * pure noise.
+     *
+     * [except] is `null` for a frame the *server* originated — the comments nudge, which nobody
+     * in the room sent and which everybody in it wants, the author included: their own panel is
+     * then showing the thread the database holds rather than what their POST returned.
      *
      * A send that fails takes that one socket out of the fan-out and nothing else. A browser that
      * walked away mid-frame must not stop the people still typing from seeing each other.
@@ -83,7 +88,7 @@ class DocumentRoomRegistry {
     fun broadcast(
         documentId: UUID,
         frame: ByteArray,
-        except: WebSocketSession,
+        except: WebSocketSession? = null,
     ) {
         occupants(documentId)
             .asSequence()

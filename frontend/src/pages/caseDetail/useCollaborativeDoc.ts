@@ -46,6 +46,12 @@ export interface CollaborativeDoc {
     synced: boolean
     /** Deduplicated by username, so two tabs of one person are one face in the bar. */
     peers: PresentUser[]
+    /**
+     * Incremented every time the server says this document's comments changed. It is a cue, not
+     * content: the panel re-reads the thread through the ordinary authorized GET. Starts at 0,
+     * which means "nothing has happened since this document opened".
+     */
+    commentsRevision: number
 }
 
 /**
@@ -109,6 +115,9 @@ export function useCollaborativeDoc(
     }>({status: 'connecting', synced: false})
 
     const [peers, setPeers] = useState<PresentUser[]>([])
+    // Carries the document it counts, for the same reason `connection` does below: a nudge for
+    // the file somebody just navigated away from is not news about the one they opened.
+    const [nudges, setNudges] = useState<{documentId?: string; count: number}>({count: 0})
 
     useEffect(() => {
         if (!documentId || !session) return
@@ -132,6 +141,25 @@ export function useCollaborativeDoc(
             // about them differs, and is decided below.
             shouldReconnect: (event) => event.code !== POLICY_VIOLATION && event.code !== AUTHORIZATION_EXPIRED,
         })
+
+        // The comments nudge, on the document's own socket.
+        //
+        // `y-websocket` copies its handler table per provider precisely so an application can add
+        // a message type, and an unhandled one is a `console.error` rather than a throw — so this
+        // is an extension of the protocol on this connection, not a hack around a library that
+        // refuses one. The alternative, a second socket at /ws/documents/{id}/events, would need
+        // its own handshake, its own room registry and its own place in the scheduled
+        // re-authorization pass, for a message that carries no data.
+        //
+        // The frame is one byte: the type *is* the topic. Nothing is read off it, so there is
+        // nothing to decode and no payload anybody could put anything in.
+        provider.messageHandlers[PP_COMMENTS_CHANGED] = () => {
+            setNudges((previous) =>
+                previous.documentId === documentId
+                    ? {documentId, count: previous.count + 1}
+                    : {documentId, count: 1},
+            )
+        }
 
         provider.on('status', ({status}: {status: string}) => {
             setConnection((previous) =>
@@ -188,6 +216,7 @@ export function useCollaborativeDoc(
         status: current ? connection.status : 'connecting',
         synced: current && connection.synced,
         peers,
+        commentsRevision: nudges.documentId === documentId ? nudges.count : 0,
     }
 }
 
@@ -221,3 +250,11 @@ const POLICY_VIOLATION = 1008
 
 /** The relay's own code for "your authorization lapsed" — see YRelayHandler.EXPIRED. */
 const AUTHORIZATION_EXPIRED = 4401
+
+/**
+ * The portal's own message type on this socket: "the comments on this document changed".
+ *
+ * Far outside the four `y-websocket` defines (0-3), and the server is its only sender — see
+ * `YFrames.MESSAGE_PP_NOTIFY`, which is where the number is really decided.
+ */
+const PP_COMMENTS_CHANGED = 100

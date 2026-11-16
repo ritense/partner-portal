@@ -574,8 +574,19 @@
     margin-left: auto;
   }
 
+  // The canvas and the Opmerkingen panel, side by side. The panel is the only thing on this
+  // screen that changes width, and `min-width: 0` on the canvas is what lets it: without it a
+  // flex child refuses to shrink below its content and the panel would push the page sideways.
+  &__body {
+    display: flex;
+    align-items: flex-start;
+    gap: 1.5rem;
+  }
+
   &__canvas {
     @include pp-card;
+    flex: 1;
+    min-width: 0;
     padding: 0;
     overflow: hidden;
   }
@@ -780,6 +791,179 @@
 .ProseMirror-yjs-selection {
   // The background colour is set inline, per user, with an alpha suffix. Only the shape is ours.
   border-radius: 2px;
+}
+
+// ---------------------------------------------------------------------------
+// Opmerkingen — the thread beside the document
+//
+// Hand-rolled for the same reason the header, the nav and the presence bar are: Carbon's
+// SidePanel lives in @carbon/ibm-products, which is a dependency with an untested resolution
+// against the pinned Carbon for one column of cards. What is Carbon here is what fits as-is —
+// TextArea, Button, SkeletonText.
+// ---------------------------------------------------------------------------
+.comment-panel {
+  @include pp-card;
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 22rem;
+  padding: 0;
+  overflow: hidden;
+
+  // Collapsed, the panel is a tab against the edge of the canvas: still on screen, because the
+  // unread badge is the reason to collapse it rather than ignore it.
+  &--collapsed {
+    flex-basis: auto;
+  }
+
+  &__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.875rem 1rem;
+    border-bottom: 1px solid var(--pp-border);
+  }
+
+  &__title {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+  }
+
+  // The number the prototype draws next to the title: how many comments there are, not how many
+  // are new. The unread badge is a separate thing and only appears when the panel is shut.
+  &__count {
+    min-width: 1.5rem;
+    padding: 0 0.375rem;
+    border-radius: 999px;
+    background-color: var(--pp-nav-active-bg);
+    color: var(--pp-navy);
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.5rem;
+    text-align: center;
+  }
+
+  &__badge {
+    min-width: 1.25rem;
+    padding: 0 0.3125rem;
+    border-radius: 999px;
+    background-color: #da1e28;
+    color: #ffffff;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    line-height: 1.25rem;
+    text-align: center;
+  }
+
+  &__toggle {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem;
+    background: none;
+    border: none;
+    font: inherit;
+    color: var(--pp-text-muted);
+    cursor: pointer;
+
+    &:hover {
+      color: var(--pp-navy);
+    }
+  }
+
+  &__collapsed-label {
+    // Vertical, so a shut panel is a spine against the canvas rather than a wide empty strip.
+    writing-mode: vertical-rl;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--pp-text);
+  }
+
+  &__list {
+    flex: 1;
+    // A thread longer than the document scrolls inside the panel; the page does not grow with it.
+    max-height: 32rem;
+    overflow-y: auto;
+    padding: 0 1rem;
+  }
+
+  &__empty {
+    margin: 1rem 0;
+    font-size: 0.9375rem;
+    color: var(--pp-text-muted);
+  }
+
+  &__comment {
+    padding: 0.875rem 0;
+    border-bottom: 1px solid var(--pp-border);
+
+    &:last-child {
+      border-bottom: none;
+    }
+  }
+
+  // "Bij versie 1.0:" — what the document had reached when this was written, which is not
+  // necessarily what it has reached now.
+  &__version {
+    margin: 0 0 0.25rem;
+    font-size: 0.875rem;
+    color: var(--pp-text-muted);
+  }
+
+  &__meta {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    margin: 0 0 0.25rem;
+    font-size: 0.8125rem;
+    color: var(--pp-text-muted);
+  }
+
+  &__author {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--pp-text);
+  }
+
+  &__body {
+    margin: 0;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    // Comments are plain text and people press return in them, so the newlines they typed are
+    // the newlines they get.
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  // A mention is styled, not linked: nothing is notified and there is nowhere to go.
+  &__mention {
+    padding: 0.0625rem 0.25rem;
+    border-radius: 3px;
+    background-color: var(--pp-nav-active-bg);
+    color: var(--pp-navy);
+    font-weight: 600;
+  }
+
+  &__compose {
+    padding: 0.875rem 1rem 1rem;
+    border-top: 1px solid var(--pp-border);
+  }
+
+  &__hint {
+    margin: 0.375rem 0 0.75rem;
+    font-size: 0.8125rem;
+    color: var(--pp-text-muted);
+  }
+
+  &__error {
+    margin: 0 0 0.75rem;
+    font-size: 0.875rem;
+    color: #a2191f;
+  }
 }
 
 .editor-toolbar {

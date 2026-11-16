@@ -106,6 +106,17 @@
       "importFailed": "Het bestand kon niet worden ingelezen.",
       "errorTitle": "Dit document kon niet worden geopend."
     },
+    "opmerkingen": {
+      "title": "Opmerkingen",
+      "collapse": "Opmerkingen inklappen",
+      "expand": "Opmerkingen uitklappen",
+      "atVersion": "Bij versie {{versie}}:",
+      "reply": "Reageren",
+      "post": "Plaatsen",
+      "mentionHint": "Typ @ om een organisatie te noemen",
+      "empty": "Er zijn nog geen opmerkingen bij dit document.",
+      "failed": "De opmerking kon niet worden geplaatst."
+    },
     "errors": {
       "deniedTitle": "U heeft geen toegang tot dit dossier.",
       "deniedBody": "U bent geen betrokkene bij dit dossier. Neem contact op met Zorginstituut Nederland als dit niet klopt.",

@@ -34,6 +34,7 @@ import {Breadcrumbs} from '@/components/Breadcrumbs'
 import {ErrorState} from '@/components/ErrorState'
 import {useToast} from '@/contexts/ToastContext'
 import {carbonTagType} from '@/pages/dossiers/statusTag'
+import {CommentPanel} from '@/pages/caseDetail/CommentPanel'
 import {CommitVersionModal} from '@/pages/caseDetail/CommitVersionModal'
 import {EditorToolbar} from '@/pages/caseDetail/EditorToolbar'
 import {documentToHtml} from '@/pages/caseDetail/importDocument'
@@ -98,11 +99,22 @@ export function DocumentEditorPage() {
         [user],
     )
 
-    const {doc, awareness, status, synced, peers} = useCollaborativeDoc(session.data?.documentId, me)
+    const {doc, awareness, status, synced, peers, commentsRevision} = useCollaborativeDoc(
+        session.data?.documentId,
+        me,
+    )
 
     const file = useMemo(
         () => documents.data?.documents.find((row) => row.resourceId === resourceId),
         [documents.data, resourceId],
+    )
+
+    // The only thing `@` in a comment resolves against. Deduplicated because two people from one
+    // organisation are one mentionable party, and memoized because it is a prop on a component
+    // that re-renders on every keystroke in the draft box.
+    const organisations = useMemo(
+        () => [...new Set((caseDetail.data?.participants ?? []).map((p) => p.organisation))],
+        [caseDetail.data],
     )
 
     const {versions} = useDocumentVersions(session.data?.documentId)
@@ -403,34 +415,49 @@ export function DocumentEditorPage() {
                 </div>
             </header>
 
-            <div className="document-editor__canvas">
-                {showingSnapshot ? (
-                    <div className="document-editor__snapshot-bar">
-                        <span>
-                            {t('caseDetail.editor.versions.viewing', {
-                                versie: versionLabel(viewed.version),
-                                naam: viewed.createdBy,
-                            })}
-                        </span>
-                        <button
-                            type="button"
-                            className="document-editor__back-to-current"
-                            onClick={() => showVersion(null)}
-                        >
-                            {t('caseDetail.editor.versions.backToCurrent')}
-                        </button>
-                    </div>
-                ) : (
-                    editor && <EditorToolbar editor={editor} disabled={!writable} />
-                )}
+            <div className="document-editor__body">
+                <div className="document-editor__canvas">
+                    {showingSnapshot ? (
+                        <div className="document-editor__snapshot-bar">
+                            <span>
+                                {t('caseDetail.editor.versions.viewing', {
+                                    versie: versionLabel(viewed.version),
+                                    naam: viewed.createdBy,
+                                })}
+                            </span>
+                            <button
+                                type="button"
+                                className="document-editor__back-to-current"
+                                onClick={() => showVersion(null)}
+                            >
+                                {t('caseDetail.editor.versions.backToCurrent')}
+                            </button>
+                        </div>
+                    ) : (
+                        editor && <EditorToolbar editor={editor} disabled={!writable} />
+                    )}
 
-                {showingSnapshot ? (
-                    <VersionSnapshotView caseId={caseId} resourceId={viewed.resourceId} />
-                ) : (
-                    <div className="document-editor__page">
-                        <EditorContent editor={editor} />
-                    </div>
-                )}
+                    {showingSnapshot ? (
+                        <VersionSnapshotView caseId={caseId} resourceId={viewed.resourceId} />
+                    ) : (
+                        <div className="document-editor__page">
+                            <EditorContent editor={editor} />
+                        </div>
+                    )}
+                </div>
+
+                {/* Beside the canvas rather than inside it, and on screen for a committed version
+                    too: a remark about what was agreed is worth reading while looking at what was
+                    agreed. `@` resolves against this case's own participating organisations,
+                    which is the same list the Betrokken line is built from. */}
+                <CommentPanel
+                    // Keyed on the document, so moving between two files in one visit starts a
+                    // new panel rather than carrying a half-typed remark across to the other one.
+                    key={session.data?.documentId ?? 'pending'}
+                    documentId={session.data?.documentId}
+                    organisations={organisations}
+                    revision={commentsRevision}
+                />
             </div>
 
             {importError && (

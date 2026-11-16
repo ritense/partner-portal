@@ -42,6 +42,22 @@ object YFrames {
     /** `messageQueryAwareness` — "tell me who is here". Also pure fan-out. */
     const val MESSAGE_QUERY_AWARENESS = 3
 
+    /**
+     * Not Yjs's: the portal's own "something changed that is not the document".
+     *
+     * Today there is one such thing — a comment was posted — and the message type *is* the topic,
+     * which is why the frame carries no payload at all. A second topic would be a second number
+     * rather than a field, so neither side ever has to decode anything.
+     *
+     * 100 is far outside the four types `y-websocket` defines (0-3) and the server is the only
+     * sender, so there is nothing to collide with. The client registers a handler for it on
+     * `provider.messageHandlers`, which that library exposes as a per-instance copy for exactly
+     * this purpose; an unhandled type there is a `console.error`, not a throw. [parse] deliberately
+     * does *not* learn to read it: a frame of this type arriving from a browser is either a bug or
+     * someone trying to make other people's panels refetch, and the `else` branch already drops it.
+     */
+    const val MESSAGE_PP_NOTIFY = 100
+
     /** The client offers its state vector and asks for whatever it is missing. */
     const val SYNC_STEP_1 = 0
 
@@ -110,6 +126,17 @@ object YFrames {
      * where [EMPTY_UPDATE] is the payload.
      */
     fun syncStep2Frame(update: ByteArray): ByteArray = syncFrame(SYNC_STEP_2, update)
+
+    /**
+     * One byte: "the comments on this document changed, go and read them again".
+     *
+     * It carries no comment, no author and no count — only the nudge. That is what keeps it
+     * honest about authorization: the socket was authorized once at its handshake and is re-asked
+     * on a schedule, whereas the `GET /comments` the browser makes in response is authorized on
+     * that request, there and then. So the worst a stale socket can learn is that somebody wrote
+     * something, which it would also learn from the presence bar.
+     */
+    fun commentsChangedFrame(): ByteArray = writeVarUint(MESSAGE_PP_NOTIFY)
 
     private fun syncFrame(
         syncType: Int,

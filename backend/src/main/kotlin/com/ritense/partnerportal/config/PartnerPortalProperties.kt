@@ -79,5 +79,12 @@ data class PartnerPortalProperties(
     data class Participant(
         val organisation: String,
         val role: String,
+        /**
+         * How this person is named on a comment they wrote. Optional, and demo-grade for the same
+         * reason the two fields above are: an OIDC token names its own bearer and nobody else, and
+         * Valtimo exposes no user directory, so the portal cannot look up somebody else's name at
+         * all. Left out, `AuthorLabel.derive` guesses one from the username.
+         */
+        val name: String? = null,
     )
 }

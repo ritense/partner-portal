@@ -24,14 +24,18 @@ import type {
     CaseDetailDto,
     CaseDocumentListDto,
     CaseListDto,
+    CommentReadStateDto,
     CommitVersionRequestDto,
     CurrentUserDto,
+    DocumentCommentDto,
+    DocumentCommentListDto,
     DocumentSeedClaimDto,
     DocumentSessionDto,
     DocumentVersionDto,
     DocumentVersionListDto,
     ErrorResponseDto,
     GetCasesParams,
+    PostCommentRequestDto,
 } from './models'
 
 import {customFetch} from '../mutator'
@@ -522,6 +526,378 @@ export const useClaimDocumentSeed = <TError = ErrorResponseDto, TContext = unkno
     TContext
 > => {
     return useMutation(getClaimDocumentSeedMutationOptions(options), queryClient)
+}
+
+export type listDocumentCommentsResponse200 = {
+    data: DocumentCommentListDto
+    status: 200
+}
+
+export type listDocumentCommentsResponse403 = {
+    data: ErrorResponseDto
+    status: 403
+}
+
+export type listDocumentCommentsResponse500 = {
+    data: ErrorResponseDto
+    status: 500
+}
+
+export type listDocumentCommentsResponseSuccess = listDocumentCommentsResponse200 & {
+    headers: Headers
+}
+export type listDocumentCommentsResponseError = (
+    | listDocumentCommentsResponse403
+    | listDocumentCommentsResponse500
+) & {
+    headers: Headers
+}
+
+export type listDocumentCommentsResponse =
+    | listDocumentCommentsResponseSuccess
+    | listDocumentCommentsResponseError
+
+export const getListDocumentCommentsUrl = (documentId: string) => {
+    return `/api/v1/documents/${documentId}/comments`
+}
+
+export const listDocumentComments = async (
+    documentId: string,
+    options?: RequestInit,
+): Promise<listDocumentCommentsResponse> => {
+    return customFetch<listDocumentCommentsResponse>(getListDocumentCommentsUrl(documentId), {
+        ...options,
+        method: 'GET',
+    })
+}
+
+export const getListDocumentCommentsQueryKey = (documentId: string) => {
+    return [`/api/v1/documents/${documentId}/comments`] as const
+}
+
+export const getListDocumentCommentsQueryOptions = <
+    TData = Awaited<ReturnType<typeof listDocumentComments>>,
+    TError = ErrorResponseDto,
+>(
+    documentId: string,
+    options?: {
+        query?: Partial<
+            UseQueryOptions<Awaited<ReturnType<typeof listDocumentComments>>, TError, TData>
+        >
+        request?: SecondParameter<typeof customFetch>
+    },
+) => {
+    const {query: queryOptions, request: requestOptions} = options ?? {}
+
+    const queryKey = queryOptions?.queryKey ?? getListDocumentCommentsQueryKey(documentId)
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listDocumentComments>>> = ({signal}) =>
+        listDocumentComments(documentId, {signal, ...requestOptions})
+
+    return {queryKey, queryFn, enabled: !!documentId, ...queryOptions} as UseQueryOptions<
+        Awaited<ReturnType<typeof listDocumentComments>>,
+        TError,
+        TData
+    > & {queryKey: DataTag<QueryKey, TData, TError>}
+}
+
+export type ListDocumentCommentsQueryResult = NonNullable<
+    Awaited<ReturnType<typeof listDocumentComments>>
+>
+export type ListDocumentCommentsQueryError = ErrorResponseDto
+
+export function useListDocumentComments<
+    TData = Awaited<ReturnType<typeof listDocumentComments>>,
+    TError = ErrorResponseDto,
+>(
+    documentId: string,
+    options: {
+        query: Partial<
+            UseQueryOptions<Awaited<ReturnType<typeof listDocumentComments>>, TError, TData>
+        > &
+            Pick<
+                DefinedInitialDataOptions<
+                    Awaited<ReturnType<typeof listDocumentComments>>,
+                    TError,
+                    Awaited<ReturnType<typeof listDocumentComments>>
+                >,
+                'initialData'
+            >
+        request?: SecondParameter<typeof customFetch>
+    },
+    queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {queryKey: DataTag<QueryKey, TData, TError>}
+export function useListDocumentComments<
+    TData = Awaited<ReturnType<typeof listDocumentComments>>,
+    TError = ErrorResponseDto,
+>(
+    documentId: string,
+    options?: {
+        query?: Partial<
+            UseQueryOptions<Awaited<ReturnType<typeof listDocumentComments>>, TError, TData>
+        > &
+            Pick<
+                UndefinedInitialDataOptions<
+                    Awaited<ReturnType<typeof listDocumentComments>>,
+                    TError,
+                    Awaited<ReturnType<typeof listDocumentComments>>
+                >,
+                'initialData'
+            >
+        request?: SecondParameter<typeof customFetch>
+    },
+    queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {queryKey: DataTag<QueryKey, TData, TError>}
+export function useListDocumentComments<
+    TData = Awaited<ReturnType<typeof listDocumentComments>>,
+    TError = ErrorResponseDto,
+>(
+    documentId: string,
+    options?: {
+        query?: Partial<
+            UseQueryOptions<Awaited<ReturnType<typeof listDocumentComments>>, TError, TData>
+        >
+        request?: SecondParameter<typeof customFetch>
+    },
+    queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {queryKey: DataTag<QueryKey, TData, TError>}
+
+export function useListDocumentComments<
+    TData = Awaited<ReturnType<typeof listDocumentComments>>,
+    TError = ErrorResponseDto,
+>(
+    documentId: string,
+    options?: {
+        query?: Partial<
+            UseQueryOptions<Awaited<ReturnType<typeof listDocumentComments>>, TError, TData>
+        >
+        request?: SecondParameter<typeof customFetch>
+    },
+    queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {queryKey: DataTag<QueryKey, TData, TError>} {
+    const queryOptions = getListDocumentCommentsQueryOptions(documentId, options)
+
+    const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+        queryKey: DataTag<QueryKey, TData, TError>
+    }
+
+    return {...query, queryKey: queryOptions.queryKey}
+}
+
+export type postDocumentCommentResponse201 = {
+    data: DocumentCommentDto
+    status: 201
+}
+
+export type postDocumentCommentResponse403 = {
+    data: ErrorResponseDto
+    status: 403
+}
+
+export type postDocumentCommentResponse500 = {
+    data: ErrorResponseDto
+    status: 500
+}
+
+export type postDocumentCommentResponseSuccess = postDocumentCommentResponse201 & {
+    headers: Headers
+}
+export type postDocumentCommentResponseError = (
+    | postDocumentCommentResponse403
+    | postDocumentCommentResponse500
+) & {
+    headers: Headers
+}
+
+export type postDocumentCommentResponse =
+    | postDocumentCommentResponseSuccess
+    | postDocumentCommentResponseError
+
+export const getPostDocumentCommentUrl = (documentId: string) => {
+    return `/api/v1/documents/${documentId}/comments`
+}
+
+export const postDocumentComment = async (
+    documentId: string,
+    postCommentRequestDto: PostCommentRequestDto,
+    options?: RequestInit,
+): Promise<postDocumentCommentResponse> => {
+    return customFetch<postDocumentCommentResponse>(getPostDocumentCommentUrl(documentId), {
+        ...options,
+        method: 'POST',
+        headers: {'Content-Type': 'application/json', ...options?.headers},
+        body: JSON.stringify(postCommentRequestDto),
+    })
+}
+
+export const getPostDocumentCommentMutationOptions = <
+    TError = ErrorResponseDto,
+    TContext = unknown,
+>(options?: {
+    mutation?: UseMutationOptions<
+        Awaited<ReturnType<typeof postDocumentComment>>,
+        TError,
+        {documentId: string; data: PostCommentRequestDto},
+        TContext
+    >
+    request?: SecondParameter<typeof customFetch>
+}): UseMutationOptions<
+    Awaited<ReturnType<typeof postDocumentComment>>,
+    TError,
+    {documentId: string; data: PostCommentRequestDto},
+    TContext
+> => {
+    const mutationKey = ['postDocumentComment']
+    const {mutation: mutationOptions, request: requestOptions} = options
+        ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+            ? options
+            : {...options, mutation: {...options.mutation, mutationKey}}
+        : {mutation: {mutationKey}, request: undefined}
+
+    const mutationFn: MutationFunction<
+        Awaited<ReturnType<typeof postDocumentComment>>,
+        {documentId: string; data: PostCommentRequestDto}
+    > = (props) => {
+        const {documentId, data} = props ?? {}
+
+        return postDocumentComment(documentId, data, requestOptions)
+    }
+
+    return {mutationFn, ...mutationOptions}
+}
+
+export type PostDocumentCommentMutationResult = NonNullable<
+    Awaited<ReturnType<typeof postDocumentComment>>
+>
+export type PostDocumentCommentMutationBody = PostCommentRequestDto
+export type PostDocumentCommentMutationError = ErrorResponseDto
+
+export const usePostDocumentComment = <TError = ErrorResponseDto, TContext = unknown>(
+    options?: {
+        mutation?: UseMutationOptions<
+            Awaited<ReturnType<typeof postDocumentComment>>,
+            TError,
+            {documentId: string; data: PostCommentRequestDto},
+            TContext
+        >
+        request?: SecondParameter<typeof customFetch>
+    },
+    queryClient?: QueryClient,
+): UseMutationResult<
+    Awaited<ReturnType<typeof postDocumentComment>>,
+    TError,
+    {documentId: string; data: PostCommentRequestDto},
+    TContext
+> => {
+    return useMutation(getPostDocumentCommentMutationOptions(options), queryClient)
+}
+
+export type markDocumentCommentsReadResponse200 = {
+    data: CommentReadStateDto
+    status: 200
+}
+
+export type markDocumentCommentsReadResponse403 = {
+    data: ErrorResponseDto
+    status: 403
+}
+
+export type markDocumentCommentsReadResponse500 = {
+    data: ErrorResponseDto
+    status: 500
+}
+
+export type markDocumentCommentsReadResponseSuccess = markDocumentCommentsReadResponse200 & {
+    headers: Headers
+}
+export type markDocumentCommentsReadResponseError = (
+    | markDocumentCommentsReadResponse403
+    | markDocumentCommentsReadResponse500
+) & {
+    headers: Headers
+}
+
+export type markDocumentCommentsReadResponse =
+    | markDocumentCommentsReadResponseSuccess
+    | markDocumentCommentsReadResponseError
+
+export const getMarkDocumentCommentsReadUrl = (documentId: string) => {
+    return `/api/v1/documents/${documentId}/comments/read`
+}
+
+export const markDocumentCommentsRead = async (
+    documentId: string,
+    options?: RequestInit,
+): Promise<markDocumentCommentsReadResponse> => {
+    return customFetch<markDocumentCommentsReadResponse>(
+        getMarkDocumentCommentsReadUrl(documentId),
+        {
+            ...options,
+            method: 'POST',
+        },
+    )
+}
+
+export const getMarkDocumentCommentsReadMutationOptions = <
+    TError = ErrorResponseDto,
+    TContext = unknown,
+>(options?: {
+    mutation?: UseMutationOptions<
+        Awaited<ReturnType<typeof markDocumentCommentsRead>>,
+        TError,
+        {documentId: string},
+        TContext
+    >
+    request?: SecondParameter<typeof customFetch>
+}): UseMutationOptions<
+    Awaited<ReturnType<typeof markDocumentCommentsRead>>,
+    TError,
+    {documentId: string},
+    TContext
+> => {
+    const mutationKey = ['markDocumentCommentsRead']
+    const {mutation: mutationOptions, request: requestOptions} = options
+        ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+            ? options
+            : {...options, mutation: {...options.mutation, mutationKey}}
+        : {mutation: {mutationKey}, request: undefined}
+
+    const mutationFn: MutationFunction<
+        Awaited<ReturnType<typeof markDocumentCommentsRead>>,
+        {documentId: string}
+    > = (props) => {
+        const {documentId} = props ?? {}
+
+        return markDocumentCommentsRead(documentId, requestOptions)
+    }
+
+    return {mutationFn, ...mutationOptions}
+}
+
+export type MarkDocumentCommentsReadMutationResult = NonNullable<
+    Awaited<ReturnType<typeof markDocumentCommentsRead>>
+>
+
+export type MarkDocumentCommentsReadMutationError = ErrorResponseDto
+
+export const useMarkDocumentCommentsRead = <TError = ErrorResponseDto, TContext = unknown>(
+    options?: {
+        mutation?: UseMutationOptions<
+            Awaited<ReturnType<typeof markDocumentCommentsRead>>,
+            TError,
+            {documentId: string},
+            TContext
+        >
+        request?: SecondParameter<typeof customFetch>
+    },
+    queryClient?: QueryClient,
+): UseMutationResult<
+    Awaited<ReturnType<typeof markDocumentCommentsRead>>,
+    TError,
+    {documentId: string},
+    TContext
+> => {
+    return useMutation(getMarkDocumentCommentsReadMutationOptions(options), queryClient)
 }
 
 export type getCaseResponse200 = {
