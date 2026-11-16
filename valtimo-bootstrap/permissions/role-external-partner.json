@@ -1,7 +1,7 @@
 [
   {
     "resourceType": "com.ritense.document.domain.impl.JsonSchemaDocument",
-    "actions": ["view", "view_list"],
+    "actions": ["view", "view_list", "modify"],
     "conditions": [
       { "type": "expression", "field": "content.content", "path": "$.participants",
         "operator": "list_contains", "value": "${currentUsername}",

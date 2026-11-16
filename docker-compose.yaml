@@ -99,12 +99,84 @@ services:
             # Multipart defaults are 1MB/10MB in apps/valtimo; the case-import zip needs headroom.
             - SPRING_SERVLET_MULTIPART_MAXFILESIZE=25MB
             - SPRING_SERVLET_MULTIPART_MAXREQUESTSIZE=25MB
+            # Files on a case. The stock image ships `resource`, `s3-resource` and
+            # `temporary-resource-storage` and no local-disk backend at all, so an S3 endpoint is
+            # the only durable store Valtimo has. These five keys are read by
+            # S3ResourceAutoConfiguration (prefix `aws.s3`); `bucketRegion` is the property its
+            # @ConditionalOnProperty keys on, so without it the whole module — S3Client,
+            # S3Presigner, S3Service and the /api/v1/resource controller — is simply absent.
+            # Relaxed binding maps AWS_S3_BUCKETREGION onto aws.s3.bucketRegion.
+            - AWS_S3_BUCKETNAME=valtimo
+            - AWS_S3_BUCKETREGION=eu-west-1
+            - AWS_S3_ENDPOINT=http://object-store:9000
+            # The store supports virtual-hosted-style addressing only when it is told which
+            # domain to route on, which a bare service name is not, so bucket.object-store:9000
+            # would never resolve. Path style keeps the bucket in the path.
+            - AWS_S3_FORCEPATHSTYLE=true
+            # Valtimo reaches S3 through the AWS SDK v2, whose credential chain fails closed: with
+            # no credentials the S3Client bean builds but every call dies on "Unable to load
+            # credentials". These are a real shared secret, not a formality — the store
+            # signature-checks every request and answers an unsigned one with 403 — so they have
+            # to match the object-store service's own RUSTFS_ACCESS_KEY / RUSTFS_SECRET_KEY
+            # below. Committed deliberately, like every other value in this file.
+            - AWS_ACCESS_KEY_ID=valtimo
+            - AWS_SECRET_ACCESS_KEY=valtimo-local-dev
         ports: ["8080:8080"]
         depends_on:
             keycloak:
                 condition: service_healthy      # Valtimo fails startup if JWKS is not up
             valtimo-database:
                 condition: service_healthy
+            object-store:
+                condition: service_healthy
+
+    # The bytes of every file on a case. Valtimo owns them — the portal's own code holds no
+    # bucket credentials and no S3 client, and reaches files only through Valtimo's resource API.
+    #
+    # RustFS: the direction the team is standardising on, Apache-2.0, S3-compatible. The image is
+    # named here and nowhere else — `rustfs` appears in no Kotlin, no TypeScript and no script.
+    # Everything that talks to it speaks plain S3 (SigV4, path-style addressing), so swapping it
+    # for MinIO or a real bucket is an endpoint change and a credential change, nothing more.
+    #
+    # 9000 is the S3 API and 9001 the console, which is off; only 9000 is published, and only so
+    # the bootstrap can PUT seed files from the host.
+    #
+    # It signature-checks every request — an unsigned one is a flat 403 — which has two
+    # consequences the scripts have to live with. A Valtimo-minted pre-signed URL cannot be
+    # re-pointed at localhost, because SigV4 covers the Host header; bootstrap.sh and
+    # check-files.sh keep the URL exactly as minted and redirect only the TCP connection
+    # (`curl --resolve`). And the bucket has to be created by a signed call, which bootstrap.sh
+    # makes — see its step 0.
+    object-store:
+        image: rustfs/rustfs:1.0.6
+        container_name: pp-object-store
+        environment:
+            # The other half of valtimo-backend's AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY.
+            # One shared secret, in one file, committed deliberately — change it here and you
+            # must change it there, and in pp-backend's OBJECT_STORE_* below.
+            - RUSTFS_ACCESS_KEY=valtimo
+            - RUSTFS_SECRET_KEY=valtimo-local-dev
+            # Matches AWS_S3_BUCKETREGION, so the credential scope agrees on both sides rather
+            # than being tolerated by a server that does not check it.
+            - RUSTFS_REGION=eu-west-1
+        ports: ["9000:9000"]
+        volumes:
+            # /data is the image's declared volume and the default RUSTFS_VOLUMES.
+            - object-store-data:/data
+        healthcheck:
+            # A *signed* ListBuckets. The unauthenticated /health endpoint would answer while the
+            # S3 API still refused every call, so this checks the thing Valtimo actually needs:
+            # that the API serves and that these credentials authenticate against it. The keys
+            # come from the container's own environment, so nothing is duplicated here.
+            test:
+                - CMD-SHELL
+                - >-
+                  curl -fsS --aws-sigv4 aws:amz:$$RUSTFS_REGION:s3
+                  --user $$RUSTFS_ACCESS_KEY:$$RUSTFS_SECRET_KEY
+                  http://localhost:9000/ > /dev/null
+            interval: 5s
+            retries: 20
+            start_period: 10s
 
     valtimo-frontend:
         image: ritense/valtimo-frontend:13.53.0
@@ -184,6 +256,17 @@ services:
             # the bootstrap script from inside the container.
             - BOOTSTRAP_KEYCLOAK_URL=http://keycloak:8081/auth
             - BOOTSTRAP_VALTIMO_URL=http://valtimo-backend:8080
+            # The bootstrap PUTs seed files to the object store with a URL Valtimo mints for it,
+            # and creates the bucket if it is missing. From in here object-store:9000 resolves,
+            # so the URL is used exactly as minted and the credentials are needed only for that
+            # one CreateBucket — in production the bucket is provisioned with the cluster and
+            # this step does not exist. The portal's own code still has no S3 client and never
+            # reads these; they are here because the demo reset runs bootstrap.sh as a child
+            # process of this container and inherits its environment.
+            - OBJECT_STORE_URL=http://object-store:9000
+            - OBJECT_STORE_REGION=eu-west-1
+            - OBJECT_STORE_ACCESS_KEY=valtimo
+            - OBJECT_STORE_SECRET_KEY=valtimo-local-dev
             - SPRING_PROFILES_ACTIVE=demo # enables the reset endpoint
         volumes:
             # The same script that configures Valtimo from scratch is the demo reset; the image
@@ -212,3 +295,4 @@ services:
 
 volumes:
     valtimo-database-data:
+    object-store-data:
