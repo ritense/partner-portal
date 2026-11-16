@@ -20,6 +20,7 @@ import type {
 import type {
     CaseDetailDto,
     CaseListDto,
+    CaseWidgetTabDto,
     CurrentUserDto,
     ErrorResponseDto,
     GetCasesParams,
@@ -532,6 +533,208 @@ export function useGetCase<
     queryKey: DataTag<QueryKey, TData, TError>;
 } {
     const queryOptions = getGetCaseQueryOptions(id, options);
+
+    const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+        TData,
+        TError
+    > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+    return { ...query, queryKey: queryOptions.queryKey };
+}
+
+export type getCaseWidgetTabResponse200 = {
+    data: CaseWidgetTabDto;
+    status: 200;
+};
+
+export type getCaseWidgetTabResponse404 = {
+    data: ErrorResponseDto;
+    status: 404;
+};
+
+export type getCaseWidgetTabResponse500 = {
+    data: ErrorResponseDto;
+    status: 500;
+};
+
+export type getCaseWidgetTabResponseSuccess = getCaseWidgetTabResponse200 & {
+    headers: Headers;
+};
+export type getCaseWidgetTabResponseError = (
+    | getCaseWidgetTabResponse404
+    | getCaseWidgetTabResponse500
+) & {
+    headers: Headers;
+};
+
+export type getCaseWidgetTabResponse =
+    | getCaseWidgetTabResponseSuccess
+    | getCaseWidgetTabResponseError;
+
+export const getGetCaseWidgetTabUrl = (id: string, tabKey: string) => {
+    return `/api/v1/cases/${id}/widget-tabs/${tabKey}`;
+};
+
+export const getCaseWidgetTab = async (
+    id: string,
+    tabKey: string,
+    options?: RequestInit,
+): Promise<getCaseWidgetTabResponse> => {
+    return customFetch<getCaseWidgetTabResponse>(
+        getGetCaseWidgetTabUrl(id, tabKey),
+        {
+            ...options,
+            method: "GET",
+        },
+    );
+};
+
+export const getGetCaseWidgetTabQueryKey = (id: string, tabKey: string) => {
+    return [`/api/v1/cases/${id}/widget-tabs/${tabKey}`] as const;
+};
+
+export const getGetCaseWidgetTabQueryOptions = <
+    TData = Awaited<ReturnType<typeof getCaseWidgetTab>>,
+    TError = ErrorResponseDto,
+>(
+    id: string,
+    tabKey: string,
+    options?: {
+        query?: Partial<
+            UseQueryOptions<
+                Awaited<ReturnType<typeof getCaseWidgetTab>>,
+                TError,
+                TData
+            >
+        >;
+        request?: SecondParameter<typeof customFetch>;
+    },
+) => {
+    const { query: queryOptions, request: requestOptions } = options ?? {};
+
+    const queryKey =
+        queryOptions?.queryKey ?? getGetCaseWidgetTabQueryKey(id, tabKey);
+
+    const queryFn: QueryFunction<
+        Awaited<ReturnType<typeof getCaseWidgetTab>>
+    > = ({ signal }) =>
+        getCaseWidgetTab(id, tabKey, { signal, ...requestOptions });
+
+    return {
+        queryKey,
+        queryFn,
+        enabled: !!(id && tabKey),
+        ...queryOptions,
+    } as UseQueryOptions<
+        Awaited<ReturnType<typeof getCaseWidgetTab>>,
+        TError,
+        TData
+    > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetCaseWidgetTabQueryResult = NonNullable<
+    Awaited<ReturnType<typeof getCaseWidgetTab>>
+>;
+export type GetCaseWidgetTabQueryError = ErrorResponseDto;
+
+export function useGetCaseWidgetTab<
+    TData = Awaited<ReturnType<typeof getCaseWidgetTab>>,
+    TError = ErrorResponseDto,
+>(
+    id: string,
+    tabKey: string,
+    options: {
+        query: Partial<
+            UseQueryOptions<
+                Awaited<ReturnType<typeof getCaseWidgetTab>>,
+                TError,
+                TData
+            >
+        > &
+            Pick<
+                DefinedInitialDataOptions<
+                    Awaited<ReturnType<typeof getCaseWidgetTab>>,
+                    TError,
+                    Awaited<ReturnType<typeof getCaseWidgetTab>>
+                >,
+                "initialData"
+            >;
+        request?: SecondParameter<typeof customFetch>;
+    },
+    queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useGetCaseWidgetTab<
+    TData = Awaited<ReturnType<typeof getCaseWidgetTab>>,
+    TError = ErrorResponseDto,
+>(
+    id: string,
+    tabKey: string,
+    options?: {
+        query?: Partial<
+            UseQueryOptions<
+                Awaited<ReturnType<typeof getCaseWidgetTab>>,
+                TError,
+                TData
+            >
+        > &
+            Pick<
+                UndefinedInitialDataOptions<
+                    Awaited<ReturnType<typeof getCaseWidgetTab>>,
+                    TError,
+                    Awaited<ReturnType<typeof getCaseWidgetTab>>
+                >,
+                "initialData"
+            >;
+        request?: SecondParameter<typeof customFetch>;
+    },
+    queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useGetCaseWidgetTab<
+    TData = Awaited<ReturnType<typeof getCaseWidgetTab>>,
+    TError = ErrorResponseDto,
+>(
+    id: string,
+    tabKey: string,
+    options?: {
+        query?: Partial<
+            UseQueryOptions<
+                Awaited<ReturnType<typeof getCaseWidgetTab>>,
+                TError,
+                TData
+            >
+        >;
+        request?: SecondParameter<typeof customFetch>;
+    },
+    queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+};
+
+export function useGetCaseWidgetTab<
+    TData = Awaited<ReturnType<typeof getCaseWidgetTab>>,
+    TError = ErrorResponseDto,
+>(
+    id: string,
+    tabKey: string,
+    options?: {
+        query?: Partial<
+            UseQueryOptions<
+                Awaited<ReturnType<typeof getCaseWidgetTab>>,
+                TError,
+                TData
+            >
+        >;
+        request?: SecondParameter<typeof customFetch>;
+    },
+    queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+} {
+    const queryOptions = getGetCaseWidgetTabQueryOptions(id, tabKey, options);
 
     const query = useQuery(queryOptions, queryClient) as UseQueryResult<
         TData,

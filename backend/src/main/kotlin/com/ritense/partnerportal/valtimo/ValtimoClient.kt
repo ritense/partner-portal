@@ -21,6 +21,7 @@ import org.springframework.core.ParameterizedTypeReference
 import org.springframework.http.MediaType
 import org.springframework.stereotype.Component
 import org.springframework.web.client.RestClient
+import tools.jackson.databind.JsonNode
 
 /**
  * The only outbound surface in the slice. PBAC is applied in SQL on these queries; a denial
@@ -85,4 +86,35 @@ class ValtimoClient(
             .uri("/api/v1/document/{id}/tab", documentId)
             .retrieve()
             .body(object : ParameterizedTypeReference<List<ValtimoCaseTab>>() {})!!
+
+    /**
+     * A widgets tab's configuration (the `widgets` array with their types, titles, layout and value
+     * paths), returned as a raw tree because the portal forwards it unchanged rather than modelling
+     * every widget type. PBAC applies: a partner who may not see the case is refused.
+     */
+    fun widgetTabConfig(
+        documentId: String,
+        tabKey: String,
+    ): JsonNode =
+        rest
+            .get()
+            .uri("/api/v1/document/{id}/widget-tab/{tab}", documentId, tabKey)
+            .retrieve()
+            .body(JsonNode::class.java)!!
+
+    /**
+     * One widget's resolved values — Valtimo evaluates the widget's `doc:` paths against the case
+     * document server-side (document content is never exposed over REST) and returns the values,
+     * which the portal forwards unchanged.
+     */
+    fun widgetData(
+        documentId: String,
+        tabKey: String,
+        widgetKey: String,
+    ): JsonNode =
+        rest
+            .get()
+            .uri("/api/v1/document/{id}/widget-tab/{tab}/widget/{widget}", documentId, tabKey, widgetKey)
+            .retrieve()
+            .body(JsonNode::class.java)!!
 }
