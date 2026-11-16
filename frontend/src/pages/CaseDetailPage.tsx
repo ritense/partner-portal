@@ -13,15 +13,74 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import {useParams} from 'react-router-dom'
+import {Link, useLocation, useParams} from 'react-router-dom'
+import {useTranslation} from 'react-i18next'
+import {SkeletonText, Tag} from '@carbon/react'
+import {ArrowLeft} from '@carbon/react/icons'
+import {useCaseDetail} from '@/api/cases'
+import {carbonTagType} from '@/pages/dossiers/statusTag'
+import {EmptyState} from '@/components/EmptyState'
 
-// Stub: this story only makes /dossiers/:id reachable. The data hook, identity header,
-// loading/not-found states and back-link land in the next story.
 export function CaseDetailPage() {
+    const {t} = useTranslation()
     const {id} = useParams<{id: string}>()
+    const location = useLocation()
+    const {data, isLoading, notFound} = useCaseDetail(id ?? '')
+
+    // The row that opened this page passes its list URL as `from`, so Back keeps the filters;
+    // a deep-linked visitor has no such state and falls back to the unfiltered list.
+    const backTo = (location.state as {from?: string} | null)?.from ?? '/dossiers'
+    const back = (
+        <Link to={backTo} className="case-detail-page__back">
+            <ArrowLeft size={16} />
+            <span>{t('detail.back')}</span>
+        </Link>
+    )
+
+    if (isLoading) {
+        return (
+            <div className="case-detail-page">
+                {back}
+                <SkeletonText heading width="40%" />
+                <SkeletonText width="20%" />
+            </div>
+        )
+    }
+
+    if (notFound) {
+        return (
+            <div className="case-detail-page">
+                {back}
+                <EmptyState title={t('detail.notFound')} />
+            </div>
+        )
+    }
+
+    if (!data) {
+        return (
+            <div className="case-detail-page">
+                {back}
+                <EmptyState title={t('detail.error')} />
+            </div>
+        )
+    }
+
     return (
         <div className="case-detail-page">
-            <p>Dossier {id}</p>
+            {back}
+            <h1>{data.naam}</h1>
+            <div className="case-detail-page__meta">
+                <span>{data.zaaknummer}</span>
+                <span>{data.soort}</span>
+                {data.status && (
+                    <Tag type={carbonTagType(data.status.color)} size="sm">
+                        {data.status.title}
+                    </Tag>
+                )}
+            </div>
+            <div className="case-detail-page__body">
+                <EmptyState title={t('detail.placeholder')} />
+            </div>
         </div>
     )
 }

@@ -21,5 +21,11 @@
     "count_other": "{{count}} dossiers",
     "empty": "Er zijn geen dossiers die aan uw selectie voldoen."
   },
+  "detail": {
+    "back": "Terug naar dossiers",
+    "notFound": "Dit dossier is niet gevonden.",
+    "error": "Er ging iets mis bij het laden van dit dossier.",
+    "placeholder": "De inhoud van dit dossier volgt."
+  },
   "placeholder": { "title": "Nog niet beschikbaar", "body": "Dit onderdeel is nog niet gebouwd." }
 }
