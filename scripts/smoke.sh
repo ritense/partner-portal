@@ -56,8 +56,13 @@ print(html.unescape(m.group(1)) if m else '')" "$login_page")
 # Requests one case by id as an already-logged-in persona and prints the HTTP status. No -f, so a
 # 404 (the neutral answer for a case the persona may not see) is reported, not treated as an error.
 fetch_case_status() {
-    local user=$1 id=$2 jar="$jar_dir/$1.jar"
-    curl -s -b "$jar" -o /dev/null -w '%{http_code}' "$PP/api/v1/cases/$id"
+    fetch_status "$1" "/api/v1/cases/$2"
+}
+
+# Same, for any API path; the body is kept in "$jar_dir/last.json" for follow-up assertions.
+fetch_status() {
+    local user=$1 path=$2 jar="$jar_dir/$1.jar"
+    curl -s -b "$jar" -o "$jar_dir/last.json" -w '%{http_code}' "$PP$path"
 }
 
 echo "Partnerportaal smoke test against $PP"
@@ -175,6 +180,42 @@ else
         echo "✓ $detail_other gets 404 on the same case — never 403, never the data"
     else
         echo "✗ $detail_other got $other_status on a foreign case, expected 404"
+        failures=$((failures + 1))
+    fi
+
+    # The detail payload carries the tabs configured in Valtimo, including the seeded widgets tab.
+    fetch_case_status "$detail_owner" "$foreign_id" >/dev/null
+    if python3 -c 'import sys, json; sys.exit(0 if "gegevens" in [t["key"] for t in json.load(open(sys.argv[1]))["tabs"]] else 1)' "$jar_dir/last.json"; then
+        echo "✓ case detail lists the gegevens tab"
+    else
+        echo "✗ case detail does not list the gegevens tab"
+        failures=$((failures + 1))
+    fi
+
+    # The widgets tab is guarded the same way: Valtimo resolves it for the owner, refuses the other.
+    widget_path="/api/v1/cases/$foreign_id/widget-tabs/gegevens"
+    owner_widget_status=$(fetch_status "$detail_owner" "$widget_path")
+    if [ "$owner_widget_status" = "200" ] &&
+        python3 -c 'import sys, json; sys.exit(0 if json.load(open(sys.argv[1]))["widgets"] else 1)' "$jar_dir/last.json"; then
+        echo "✓ $detail_owner gets the gegevens widgets — 200"
+    else
+        echo "✗ $detail_owner got $owner_widget_status (or no widgets) on the gegevens tab, expected 200"
+        failures=$((failures + 1))
+    fi
+
+    other_widget_status=$(fetch_status "$detail_other" "$widget_path")
+    if [ "$other_widget_status" = "404" ]; then
+        echo "✓ $detail_other gets 404 on the same widgets tab"
+    else
+        echo "✗ $detail_other got $other_widget_status on a foreign widgets tab, expected 404"
+        failures=$((failures + 1))
+    fi
+
+    unknown_tab_status=$(fetch_status "$detail_owner" "/api/v1/cases/$foreign_id/widget-tabs/does-not-exist")
+    if [ "$unknown_tab_status" = "404" ]; then
+        echo "✓ an unknown tab is a neutral 404"
+    else
+        echo "✗ an unknown tab returned $unknown_tab_status, expected 404"
         failures=$((failures + 1))
     fi
 fi
