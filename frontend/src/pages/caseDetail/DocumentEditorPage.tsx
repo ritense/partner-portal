@@ -18,7 +18,7 @@ import {Link, useParams, useSearchParams} from 'react-router-dom'
 import {useTranslation} from 'react-i18next'
 import {useQueryClient} from '@tanstack/react-query'
 import {Button, Dropdown, SkeletonText, Tag} from '@carbon/react'
-import {DocumentImport, Save} from '@carbon/react/icons'
+import {Save} from '@carbon/react/icons'
 import {EditorContent, useEditor} from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import Collaboration from '@tiptap/extension-collaboration'
@@ -53,9 +53,6 @@ interface VersionOption {
     version: number | null
     resourceId?: string
 }
-
-/** The file types `Word-bestand inlezen` will open, matching what `documentToHtml` can read. */
-const IMPORTABLE = '.docx,.html,.htm,.txt,.md'
 
 /**
  * `/dossiers/:caseId/documenten/:resourceId` — the collaborative editor.
@@ -207,7 +204,6 @@ export function DocumentEditorPage() {
     }, [doc, editor, bound, synced, file, session.data, caseId, resourceId, t])
 
     const [isCommitOpen, setCommitOpen] = useState(false)
-    const wordInput = useRef<HTMLInputElement>(null)
 
     const versionOptions: VersionOption[] = [
         {
@@ -250,26 +246,6 @@ export function DocumentEditorPage() {
             kind: 'success',
             title: t('caseDetail.editor.versions.committed', {versie: versionLabel(version)}),
         })
-    }
-
-    /**
-     * `Word-bestand inlezen`. Replaces the document for everyone immediately — the file picker is
-     * the confirmation step, which is why no modal stands in front of it.
-     */
-    const importWord = (chosen: File | undefined) => {
-        if (!chosen || !editor || !writable) return
-        setImportError(null)
-        documentToHtml(chosen, chosen.name)
-            .then((html) => {
-                editor.commands.setContent(html)
-                addToast({
-                    kind: 'success',
-                    title: t('caseDetail.editor.importSucceeded', {naam: chosen.name}),
-                })
-            })
-            .catch((err: unknown) => {
-                setImportError(err instanceof Error ? err.message : t('caseDetail.editor.importFailed'))
-            })
     }
 
     const error = session.error ?? caseDetail.error ?? documents.error
@@ -351,29 +327,6 @@ export function DocumentEditorPage() {
                             showVersion(selectedItem?.version ?? null)
                         }
                     />
-
-                    {/* Hidden: Carbon's FileUploader is a labelled drop area, and this is one
-                        button in a row of buttons. */}
-                    <input
-                        ref={wordInput}
-                        type="file"
-                        accept={IMPORTABLE}
-                        className="document-editor__file-input"
-                        onChange={(event) => {
-                            importWord(event.target.files?.[0])
-                            // So choosing the same file twice in a row fires onChange twice.
-                            event.target.value = ''
-                        }}
-                    />
-                    <Button
-                        kind="tertiary"
-                        size="md"
-                        renderIcon={DocumentImport}
-                        disabled={!writable}
-                        onClick={() => wordInput.current?.click()}
-                    >
-                        {t('caseDetail.editor.importWord')}
-                    </Button>
 
                     <Button
                         kind="primary"

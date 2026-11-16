@@ -590,17 +590,6 @@
     width: 18rem;
   }
 
-  // The real file input for `Word-bestand inlezen`, clicked by the button next to it.
-  // `display: none` would take it out of the accessibility tree entirely.
-  &__file-input {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
   &__close {
     margin-left: auto;
   }

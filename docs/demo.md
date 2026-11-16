@@ -369,9 +369,13 @@ Say these before you're caught by them. Each was a decision, not an omission.
 - **No restoring an old version.** A committed version is readable, not reloadable. Pushing an old
   snapshot back into a live document several people are typing into is genuinely fiddly, and
   nothing in the prototype asks for it.
-- **No Word layout.** `Word-bestand inlezen` keeps headings, lists and bold; it discards fonts,
-  margins, tables and headers/footers. An imported document deliberately looks like the portal, not
-  like Word. There is no `.docx` export at all.
+- **No Word layout.** A `.docx` is converted once, when the document is first opened, and that
+  conversion keeps headings, lists and bold while discarding fonts, margins, tables and
+  headers/footers. An imported document deliberately looks like the portal, not like Word. There is
+  no `.docx` export at all.
+- **No re-importing over a live document.** Reading a file in replaces the text for everyone at
+  once, with no undo that crosses users and no way to see what was lost — too sharp an edge to
+  leave on a toolbar. Importing happens only on first open, when there is nothing to destroy.
 - **No track changes, no suggestions, no per-character attribution.** You see who is in the
   document and where their caret is; you do not see who wrote which word.
 - **No PDF preview.** Read-only files download.
