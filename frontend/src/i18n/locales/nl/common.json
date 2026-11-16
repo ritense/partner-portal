@@ -22,7 +22,7 @@
     "empty": "Er zijn geen dossiers die aan uw selectie voldoen."
   },
   "detail": {
-    "back": "Terug naar dossiers",
+    "zaaknummer": "Zaaknummer {{zaaknummer}}",
     "notFound": "Dit dossier is niet gevonden.",
     "error": "Er ging iets mis bij het laden van dit dossier.",
     "tabs": {

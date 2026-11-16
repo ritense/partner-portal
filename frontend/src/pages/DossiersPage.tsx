@@ -60,7 +60,7 @@ interface TableCellShape {
 /**
  * Status renders as a coloured tag whose title and colour both come from Valtimo's
  * internal-status configuration, so the status vocabulary stays runtime-configurable. Naam links
- * to the case detail page, carrying the current list URL as `from` so the detail back-link
+ * to the case detail page, carrying the current list URL as `from` so the detail Dossiers crumb
  * returns to the same filtered list.
  */
 function renderCell(cell: TableCellShape, original: CaseRowDto | undefined, from: string) {

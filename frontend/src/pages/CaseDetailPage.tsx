@@ -15,8 +15,17 @@
  */
 import {Link, useLocation, useParams, useSearchParams} from 'react-router-dom'
 import {useTranslation} from 'react-i18next'
-import {SkeletonText, Tab, TabList, TabPanel, TabPanels, Tabs, Tag} from '@carbon/react'
-import {ArrowLeft} from '@carbon/react/icons'
+import {
+    Breadcrumb,
+    BreadcrumbItem,
+    SkeletonText,
+    Tab,
+    TabList,
+    TabPanel,
+    TabPanels,
+    Tabs,
+    Tag,
+} from '@carbon/react'
 import {useCaseDetail} from '@/api/cases'
 import {carbonTagType} from '@/pages/dossiers/statusTag'
 import {EmptyState} from '@/components/EmptyState'
@@ -29,20 +38,25 @@ export function CaseDetailPage() {
     const [params, setParams] = useSearchParams()
     const {data, isLoading, notFound} = useCaseDetail(id ?? '')
 
-    // The row that opened this page passes its list URL as `from`, so Back keeps the filters;
-    // a deep-linked visitor has no such state and falls back to the unfiltered list.
-    const backTo = (location.state as {from?: string} | null)?.from ?? '/dossiers'
-    const back = (
-        <Link to={backTo} className="case-detail-page__back">
-            <ArrowLeft size={16} />
-            <span>{t('detail.back')}</span>
-        </Link>
+    // The row that opened this page passes its list URL as `from`, so the Dossiers crumb keeps the
+    // filters; a deep-linked visitor has no such state and falls back to the unfiltered list.
+    const dossiersTo = (location.state as {from?: string} | null)?.from ?? '/dossiers'
+    const crumbs = (name?: string) => (
+        <Breadcrumb noTrailingSlash className="case-detail-page__breadcrumb">
+            <BreadcrumbItem>
+                <Link to="/">{t('nav.home')}</Link>
+            </BreadcrumbItem>
+            <BreadcrumbItem isCurrentPage={!name}>
+                <Link to={dossiersTo}>{t('nav.dossiers')}</Link>
+            </BreadcrumbItem>
+            {name && <BreadcrumbItem isCurrentPage>{name}</BreadcrumbItem>}
+        </Breadcrumb>
     )
 
     if (isLoading) {
         return (
             <div className="case-detail-page">
-                {back}
+                {crumbs()}
                 <SkeletonText heading width="40%" />
                 <SkeletonText width="20%" />
             </div>
@@ -52,7 +66,7 @@ export function CaseDetailPage() {
     if (notFound) {
         return (
             <div className="case-detail-page">
-                {back}
+                {crumbs()}
                 <EmptyState title={t('detail.notFound')} />
             </div>
         )
@@ -61,7 +75,7 @@ export function CaseDetailPage() {
     if (!data) {
         return (
             <div className="case-detail-page">
-                {back}
+                {crumbs()}
                 <EmptyState title={t('detail.error')} />
             </div>
         )
@@ -70,17 +84,16 @@ export function CaseDetailPage() {
     const tabs = data.tabs
     const activeIndex = Math.max(0, tabs.findIndex((tab) => tab.key === params.get('tab')))
     // Replace, not push, so browser Back still leaves detail in one step; carry the state so the
-    // back link keeps the list's filters.
+    // Dossiers crumb keeps the list's filters.
     const selectTab = (index: number) =>
         setParams({tab: tabs[index].key}, {replace: true, state: location.state})
 
     return (
         <div className="case-detail-page">
-            {back}
+            {crumbs(data.naam)}
             <h1>{data.naam}</h1>
             <div className="case-detail-page__meta">
-                <span>{data.zaaknummer}</span>
-                <span>{data.soort}</span>
+                <span>{t('detail.zaaknummer', {zaaknummer: data.zaaknummer})}</span>
                 {data.status && (
                     <Tag type={carbonTagType(data.status.color)} size="sm">
                         {data.status.title}

@@ -401,16 +401,15 @@
     margin: 0 0 0.75rem;
   }
 
-  &__back {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.375rem;
-    margin-bottom: 1.25rem;
-    color: var(--pp-link);
-    font-size: 0.9375rem;
-    text-decoration: none;
+  // Design: "Home › Dossiers › …" with underlined links.
+  &__breadcrumb {
+    margin-bottom: 1rem;
 
-    &:hover {
+    .cds--breadcrumb-item::after {
+      content: '›';
+    }
+
+    .cds--breadcrumb-item a {
       text-decoration: underline;
     }
   }
