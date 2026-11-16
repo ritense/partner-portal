@@ -53,12 +53,22 @@ print(html.unescape(m.group(1)) if m else '')" "$login_page")
     curl -fsS -b "$jar" "$PP/api/v1/cases"
 }
 
+# Requests one case by id as an already-logged-in persona and prints the HTTP status. No -f, so a
+# 404 (the neutral answer for a case the persona may not see) is reported, not treated as an error.
+fetch_case_status() {
+    local user=$1 id=$2 jar="$jar_dir/$1.jar"
+    curl -s -b "$jar" -o /dev/null -w '%{http_code}' "$PP/api/v1/cases/$id"
+}
+
 echo "Partnerportaal smoke test against $PP"
 echo
 
-# Plain indexed array, not an associative one: macOS still ships bash 3.2, and this script
-# has to run on whichever laptop is giving the demo.
+# Plain indexed arrays, not associative ones: macOS still ships bash 3.2, and this script
+# has to run on whichever laptop is giving the demo. USERS_SEEN and IDS_SEEN stay index-aligned
+# so the detail check below can look a persona's case ids up by email.
 ROWS_SEEN=()
+USERS_SEEN=()
+IDS_SEEN=()
 
 for entry in "${PERSONAS[@]}"; do
     user=${entry%:*}
@@ -70,14 +80,18 @@ for entry in "${PERSONAS[@]}"; do
         continue
     fi
 
-    # Prints "<count> <zaaknummer,zaaknummer,...>".
-    read -r actual zaaknummers <<<"$(printf '%s' "$body" | python3 -c '
+    # Prints "<count> <zaaknummer,...> <id,...>".
+    read -r actual zaaknummers ids <<<"$(printf '%s' "$body" | python3 -c '
 import sys, json
 d = json.load(sys.stdin)
 rows = d["rows"]
-print(d["totalCount"], ",".join(sorted(r["zaaknummer"] for r in rows)))')"
+print(d["totalCount"],
+      ",".join(sorted(r["zaaknummer"] for r in rows)),
+      ",".join(r["id"] for r in rows))')"
 
     ROWS_SEEN+=("$zaaknummers")
+    USERS_SEEN+=("$user")
+    IDS_SEEN+=("$ids")
 
     if [ "$actual" = "$expected" ]; then
         echo "✓ $user — $actual dossiers: $zaaknummers"
@@ -107,6 +121,62 @@ if [ "$anon_status" = "401" ]; then
 else
     echo "✗ unauthenticated request returned $anon_status, expected 401"
     failures=$((failures + 1))
+fi
+
+# Detail access holds the same way the list does: a case one partner participates in is a neutral
+# 404 for a partner who does not. Prove it with a single id — 200 for its owner, 404 for another
+# persona — so the same URL gives two answers, decided by Valtimo's PBAC and not by the portal.
+detail_owner="j.jansen@farmabv.nl"
+detail_other="s.bakker@zn.nl"
+
+# Looks a persona's comma-joined case ids up by email from the index-aligned arrays above.
+ids_for() {
+    local want=$1 i=0
+    while [ "$i" -lt "${#USERS_SEEN[@]}" ]; do
+        if [ "${USERS_SEEN[$i]}" = "$want" ]; then
+            printf '%s' "${IDS_SEEN[$i]}"
+            return 0
+        fi
+        i=$((i + 1))
+    done
+    return 1
+}
+
+owner_ids=$(ids_for "$detail_owner") || owner_ids=""
+other_ids=$(ids_for "$detail_other") || other_ids=""
+
+# An id the owner sees but the other persona does not — the one that must answer differently.
+foreign_id=""
+if [ -n "$owner_ids" ] && [ -n "$other_ids" ]; then
+    IFS=',' read -r -a owner_arr <<<"$owner_ids"
+    for cid in "${owner_arr[@]}"; do
+        case ",$other_ids," in
+            *",$cid,"*) ;; # the other persona sees it too — not a discriminating id
+            *) foreign_id=$cid; break ;;
+        esac
+    done
+fi
+
+if [ -z "$foreign_id" ]; then
+    echo "✗ could not find a case unique to $detail_owner — cannot test detail access"
+    failures=$((failures + 1))
+else
+    owner_status=$(fetch_case_status "$detail_owner" "$foreign_id")
+    other_status=$(fetch_case_status "$detail_other" "$foreign_id")
+
+    if [ "$owner_status" = "200" ]; then
+        echo "✓ $detail_owner opens their own case — 200"
+    else
+        echo "✗ $detail_owner got $owner_status on their own case, expected 200"
+        failures=$((failures + 1))
+    fi
+
+    if [ "$other_status" = "404" ]; then
+        echo "✓ $detail_other gets 404 on the same case — never 403, never the data"
+    else
+        echo "✗ $detail_other got $other_status on a foreign case, expected 404"
+        failures=$((failures + 1))
+    fi
 fi
 
 echo
