@@ -10,6 +10,14 @@
     "indicatie":    { "type": "string", "maxLength": 255 },
     "startStatus":  { "type": "string", "maxLength": 100 },
     "participants": { "type": "array", "items": { "type": "string" } },
+    "betrokkenPartijen": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": { "naam": { "type": "string" }, "rol": { "type": "string" } },
+        "additionalProperties": false
+      }
+    },
     "formConfig": {
       "type": "object",
       "properties": { "sections": { "type": "array", "items": { "type": "string" } } },

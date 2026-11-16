@@ -44,15 +44,20 @@ class CaseWidgetService(
                 (0 until widgetsNode.size()).map { i ->
                     val widget = widgetsNode.get(i)
                     val key = widget.path("key").asString()
+                    val type = widget.path("type").asString()
                     CaseWidgetDto(
                         key = key,
-                        widgetType = widget.path("type").asString(),
+                        widgetType = type,
                         title = widget.path("title").asString(),
                         width = widget.path("width").asInt().toLong(),
                         color = widget.path("color").asString(),
                         highContrast = widget.path("highContrast").asBoolean(),
+                        icon = widget.path("icon").takeUnless { it.isMissingNode || it.isNull }?.asString(),
+                        isCompact = widget.path("isCompact").takeUnless { it.isMissingNode || it.isNull }?.asBoolean(),
                         properties = widget.path("properties").toString(),
-                        data = valtimo.widgetData(documentId, tabKey, key).toString(),
+                        // Valtimo has no data provider for these types and answers 404 on their
+                        // data endpoint, which must not read as an inaccessible case.
+                        data = if (type in TYPES_WITHOUT_DATA) "null" else valtimo.widgetData(documentId, tabKey, key).toString(),
                     )
                 }
             CaseWidgetTabDto(key = config.path("key").asString(), widgets = widgets)
@@ -65,3 +70,5 @@ class CaseWidgetService(
             throw exception
         }
 }
+
+private val TYPES_WITHOUT_DATA = setOf("divider", "text")

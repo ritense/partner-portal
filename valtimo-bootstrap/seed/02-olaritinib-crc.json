@@ -13,6 +13,10 @@
       "participants": [
         "m.devries@neurologie.nl", "s.bakker@zn.nl"
       ],
+      "betrokkenPartijen": [
+        { "naam": "Beroepsvereniging Neurologie", "rol": "beroepsgroep" },
+        { "naam": "Zorgverzekeraars Nederland", "rol": "zorgverzekeraar" }
+      ],
       "formConfig": { "sections": ["fms", "zn"] },
       "secties": {
         "fms": { "behandelaar": "m.devries@neurologie.nl" },

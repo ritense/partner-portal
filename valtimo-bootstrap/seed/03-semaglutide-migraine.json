@@ -13,6 +13,10 @@
       "participants": [
         "j.jansen@farmabv.nl", "p.willems@hoofdpijnvereniging.nl"
       ],
+      "betrokkenPartijen": [
+        { "naam": "Farma BV", "rol": "farmaceut" },
+        { "naam": "Patiëntenvereniging Hoofdpijn", "rol": "patiëntenorganisatie" }
+      ],
       "formConfig": { "sections": ["farma", "patienten"] },
       "secties": {
         "farma":     { "behandelaar": "j.jansen@farmabv.nl" },

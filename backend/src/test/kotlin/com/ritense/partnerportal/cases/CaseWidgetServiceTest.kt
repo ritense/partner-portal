@@ -21,7 +21,10 @@ import com.ritense.partnerportal.valtimo.ValtimoClient
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
+import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
+import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.springframework.http.HttpStatus
 import org.springframework.web.client.HttpClientErrorException
@@ -42,6 +45,7 @@ class CaseWidgetServiceTest {
                   "widgets": [
                     { "type": "fields", "key": "geneesmiddel", "title": "Geneesmiddel",
                       "width": 2, "color": "WHITE", "highContrast": false,
+                      "icon": "file-document-outline", "isCompact": true,
                       "properties": { "columns": [ [ { "key": "naam", "value": "doc:naam" } ] ] } }
                   ]
                 }
@@ -61,9 +65,35 @@ class CaseWidgetServiceTest {
         widget.width shouldBe 2L
         widget.color shouldBe "WHITE"
         widget.highContrast shouldBe false
+        widget.icon shouldBe "file-document-outline"
+        widget.isCompact shouldBe true
         // properties and data are forwarded as raw JSON the renderer parses, not reshaped.
         mapper.readTree(widget.properties).path("columns").isArray shouldBe true
         mapper.readTree(widget.data).path("naam").asString() shouldBe "Velatrimab"
+    }
+
+    @Test
+    fun `does not request data for widget types Valtimo has no data provider for`() {
+        val config =
+            mapper.readTree(
+                """
+                {
+                  "key": "gegevens",
+                  "widgets": [
+                    { "type": "divider", "key": "aanvraag", "title": "Aanvraag", "width": 4 },
+                    { "type": "text", "key": "toelichting", "title": "Toelichting", "width": 2,
+                      "properties": { "content": "Tekst" } }
+                  ]
+                }
+                """.trimIndent(),
+            )
+        whenever(valtimo.widgetTabConfig("doc-1", "gegevens")).thenReturn(config)
+
+        val result = service.widgetTab("doc-1", "gegevens")
+
+        result.widgets.map { it.data } shouldBe listOf("null", "null")
+        result.widgets.first().icon shouldBe null
+        verify(valtimo, never()).widgetData(any(), any(), any())
     }
 
     @Test

@@ -13,6 +13,11 @@
       "participants": [
         "j.jansen@farmabv.nl", "m.devries@neurologie.nl", "s.bakker@zn.nl"
       ],
+      "betrokkenPartijen": [
+        { "naam": "Farma BV", "rol": "farmaceut" },
+        { "naam": "Beroepsvereniging Neurologie", "rol": "beroepsgroep" },
+        { "naam": "Zorgverzekeraars Nederland", "rol": "zorgverzekeraar" }
+      ],
       "formConfig": { "sections": ["fms", "zn", "farma"] },
       "secties": {
         "fms":   { "behandelaar": "m.devries@neurologie.nl" },

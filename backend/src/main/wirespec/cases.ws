@@ -64,6 +64,8 @@ type CaseWidgetDto {
     width: Integer,
     color: String,
     highContrast: Boolean,
+    icon: String?,
+    isCompact: Boolean?,
     properties: String,
     data: String
 }

@@ -12,6 +12,8 @@ export interface CaseWidgetDto {
     width: number;
     color: string;
     highContrast: boolean;
+    icon?: string;
+    isCompact?: boolean;
     properties: string;
     data: string;
 }

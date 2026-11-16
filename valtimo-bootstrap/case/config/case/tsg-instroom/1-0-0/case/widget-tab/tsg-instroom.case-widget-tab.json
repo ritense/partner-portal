@@ -4,6 +4,13 @@
         "widgetLayout": "MUURI_GAP_FREE",
         "widgets": [
             {
+                "key": "aanvraag",
+                "type": "divider",
+                "title": "Aanvraag",
+                "width": 4,
+                "highContrast": false
+            },
+            {
                 "key": "geneesmiddel",
                 "type": "fields",
                 "title": "Geneesmiddel",
@@ -16,13 +23,17 @@
                                 "key": "naam",
                                 "title": "Naam",
                                 "value": "doc:naam",
-                                "displayProperties": { "type": "text" }
+                                "displayProperties": {
+                                    "type": "text"
+                                }
                             },
                             {
                                 "key": "geneesmiddel",
                                 "title": "Geneesmiddel",
                                 "value": "doc:geneesmiddel",
-                                "displayProperties": { "type": "text" }
+                                "displayProperties": {
+                                    "type": "text"
+                                }
                             }
                         ],
                         [
@@ -30,15 +41,88 @@
                                 "key": "indicatie",
                                 "title": "Indicatie",
                                 "value": "doc:indicatie",
-                                "displayProperties": { "type": "text" }
+                                "displayProperties": {
+                                    "type": "text"
+                                }
                             },
                             {
                                 "key": "soort",
                                 "title": "Soort",
                                 "value": "doc:soort",
-                                "displayProperties": { "type": "text" }
+                                "displayProperties": {
+                                    "type": "text"
+                                }
                             }
                         ]
+                    ]
+                },
+                "icon": "file-document-outline"
+            },
+            {
+                "key": "toelichting",
+                "type": "text",
+                "title": "Toelichting",
+                "width": 2,
+                "highContrast": false,
+                "properties": {
+                    "content": "Deze gegevens beheert Zorginstituut Nederland in Valtimo."
+                }
+            },
+            {
+                "key": "betrokken-partijen-tabel",
+                "type": "table",
+                "title": "Betrokken partijen",
+                "width": 4,
+                "highContrast": false,
+                "properties": {
+                    "collection": "doc:betrokkenPartijen",
+                    "defaultPageSize": 10,
+                    "firstColumnAsTitle": true,
+                    "columns": [
+                        {
+                            "key": "naam",
+                            "title": "Naam",
+                            "value": "naam",
+                            "displayProperties": {
+                                "type": "text"
+                            }
+                        },
+                        {
+                            "key": "rol",
+                            "title": "Rol",
+                            "value": "rol",
+                            "displayProperties": {
+                                "type": "text"
+                            }
+                        }
+                    ]
+                }
+            },
+            {
+                "key": "partijen",
+                "type": "collection",
+                "title": "Partijen",
+                "width": 4,
+                "highContrast": false,
+                "properties": {
+                    "collection": "doc:betrokkenPartijen",
+                    "defaultPageSize": 10,
+                    "title": {
+                        "value": "naam",
+                        "displayProperties": {
+                            "type": "text"
+                        }
+                    },
+                    "fields": [
+                        {
+                            "key": "rol",
+                            "title": "Rol",
+                            "value": "rol",
+                            "width": "half",
+                            "displayProperties": {
+                                "type": "text"
+                            }
+                        }
                     ]
                 }
             }
