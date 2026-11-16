@@ -475,13 +475,33 @@
     padding: 2.5rem 0;
   }
 
+  // Headerless trailing column, sized to its icon button so it never steals width from the name.
+  // Carbon sets `padding-inline: 1rem` on `.cds--data-table td`, which outranks a bare class and
+  // is why this has to name the element it overrides. Dropping that padding is worth 32px, and
+  // the column is the table's right edge so the button keeps its breathing room regardless.
+  .cds--data-table td.documents-tab__actions,
+  .cds--data-table th.documents-tab__actions {
+    width: 3rem;
+    padding-inline: 0;
+    text-align: right;
+  }
+
   // Icon plus name, with the name a button rather than an anchor: the download goes through
   // fetch so a refusal becomes an error the page can render, not a JSON document in a new tab.
+  // Long filenames wrap rather than eliding. `text-overflow` was tried and cannot work here:
+  // under `table-layout: auto` the cell grows to fit its content, so there is never an overflow
+  // to elide, and forcing `white-space: nowrap` to create one widened the column by more than it
+  // saved. Wrapping keeps the column at its narrowest.
   &__name {
-    display: inline-flex;
+    display: flex;
     align-items: center;
     gap: 0.5rem;
+    min-width: 0;
     color: var(--pp-text-muted);
+
+    svg {
+      flex-shrink: 0;
+    }
   }
 
   &__link {

@@ -48,13 +48,15 @@
       },
       "columns": {
         "naam": "Naam", "status": "Status", "versie": "Versie",
-        "gewijzigdDoor": "Laatst gewijzigd door", "datum": "Datum"
+        "gewijzigdDoor": "Laatst gewijzigd door", "datum": "Datum", "acties": "Acties"
       },
       "status": { "editable": "Bewerkbaar", "readonly": "Alleen lezen" },
       "conceptVersion": "concept",
       "empty": "Er zijn nog geen documenten bij dit dossier.",
       "note": "U ziet de documenten die bij dit dossier horen.",
       "errorTitle": "De documenten konden niet worden opgehaald.",
+      "download": "{{naam}} downloaden",
+      "downloadStored": "Opgeslagen bestand downloaden — niet de lopende bewerkingen",
       "downloadError": "Het bestand kon niet worden gedownload."
     },
     "editor": {

@@ -30,7 +30,7 @@ import {
     TableRow,
     Tag,
 } from '@carbon/react'
-import {Add, Document} from '@carbon/react/icons'
+import {Add, Document, Download} from '@carbon/react/icons'
 import {downloadDocument, useCaseDocuments} from '@/api/documents'
 import {getGetCaseDocumentsQueryKey} from '@/api/generated'
 import type {CaseDocumentDto} from '@/api/generated/models/caseDocumentDto'
@@ -49,9 +49,13 @@ interface TableCellShape {
 /**
  * The Documenten tab: Valtimo's `relatedFiles` for this case.
  *
- * A `Bewerkbaar` row opens the collaborative editor, an `Alleen lezen` row downloads — so an
- * editable file has no download affordance here. Its bytes stay reachable through the unchanged
- * endpoint, but the portal's answer to "give me this document" is now the live working copy.
+ * Clicking a `Bewerkbaar` row opens the collaborative editor and an `Alleen lezen` row downloads,
+ * so every row also carries an explicit download button: what the name does differs per row, and
+ * "give me the file" should not.
+ *
+ * For an edited document that download is the *stored* file, which is the upload until somebody
+ * runs `Versie vastleggen` — the live working copy only exists as a CRDT log until then, and
+ * nothing on the server can serialize it. The tooltip says which one it is.
  */
 export function DocumentsTab() {
     const {t} = useTranslation()
@@ -87,7 +91,7 @@ export function DocumentsTab() {
 
     if (isLoading || !data) {
         return (
-            <DataTableSkeleton headers={headers} columnCount={5} rowCount={4} showHeader={false} />
+            <DataTableSkeleton headers={headers} columnCount={6} rowCount={4} showHeader={false} />
         )
     }
 
@@ -119,6 +123,7 @@ export function DocumentsTab() {
                     {original.editable ? (
                         <Link
                             className="documents-tab__link"
+                            title={original.naam}
                             to={`/dossiers/${caseId}/documenten/${original.resourceId}`}
                         >
                             {original.naam}
@@ -127,6 +132,7 @@ export function DocumentsTab() {
                         <button
                             type="button"
                             className="documents-tab__link"
+                            title={original.naam}
                             onClick={() => download(original)}
                         >
                             {original.naam}
@@ -169,6 +175,12 @@ export function DocumentsTab() {
                                                 </TableHeader>
                                             )
                                         })}
+                                        {/* The actions column is headerless, as Carbon's own
+                                            overflow-menu column is: the icon carries its label. */}
+                                        <TableHeader
+                                            className="documents-tab__actions"
+                                            aria-label={t('caseDetail.documenten.columns.acties')}
+                                        />
                                     </TableRow>
                                 </TableHead>
                                 <TableBody>
@@ -182,6 +194,24 @@ export function DocumentsTab() {
                                                         {renderCell(cell, original)}
                                                     </TableCell>
                                                 ))}
+                                                <TableCell className="documents-tab__actions">
+                                                    {original && (
+                                                        <Button
+                                                            kind="ghost"
+                                                            size="sm"
+                                                            hasIconOnly
+                                                            renderIcon={Download}
+                                                            tooltipPosition="left"
+                                                            iconDescription={t(
+                                                                original.editable
+                                                                    ? 'caseDetail.documenten.downloadStored'
+                                                                    : 'caseDetail.documenten.download',
+                                                                {naam: original.naam},
+                                                            )}
+                                                            onClick={() => download(original)}
+                                                        />
+                                                    )}
+                                                </TableCell>
                                             </TableRow>
                                         )
                                     })}
