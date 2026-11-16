@@ -38,7 +38,9 @@
       "unreadable": "Dit onderdeel kon niet worden gelezen.",
       "yes": "Ja",
       "no": "Nee",
-      "invalidValue": "Ongeldige waarde"
+      "invalidValue": "Ongeldige waarde",
+      "noResults": "Geen gegevens om te tonen.",
+      "partial": "{{shown}} van {{total}} getoond"
     }
   },
   "placeholder": { "title": "Nog niet beschikbaar", "body": "Dit onderdeel is nog niet gebouwd." }

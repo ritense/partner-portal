@@ -18,6 +18,11 @@ import type {CaseWidgetDto} from '@/api/generated/models/caseWidgetDto'
 import {WidgetCard} from '@/pages/case-detail/widgets/WidgetCard'
 import {widgetSpan} from '@/pages/case-detail/widgets/widgetSpan'
 import {FieldsWidget, type FieldConfig} from '@/pages/case-detail/widgets/FieldsWidget'
+import {TextWidget} from '@/pages/case-detail/widgets/TextWidget'
+import {TableWidget, type TableColumn} from '@/pages/case-detail/widgets/TableWidget'
+import {CollectionWidget, type CollectionField} from '@/pages/case-detail/widgets/CollectionWidget'
+import {asPage} from '@/pages/case-detail/widgets/page'
+import type {DisplayProperties} from '@/pages/case-detail/widgets/formatValue'
 
 const SUPPORTED = new Set(['fields', 'table', 'collection', 'text'])
 
@@ -77,6 +82,34 @@ function renderBody(type: string, {properties, data}: ParsedWidget) {
             const columns = asRecord(properties)?.columns
             if (!Array.isArray(columns) || !columns.every(Array.isArray)) return null
             return <FieldsWidget columns={columns as FieldConfig[][]} data={asRecord(data)} />
+        }
+        case 'text': {
+            const content = asRecord(properties)?.content
+            return typeof content === 'string' ? <TextWidget content={content} /> : null
+        }
+        case 'table': {
+            const props = asRecord(properties)
+            const page = asPage(data)
+            if (!Array.isArray(props?.columns) || !page) return null
+            return (
+                <TableWidget
+                    columns={props.columns as TableColumn[]}
+                    firstColumnAsTitle={props.firstColumnAsTitle === true}
+                    page={page}
+                />
+            )
+        }
+        case 'collection': {
+            const props = asRecord(properties)
+            const page = asPage(data)
+            if (!Array.isArray(props?.fields) || !page) return null
+            return (
+                <CollectionWidget
+                    titleDisplay={asRecord(props.title)?.displayProperties as DisplayProperties | undefined}
+                    fields={props.fields as CollectionField[]}
+                    page={page}
+                />
+            )
         }
         default:
             return undefined
