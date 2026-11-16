@@ -17,6 +17,7 @@ import {useTranslation} from 'react-i18next'
 import type {CaseWidgetDto} from '@/api/generated/models/caseWidgetDto'
 import {WidgetCard} from '@/pages/case-detail/widgets/WidgetCard'
 import {widgetSpan} from '@/pages/case-detail/widgets/widgetSpan'
+import {FieldsWidget, type FieldConfig} from '@/pages/case-detail/widgets/FieldsWidget'
 
 const SUPPORTED = new Set(['fields', 'table', 'collection', 'text'])
 
@@ -52,7 +53,9 @@ export function CaseWidget({widget}: {widget: CaseWidgetDto}) {
         )
     }
 
-    if (!parseWidget(widget)) {
+    const parsed = parseWidget(widget)
+    const body = parsed && renderBody(widget.widgetType, parsed)
+    if (body === null) {
         return (
             <WidgetCard widget={widget}>
                 <p className="widget-card__notice">{t('detail.widgets.unreadable')}</p>
@@ -60,5 +63,22 @@ export function CaseWidget({widget}: {widget: CaseWidgetDto}) {
         )
     }
 
-    return <WidgetCard widget={widget} />
+    return <WidgetCard widget={widget}>{body}</WidgetCard>
+}
+
+function asRecord(value: unknown): Record<string, unknown> | null {
+    return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : null
+}
+
+/** The widget body, `undefined` for a type whose body is still to come, or `null` when the payload does not fit. */
+function renderBody(type: string, {properties, data}: ParsedWidget) {
+    switch (type) {
+        case 'fields': {
+            const columns = asRecord(properties)?.columns
+            if (!Array.isArray(columns) || !columns.every(Array.isArray)) return null
+            return <FieldsWidget columns={columns as FieldConfig[][]} data={asRecord(data)} />
+        }
+        default:
+            return undefined
+    }
 }
