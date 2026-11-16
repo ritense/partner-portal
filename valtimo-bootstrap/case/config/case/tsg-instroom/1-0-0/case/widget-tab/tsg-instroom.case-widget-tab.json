@@ -1,0 +1,47 @@
+[
+    {
+        "key": "gegevens",
+        "widgetLayout": "MUURI_GAP_FREE",
+        "widgets": [
+            {
+                "key": "geneesmiddel",
+                "type": "fields",
+                "title": "Geneesmiddel",
+                "width": 2,
+                "highContrast": false,
+                "properties": {
+                    "columns": [
+                        [
+                            {
+                                "key": "naam",
+                                "title": "Naam",
+                                "value": "doc:naam",
+                                "displayProperties": { "type": "text" }
+                            },
+                            {
+                                "key": "geneesmiddel",
+                                "title": "Geneesmiddel",
+                                "value": "doc:geneesmiddel",
+                                "displayProperties": { "type": "text" }
+                            }
+                        ],
+                        [
+                            {
+                                "key": "indicatie",
+                                "title": "Indicatie",
+                                "value": "doc:indicatie",
+                                "displayProperties": { "type": "text" }
+                            },
+                            {
+                                "key": "soort",
+                                "title": "Soort",
+                                "value": "doc:soort",
+                                "displayProperties": { "type": "text" }
+                            }
+                        ]
+                    ]
+                }
+            }
+        ]
+    }
+]

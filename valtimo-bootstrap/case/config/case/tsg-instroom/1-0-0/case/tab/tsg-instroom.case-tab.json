@@ -1,1 +1,4 @@
-[{ "key": "summary", "name": "Samenvatting", "type": "standard", "contentKey": "summary", "showTasks": true }]
+[
+    { "key": "summary", "name": "Samenvatting", "type": "standard", "contentKey": "summary", "showTasks": true },
+    { "key": "gegevens", "name": "Gegevens", "type": "widgets", "contentKey": "gegevens", "showTasks": false }
+]
