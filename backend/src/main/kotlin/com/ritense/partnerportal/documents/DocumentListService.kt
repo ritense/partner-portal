@@ -20,36 +20,71 @@ import com.ritense.partnerportal.api.generated.model.CaseDocumentDto
 import com.ritense.partnerportal.api.generated.model.CaseDocumentListDto
 import com.ritense.partnerportal.cases.CaseDetailService
 import com.ritense.partnerportal.config.PartnerPortalProperties
+import com.ritense.partnerportal.documents.persistence.PpDocumentRepository
+import com.ritense.partnerportal.documents.persistence.PpDocumentVersionRepository
 import com.ritense.partnerportal.valtimo.ValtimoClient
 import com.ritense.partnerportal.valtimo.ValtimoRelatedFile
 import com.ritense.partnerportal.valtimo.ValtimoResourceContent
 import org.springframework.security.access.AccessDeniedException
 import org.springframework.stereotype.Service
+import java.util.UUID
 
 /**
  * The Documenten tab's list, which is Valtimo's `relatedFiles` and nothing else. There is no
  * second source to merge: a file put on the case through Valtimo and a file uploaded in the
  * portal are the same row in the same registry, which is the whole point of the arrangement.
  *
- * Two fields are placeholders by design, not oversights. `versie` reads `concept` for every file
- * until Phase 6 gives a document a committed version to report, and `editable` is decided by the
- * file's extension, because extension is all `relatedFiles` carries.
+ * What the portal adds on top is the only thing Valtimo has no word for: which of those files is
+ * a live document somebody is typing into, which version it has reached, and which are the
+ * immutable snapshots of it. Both come out of `pp_document` / `pp_document_version` — two
+ * queries per listing — and neither changes who may see what. `editable` is still decided by the
+ * file's extension, because extension is all `relatedFiles` carries, with one subtraction: a
+ * committed snapshot is never editable, whatever it is called.
  */
 @Service
 class DocumentListService(
     private val valtimo: ValtimoClient,
     private val caseDetail: CaseDetailService,
     private val props: PartnerPortalProperties,
+    private val documents: PpDocumentRepository,
+    private val versions: PpDocumentVersionRepository,
 ) {
     fun list(caseId: String): CaseDocumentListDto {
         caseDetail.requireVisible(caseId)
-        return CaseDocumentListDto(
-            documents =
-                valtimo
-                    .caseFiles(caseId)
-                    .sortedByDescending { it.createdOn }
-                    .map { it.toDto() },
-        )
+        return CaseDocumentListDto(documents = rows(caseId))
+    }
+
+    /**
+     * Valtimo's files for one case, annotated with what the portal knows about them.
+     *
+     * Every caller below goes through here rather than through [ValtimoClient.caseFiles]
+     * directly, so there is exactly one answer to "is this file editable" — otherwise a snapshot
+     * would be read-only in the table and openable by URL.
+     */
+    private fun rows(caseId: String): List<CaseDocumentDto> {
+        val known = versionsOn(caseId)
+        return valtimo
+            .caseFiles(caseId)
+            .sortedByDescending { it.createdOn }
+            .map { it.toDto(known[it.fileId]) }
+    }
+
+    /**
+     * resource id → what this file is, for every file on the case the portal has an opinion
+     * about. Files it has never been asked to open are simply absent, and read as `concept`.
+     */
+    private fun versionsOn(caseId: String): Map<String, FileVersion> {
+        val caseUuid = runCatching { UUID.fromString(caseId) }.getOrNull() ?: return emptyMap()
+        val live = documents.findAllByCaseId(caseUuid)
+        if (live.isEmpty()) return emptyMap()
+
+        val snapshots =
+            versions
+                .findAllByDocumentIdIn(live.map { it.id })
+                .associate { it.valtimoResourceId to FileVersion(it.version, snapshot = true) }
+
+        return live.associate { it.valtimoResourceId to FileVersion(it.committedVersion, snapshot = false) } +
+            snapshots
     }
 
     /**
@@ -86,7 +121,7 @@ class DocumentListService(
     ): CaseDocumentDto {
         caseDetail.requireVisible(caseId)
         val file =
-            valtimo.caseFiles(caseId).firstOrNull { it.fileId == resourceId }?.toDto()
+            rows(caseId).firstOrNull { it.resourceId == resourceId }
                 ?: throw AccessDeniedException("Resource $resourceId is not attached to case $caseId")
         if (!file.editable) {
             throw AccessDeniedException("Resource $resourceId is not an editable document")
@@ -106,21 +141,36 @@ class DocumentListService(
         caseId: String,
         resourceId: String,
     ): CaseDocumentDto =
-        valtimo.caseFiles(caseId).firstOrNull { it.fileId == resourceId }?.toDto()
+        rows(caseId).firstOrNull { it.resourceId == resourceId }
             ?: error("Resource $resourceId was attached to case $caseId but is not in its relatedFiles")
 
-    private fun ValtimoRelatedFile.toDto(): CaseDocumentDto =
+    private fun ValtimoRelatedFile.toDto(version: FileVersion?): CaseDocumentDto =
         CaseDocumentDto(
             resourceId = fileId,
             naam = fileName,
-            editable = fileName.substringAfterLast('.', "").lowercase() in props.documents.editableExtensions,
-            versie = CONCEPT_VERSION,
+            editable =
+                version?.snapshot != true &&
+                    fileName.substringAfterLast('.', "").lowercase() in props.documents.editableExtensions,
+            versie = version?.label ?: CONCEPT_VERSION,
             gewijzigdDoor = createdBy.orEmpty(),
             datum = createdOn.orEmpty(),
         )
 
+    /**
+     * What the portal knows about one file: which version it is or has reached, and whether it is
+     * a snapshot — because a snapshot is immutable by definition and opening an editing session
+     * on one would quietly contradict the word "vastgelegd".
+     */
+    private data class FileVersion(
+        val version: Int,
+        val snapshot: Boolean,
+    ) {
+        /** `1.0`, `2.0` — one integer per commit, as decided; `concept` until the first one. */
+        val label: String get() = if (version > 0) "$version.0" else CONCEPT_VERSION
+    }
+
     companion object {
-        /** No document has a committed version before Phase 6; the column says so rather than lying. */
+        /** A document nobody has committed yet. The column says so rather than inventing a number. */
         const val CONCEPT_VERSION = "concept"
     }
 }

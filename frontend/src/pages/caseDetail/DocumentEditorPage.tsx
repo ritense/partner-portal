@@ -14,9 +14,11 @@
  * limitations under the License.
  */
 import {useEffect, useMemo, useRef, useState} from 'react'
-import {Link, useParams} from 'react-router-dom'
+import {Link, useParams, useSearchParams} from 'react-router-dom'
 import {useTranslation} from 'react-i18next'
-import {Button, SkeletonText, Tag} from '@carbon/react'
+import {useQueryClient} from '@tanstack/react-query'
+import {Button, Dropdown, SkeletonText, Tag} from '@carbon/react'
+import {DocumentImport, Save} from '@carbon/react/icons'
 import {EditorContent, useEditor} from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import Collaboration from '@tiptap/extension-collaboration'
@@ -24,17 +26,35 @@ import CollaborationCaret from '@tiptap/extension-collaboration-caret'
 import {useCaseDetail} from '@/api/caseDetail'
 import {useCurrentUser} from '@/api/currentUser'
 import {claimDocumentImport, useDocumentSession} from '@/api/documentSession'
+import {useDocumentVersions} from '@/api/documentVersions'
 import {fetchDocumentBlob, useCaseDocuments} from '@/api/documents'
+import {getGetCaseDocumentsQueryKey, getListDocumentVersionsQueryKey} from '@/api/generated'
 import {errorStatus} from '@/api/mutator'
 import {Breadcrumbs} from '@/components/Breadcrumbs'
 import {ErrorState} from '@/components/ErrorState'
+import {useToast} from '@/contexts/ToastContext'
 import {carbonTagType} from '@/pages/dossiers/statusTag'
+import {CommitVersionModal} from '@/pages/caseDetail/CommitVersionModal'
 import {EditorToolbar} from '@/pages/caseDetail/EditorToolbar'
 import {documentToHtml} from '@/pages/caseDetail/importDocument'
 import {PresenceBar} from '@/pages/caseDetail/PresenceBar'
 import {presenceColour} from '@/pages/caseDetail/presenceColour'
+import {versionLabel} from '@/pages/caseDetail/versionLabel'
+import {VersionSnapshotView} from '@/pages/caseDetail/VersionSnapshotView'
 import type {CollabUser} from '@/pages/caseDetail/useCollaborativeDoc'
 import {useCollaborativeDoc} from '@/pages/caseDetail/useCollaborativeDoc'
+
+/** What the version dropdown holds: the live document, then every committed snapshot. */
+interface VersionOption {
+    id: string
+    label: string
+    /** `null` is the working copy — the one thing in the list that is not a snapshot. */
+    version: number | null
+    resourceId?: string
+}
+
+/** The file types `Word-bestand inlezen` will open, matching what `documentToHtml` can read. */
+const IMPORTABLE = '.docx,.html,.htm,.txt,.md'
 
 /**
  * `/dossiers/:caseId/documenten/:resourceId` — the collaborative editor.
@@ -45,12 +65,19 @@ import {useCollaborativeDoc} from '@/pages/caseDetail/useCollaborativeDoc'
  *
  * What is deliberately absent from the header is `Wijzigingen opslaan`. The live document *is*
  * the working copy, persisted keystroke by keystroke, and a save button standing next to other
- * people's cursors would undercut the single thing this screen exists to show. `Versie
- * vastleggen` — a snapshot somebody chose to make — is Phase 6 and is the button that survives.
+ * people's cursors would undercut the single thing this screen exists to show. What survives is
+ * `Versie vastleggen`: not a save, but a decision to fix a copy of the text and put it on the
+ * dossier where Valtimo — and anyone reading the case outside this portal — can see it.
+ *
+ * Which version is on screen is in the URL (`?versie=1`), like every other piece of view state in
+ * this app, so a committed version is a link somebody can send.
  */
 export function DocumentEditorPage() {
     const {t} = useTranslation()
     const {caseId = '', resourceId = ''} = useParams()
+    const [searchParams, setSearchParams] = useSearchParams()
+    const queryClient = useQueryClient()
+    const {addToast} = useToast()
 
     const caseDetail = useCaseDetail(caseId)
     // The filename comes from the list the Documenten tab already fetched, so arriving from a row
@@ -78,7 +105,19 @@ export function DocumentEditorPage() {
         [documents.data, resourceId],
     )
 
-    const writable = synced && status === 'connected'
+    const {versions} = useDocumentVersions(session.data?.documentId)
+    const latestVersion = versions.reduce((highest, row) => Math.max(highest, row.version), 0)
+
+    // The viewed version is a path-adjacent piece of view state, so it lives in the URL and not
+    // in a useState: a committed version is then a link, and the back button walks the history of
+    // what somebody looked at rather than leaving the document altogether.
+    const viewing = Number(searchParams.get('versie')) || null
+    const viewed = viewing ? versions.find((row) => row.version === viewing) : undefined
+    // A `?versie=` naming a version that does not exist shows the live document rather than an
+    // error: the most likely cause is a link sent before the commit it names was made.
+    const showingSnapshot = viewed !== undefined
+
+    const writable = synced && status === 'connected' && !showingSnapshot
 
     // Keyed on the Y.Doc alone. Writability is toggled below rather than being a dependency:
     // `useEditor` rebuilds the whole ProseMirror view when its deps change, and a momentary
@@ -163,6 +202,80 @@ export function DocumentEditorPage() {
         }
     }, [doc, editor, synced, file, session.data, caseId, resourceId, t])
 
+    // ---------------------------------------------------------------------------------------
+    // Versions, and the Word import
+    // ---------------------------------------------------------------------------------------
+
+    const [isCommitOpen, setCommitOpen] = useState(false)
+    const wordInput = useRef<HTMLInputElement>(null)
+
+    const versionOptions: VersionOption[] = [
+        {
+            id: 'current',
+            version: null,
+            label:
+                latestVersion > 0
+                    ? t('caseDetail.editor.versions.current')
+                    : t('caseDetail.editor.versions.currentConcept'),
+        },
+        ...[...versions].reverse().map((row) => ({
+            id: `v${row.version}`,
+            version: row.version,
+            resourceId: row.resourceId,
+            label: t(
+                row.version === latestVersion
+                    ? 'caseDetail.editor.versions.itemLatest'
+                    : 'caseDetail.editor.versions.item',
+                {versie: versionLabel(row.version)},
+            ),
+        })),
+    ]
+    const selectedVersion =
+        versionOptions.find((option) => option.version === viewing) ?? versionOptions[0]
+
+    const showVersion = (version: number | null) => {
+        // `setSearchParams` pushes, so going back is "show me what I was looking at before"
+        // rather than leaving the document — and nothing about the socket changes either way.
+        setSearchParams(version === null ? {} : {versie: String(version)})
+    }
+
+    const committed = (version: number) => {
+        setCommitOpen(false)
+        void queryClient.invalidateQueries({
+            queryKey: getListDocumentVersionsQueryKey(session.data?.documentId ?? ''),
+        })
+        // The Documenten tab's `Versie` column reads the committed number, and the snapshot is a
+        // new file on the case — both come from the list, so it is refetched rather than patched.
+        void queryClient.invalidateQueries({queryKey: getGetCaseDocumentsQueryKey(caseId)})
+        addToast({
+            kind: 'success',
+            title: t('caseDetail.editor.versions.committed', {versie: versionLabel(version)}),
+        })
+    }
+
+    /**
+     * `Word-bestand inlezen` — mammoth in the browser, then straight into the Y.Doc.
+     *
+     * It replaces the document rather than appending to it, for everyone, immediately: this is a
+     * shared document and there is no draft to review first. The file picker is the confirmation
+     * step, which is why there is no modal in front of it.
+     */
+    const importWord = (chosen: File | undefined) => {
+        if (!chosen || !editor || !writable) return
+        setImportError(null)
+        documentToHtml(chosen, chosen.name)
+            .then((html) => {
+                editor.commands.setContent(html)
+                addToast({
+                    kind: 'success',
+                    title: t('caseDetail.editor.importSucceeded', {naam: chosen.name}),
+                })
+            })
+            .catch((err: unknown) => {
+                setImportError(err instanceof Error ? err.message : t('caseDetail.editor.importFailed'))
+            })
+    }
+
     const error = session.error ?? caseDetail.error ?? documents.error
     if (error) {
         const denied = errorStatus(error) === 403
@@ -228,8 +341,58 @@ export function DocumentEditorPage() {
                         {t(`caseDetail.editor.connection.${connectionKey(status, synced)}`)}
                     </span>
                     <PresenceBar people={peers} />
+                </div>
+
+                <div className="document-editor__actions">
+                    <Dropdown
+                        id="document-version"
+                        className="document-editor__versions"
+                        size="md"
+                        titleText=""
+                        label={versionOptions[0].label}
+                        items={versionOptions}
+                        itemToString={(item: VersionOption | null) => item?.label ?? ''}
+                        selectedItem={selectedVersion}
+                        onChange={({selectedItem}: {selectedItem?: VersionOption | null}) =>
+                            showVersion(selectedItem?.version ?? null)
+                        }
+                    />
+
+                    {/* The picker itself, kept out of the layout: Carbon's FileUploader is a
+                        labelled drop area and this is one button in a row of buttons. */}
+                    <input
+                        ref={wordInput}
+                        type="file"
+                        accept={IMPORTABLE}
+                        className="document-editor__file-input"
+                        onChange={(event) => {
+                            importWord(event.target.files?.[0])
+                            // So choosing the same file twice in a row fires onChange twice.
+                            event.target.value = ''
+                        }}
+                    />
                     <Button
                         kind="tertiary"
+                        size="md"
+                        renderIcon={DocumentImport}
+                        disabled={!writable}
+                        onClick={() => wordInput.current?.click()}
+                    >
+                        {t('caseDetail.editor.importWord')}
+                    </Button>
+
+                    <Button
+                        kind="primary"
+                        size="md"
+                        renderIcon={Save}
+                        disabled={!writable}
+                        onClick={() => setCommitOpen(true)}
+                    >
+                        {t('caseDetail.editor.versions.commit')}
+                    </Button>
+
+                    <Button
+                        kind="ghost"
                         size="md"
                         className="document-editor__close"
                         as={Link}
@@ -241,10 +404,33 @@ export function DocumentEditorPage() {
             </header>
 
             <div className="document-editor__canvas">
-                {editor && <EditorToolbar editor={editor} disabled={!writable} />}
-                <div className="document-editor__page">
-                    <EditorContent editor={editor} />
-                </div>
+                {showingSnapshot ? (
+                    <div className="document-editor__snapshot-bar">
+                        <span>
+                            {t('caseDetail.editor.versions.viewing', {
+                                versie: versionLabel(viewed.version),
+                                naam: viewed.createdBy,
+                            })}
+                        </span>
+                        <button
+                            type="button"
+                            className="document-editor__back-to-current"
+                            onClick={() => showVersion(null)}
+                        >
+                            {t('caseDetail.editor.versions.backToCurrent')}
+                        </button>
+                    </div>
+                ) : (
+                    editor && <EditorToolbar editor={editor} disabled={!writable} />
+                )}
+
+                {showingSnapshot ? (
+                    <VersionSnapshotView caseId={caseId} resourceId={viewed.resourceId} />
+                ) : (
+                    <div className="document-editor__page">
+                        <EditorContent editor={editor} />
+                    </div>
+                )}
             </div>
 
             {importError && (
@@ -254,6 +440,17 @@ export function DocumentEditorPage() {
             )}
 
             <p className="document-editor__note">{t('caseDetail.editor.note')}</p>
+
+            {isCommitOpen && session.data && (
+                <CommitVersionModal
+                    documentId={session.data.documentId}
+                    nextVersion={latestVersion + 1}
+                    // Serialized at submit, not now: the document is still being typed into.
+                    getHtml={() => editor?.getHTML() ?? ''}
+                    onClose={() => setCommitOpen(false)}
+                    onCommitted={committed}
+                />
+            )}
         </div>
     )
 }

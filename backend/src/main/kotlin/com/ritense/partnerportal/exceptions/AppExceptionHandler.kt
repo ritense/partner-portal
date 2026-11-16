@@ -18,6 +18,7 @@ package com.ritense.partnerportal.exceptions
 
 import com.ritense.partnerportal.api.generated.model.ErrorResponseDto
 import com.ritense.partnerportal.documents.SeedAlreadyClaimedException
+import com.ritense.partnerportal.documents.VersionAlreadyCommittedException
 import io.github.oshai.kotlinlogging.KotlinLogging
 import jakarta.servlet.http.HttpServletRequest
 import org.springframework.http.HttpStatus
@@ -92,6 +93,19 @@ class AppExceptionHandler {
         return ResponseEntity
             .status(HttpStatus.CONFLICT)
             .body(ErrorResponseDto(message = "This document has already been imported"))
+    }
+
+    /**
+     * Two people committed the same version number. Also a 409, and for the same reason as the
+     * one above: the browser has to tell it apart from success, because a client that believed
+     * its commit landed would show a version that is somebody else's text.
+     */
+    @ExceptionHandler(VersionAlreadyCommittedException::class)
+    fun handleVersionConflict(exception: VersionAlreadyCommittedException): ResponseEntity<ErrorResponseDto> {
+        logger.warn { exception.message }
+        return ResponseEntity
+            .status(HttpStatus.CONFLICT)
+            .body(ErrorResponseDto(message = "Someone else committed a version of this document"))
     }
 
     /** A malformed request this app rejected itself — an upload part with no filename, today. */

@@ -17,10 +17,12 @@
 package com.ritense.partnerportal.config
 
 import com.ritense.partnerportal.api.generated.endpoint.ClaimDocumentSeed
+import com.ritense.partnerportal.api.generated.endpoint.CommitDocumentVersion
 import com.ritense.partnerportal.api.generated.endpoint.GetCase
 import com.ritense.partnerportal.api.generated.endpoint.GetCaseDocuments
 import com.ritense.partnerportal.api.generated.endpoint.GetCases
 import com.ritense.partnerportal.api.generated.endpoint.GetCurrentUser
+import com.ritense.partnerportal.api.generated.endpoint.ListDocumentVersions
 import com.ritense.partnerportal.api.generated.endpoint.OpenDocumentSession
 import com.ritense.partnerportal.collab.CollabWebSocketConfig
 import com.ritense.partnerportal.documents.DocumentBinaryController
@@ -106,6 +108,14 @@ class SecurityConfig(
                     .requestMatchers(HttpMethod.POST, OpenDocumentSession.Handler.pathTemplate)
                     .authenticated()
                     .requestMatchers(HttpMethod.POST, ClaimDocumentSeed.Handler.pathTemplate)
+                    .authenticated()
+                    // Versions. The commit is the only write in the app that reaches Valtimo with
+                    // content the browser composed — and the only one whose refusal there is the
+                    // point: a user taken off the case types into a room that has not been
+                    // re-checked yet, and their commit dies at Valtimo's PBAC.
+                    .requestMatchers(HttpMethod.GET, ListDocumentVersions.Handler.pathTemplate)
+                    .authenticated()
+                    .requestMatchers(HttpMethod.POST, CommitDocumentVersion.Handler.pathTemplate)
                     .authenticated()
                     // The Yjs relay. `authenticated()` is as far as this chain goes: whether this
                     // user may see *this* document's case is asked once at the handshake, inside

@@ -18,6 +18,10 @@ package com.ritense.partnerportal.documents
 
 import com.ritense.partnerportal.cases.CaseDetailService
 import com.ritense.partnerportal.cases.testProperties
+import com.ritense.partnerportal.documents.persistence.PpDocument
+import com.ritense.partnerportal.documents.persistence.PpDocumentRepository
+import com.ritense.partnerportal.documents.persistence.PpDocumentVersion
+import com.ritense.partnerportal.documents.persistence.PpDocumentVersionRepository
 import com.ritense.partnerportal.valtimo.ValtimoCaseRow
 import com.ritense.partnerportal.valtimo.ValtimoClient
 import com.ritense.partnerportal.valtimo.ValtimoRelatedFile
@@ -32,13 +36,18 @@ import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.springframework.security.access.AccessDeniedException
+import java.time.Instant
+import java.util.UUID
 
 class DocumentListServiceTest {
     private val valtimo: ValtimoClient = mock()
     private val caseDetail: CaseDetailService = mock()
+    private val documents: PpDocumentRepository = mock()
+    private val versions: PpDocumentVersionRepository = mock()
     private lateinit var service: DocumentListService
 
     private val caseId = "a93c63fa-a9f4-4f48-b7ac-63d03a046ee5"
+    private val documentId = UUID.fromString("2c1e3b8a-1f8a-4f52-9c5f-6e2f0a31bb11")
 
     /**
      * Recorded from the running stack by `scripts/check-files.sh` — these are the only five
@@ -61,9 +70,28 @@ class DocumentListServiceTest {
             createdBy = "admin@example.com",
         )
 
+    private val snapshot =
+        ValtimoRelatedFile(
+            fileId = "5f0a9a1e-1d2b-4c3d-8e4f-7a6b5c4d3e2f",
+            fileName = "Risicoprofiel medicijn X v1.html",
+            sizeInBytes = 812,
+            createdOn = "2026-11-16T16:02:11.004Z",
+            createdBy = "j.jansen@farmabv.nl",
+        )
+
+    private fun live(committedVersion: Int) =
+        PpDocument(
+            id = documentId,
+            caseId = UUID.fromString(caseId),
+            valtimoResourceId = docx.fileId,
+            createdBy = "j.jansen@farmabv.nl",
+            createdOn = Instant.parse("2026-11-16T15:39:46.840Z"),
+            committedVersion = committedVersion,
+        )
+
     @BeforeEach
     fun setUp() {
-        service = DocumentListService(valtimo, caseDetail, testProperties())
+        service = DocumentListService(valtimo, caseDetail, testProperties(), documents, versions)
         whenever(caseDetail.requireVisible(caseId)).thenReturn(ValtimoCaseRow(id = caseId))
     }
 
@@ -115,6 +143,48 @@ class DocumentListServiceTest {
         // GET /api/v1/resource/{id} would happily serve, since it applies no PBAC of its own.
         shouldThrow<AccessDeniedException> { service.download(caseId, pdf.fileId) }
         verify(valtimo, never()).resourceBytes(pdf.fileId)
+    }
+
+    @Test
+    fun `a document with a committed version reports it, and the concept label is gone`() {
+        whenever(valtimo.caseFiles(caseId)).thenReturn(listOf(docx))
+        whenever(documents.findAllByCaseId(UUID.fromString(caseId))).thenReturn(listOf(live(committedVersion = 2)))
+
+        service
+            .list(caseId)
+            .documents
+            .single()
+            .versie shouldBe "2.0"
+    }
+
+    @Test
+    fun `a committed snapshot is listed as its own version and is never editable`() {
+        // The snapshot is an .html file, and html is an editable extension — so without the
+        // portal's own knowledge of what it is, clicking it would open an editing session on
+        // something the word "vastgelegd" promises will not change.
+        whenever(valtimo.caseFiles(caseId)).thenReturn(listOf(docx, snapshot))
+        whenever(documents.findAllByCaseId(UUID.fromString(caseId))).thenReturn(listOf(live(committedVersion = 1)))
+        whenever(versions.findAllByDocumentIdIn(listOf(documentId))).thenReturn(
+            listOf(
+                PpDocumentVersion(
+                    id = UUID.randomUUID(),
+                    documentId = documentId,
+                    version = 1,
+                    valtimoResourceId = snapshot.fileId,
+                    createdBy = "j.jansen@farmabv.nl",
+                    createdOn = Instant.parse("2026-11-16T16:02:11.004Z"),
+                ),
+            ),
+        )
+
+        val rows = service.list(caseId).documents.associateBy { it.resourceId }
+
+        rows.getValue(snapshot.fileId).editable shouldBe false
+        rows.getValue(snapshot.fileId).versie shouldBe "1.0"
+        rows.getValue(docx.fileId).editable shouldBe true
+
+        // And the same answer through the editor's own door, not just in the table.
+        shouldThrow<AccessDeniedException> { service.requireEditable(caseId, snapshot.fileId) }
     }
 
     @Test

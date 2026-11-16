@@ -26,6 +26,10 @@ import org.springframework.web.multipart.MultipartFile
 /**
  * The first write in this repository, and the whole of it: stage, register, attach.
  *
+ * Also the only one. A committed version is another file on the case, so
+ * [DocumentVersionService] puts its snapshot there through [store] rather than through a second
+ * copy of the same four calls — one choreography, one place for it to be wrong.
+ *
  * The portal never sees the bucket. Valtimo mints a signed URL, the portal PUTs the bytes at it
  * server-to-server, Valtimo registers the object that is now there, and the case is given the
  * resource. Two lines that must not be crossed: the portal holds no bucket credentials — the URL
@@ -59,14 +63,31 @@ class DocumentUploadService(
         // result is a case they may not write to either.
         caseDetail.requireVisible(caseId)
 
-        val fileName = displayName(file)
+        val resourceId = store(caseId, displayName(file), file.bytes)
+        return documents.row(caseId, resourceId)
+    }
+
+    /**
+     * The choreography itself, without the authorization or the read-back — so that a version
+     * snapshot is put on a case by the same four calls in the same order as an upload, rather
+     * than by a second copy of them that could drift.
+     *
+     * Deliberately not public: the caller has to have established that this user may write to
+     * this case, because nothing here does. [upload] asks the search predicate;
+     * [DocumentVersionService.commit] asks it of the document's own case.
+     */
+    internal fun store(
+        caseId: String,
+        fileName: String,
+        bytes: ByteArray,
+    ): String {
         val signed = valtimo.signUpload(fileName)
-        valtimo.putBytes(signed.url, file.bytes)
-        val resourceId = valtimo.registerResource(signed.key, fileName, file.size)
+        valtimo.putBytes(signed.url, bytes)
+        val resourceId = valtimo.registerResource(signed.key, fileName, bytes.size.toLong())
         valtimo.attachToCase(caseId, resourceId)
 
         logger.info { "Attached '$fileName' ($resourceId) to case $caseId" }
-        return documents.row(caseId, resourceId)
+        return resourceId
     }
 
     /**

@@ -29,6 +29,9 @@ interface PpDocumentRepository : JpaRepository<PpDocument, UUID> {
         valtimoResourceId: String,
     ): PpDocument?
 
+    /** Every live document on one case, so the Documenten tab can read its `Versie` column. */
+    fun findAllByCaseId(caseId: UUID): List<PpDocument>
+
     /**
      * The seed claim, as one statement, because it has to be one decision.
      *
@@ -52,5 +55,30 @@ interface PpDocumentRepository : JpaRepository<PpDocument, UUID> {
         @Param("id") id: UUID,
         @Param("seededBy") seededBy: String,
         @Param("seededOn") seededOn: Instant,
+    ): Int
+
+    /**
+     * Takes version number [version] for this document, or reports that somebody else already has.
+     *
+     * Same shape as [claimSeed] and for the same kind of reason: two partners pressing `Versie
+     * vastleggen` within the same second both read `committed_version = 1` and both intend to
+     * write 2. `WHERE committed_version = :version - 1` lets exactly one of them through, and the
+     * unique constraint on `(document_id, version)` is the second line of the same defence.
+     *
+     * Returns 1 for the caller that took the number and 0 for anyone who was too late.
+     */
+    @Modifying
+    @Query(
+        """
+        UPDATE PpDocument d
+           SET d.committedVersion = :version, d.updatedBy = :committedBy, d.updatedOn = :committedOn
+         WHERE d.id = :id AND d.committedVersion = :version - 1
+        """,
+    )
+    fun commitVersion(
+        @Param("id") id: UUID,
+        @Param("version") version: Int,
+        @Param("committedBy") committedBy: String,
+        @Param("committedOn") committedOn: Instant,
     ): Int
 }

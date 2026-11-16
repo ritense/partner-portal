@@ -546,6 +546,30 @@
     color: var(--pp-text-muted);
   }
 
+  // The version dropdown and the three buttons the prototype draws beside it, minus
+  // `Wijzigingen opslaan`. `Sluiten` sits at the far end because it leaves the screen.
+  &__actions {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 1rem;
+  }
+
+  &__versions {
+    width: 18rem;
+  }
+
+  // The real file input for `Word-bestand inlezen`: present, focusable by nothing, clicked by the
+  // button next to it. `display: none` would take it out of the accessibility tree entirely.
+  &__file-input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
   &__close {
     margin-left: auto;
   }
@@ -556,12 +580,44 @@
     overflow: hidden;
   }
 
+  // Where the toolbar sits when the live document is on screen. A committed version has no
+  // toolbar — there is nothing to format — so the strip says what you are looking at instead.
+  &__snapshot-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--pp-border);
+    background-color: #fbfbfc;
+    font-size: 0.9375rem;
+    color: var(--pp-text-muted);
+  }
+
+  &__back-to-current {
+    background: none;
+    border: none;
+    padding: 0;
+    font: inherit;
+    color: var(--pp-link);
+    cursor: pointer;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
   // A sheet of paper on the card, as the prototype draws it. Fixed width like the rest of the
   // app — there are no media queries anywhere in this codebase, by decision.
   &__page {
     padding: 3rem 4rem 4rem;
     min-height: 40rem;
     background-color: var(--pp-card-bg);
+
+    // A version that was fixed in place should not look like a page waiting for a caret.
+    &--snapshot {
+      background-color: #fcfcfd;
+    }
   }
 
   &__content {
@@ -781,6 +837,24 @@
 .upload-document {
   &__intro {
     margin: 0 0 1.5rem;
+    font-size: 0.9375rem;
+    color: var(--pp-text-muted);
+    max-width: 36rem;
+  }
+
+  &__error {
+    margin: 1rem 0 0;
+    font-size: 0.9375rem;
+    color: #a2191f;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Commit-version modal — one sentence and a button, because a version has no label
+// ---------------------------------------------------------------------------
+.commit-version {
+  &__intro {
+    margin: 0;
     font-size: 0.9375rem;
     color: var(--pp-text-muted);
     max-width: 36rem;

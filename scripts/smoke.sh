@@ -364,6 +364,95 @@ print(next((d["resourceId"] for d in docs if d["editable"]), ""))')
             echo "✗ a foreign-origin handshake returned $ws_origin, expected 403"
             failures=$((failures + 1))
         fi
+
+        # -------------------------------------------------------------------------------------
+        # Versie vastleggen.
+        #
+        # The live document is the portal's and Valtimo knows nothing about it — which is the
+        # price of having collaborative editing at all. A committed version is how the agreed
+        # text leaves that private space: the browser serializes the editor (the server has no
+        # CRDT and cannot), the portal registers that HTML with Valtimo under the committing
+        # partner's own token, and the case gets another file. So the proof is not the 201 but
+        # the snapshot turning up in `relatedFiles` — and the live row's `Versie` column no
+        # longer saying `concept`.
+        #
+        # Written to be re-runnable: a second run of this script commits the next number, so
+        # every assertion below is relative to what the commit returned.
+        # -------------------------------------------------------------------------------------
+
+        committed=$(curl -sS -o "$jar_dir/version.json" -w '%{http_code}' -X POST \
+            -b "$jar_dir/$MEMBER.jar" -H "X-XSRF-TOKEN: $(csrf "$MEMBER")" \
+            -H 'Content-Type: application/json' \
+            --data-binary '{"html":"<h1>Risicoprofiel</h1><p>Vastgelegd door de smoke test.</p>"}' \
+            "$PP/api/v1/documents/$first/versions")
+
+        if [ "$committed" = "201" ]; then
+            read -r version snapshot_id version_author <<<"$(python3 -c '
+import sys, json
+d = json.load(open(sys.argv[1]))
+print(d["version"], d["resourceId"], d["createdBy"])' "$jar_dir/version.json")"
+            echo "✓ $MEMBER — commits version $version.0 of the document"
+
+            # Registered as them, not as a service account: the same property the upload has,
+            # and the reason a partner who has lost access cannot commit at all.
+            if [ "$version_author" != "$MEMBER" ]; then
+                echo "✗ the version says '$version_author' committed it, expected $MEMBER"
+                failures=$((failures + 1))
+            fi
+
+            # The two halves of "it reached Valtimo": the snapshot is a file on the case, and the
+            # live document now reports the version it has reached.
+            read -r snapshot_versie snapshot_editable live_versie <<<"$(
+                as "$MEMBER" "$PP/api/v1/cases/$CASE_ID/documents" | python3 -c '
+import sys, json
+docs = {d["resourceId"]: d for d in json.load(sys.stdin)["documents"]}
+snap = docs.get(sys.argv[1], {})
+live = docs.get(sys.argv[2], {})
+print(snap.get("versie", "-"), snap.get("editable", "-"), live.get("versie", "-"))' \
+                    "$snapshot_id" "$EDITABLE_ID")"
+
+            if [ "$snapshot_versie" = "$version.0" ] && [ "$snapshot_editable" = "False" ]; then
+                echo "✓ the snapshot is on the case as version $version.0, read-only"
+            else
+                echo "✗ the snapshot reads versie '$snapshot_versie' editable '$snapshot_editable'," \
+                     "expected '$version.0' and read-only"
+                failures=$((failures + 1))
+            fi
+
+            if [ "$live_versie" = "$version.0" ]; then
+                echo "✓ the document's Versie column is $live_versie rather than concept"
+            else
+                echo "✗ the document's Versie column reads '$live_versie', expected '$version.0'"
+                failures=$((failures + 1))
+            fi
+
+            # And the bytes are the ones the browser sent, through the ordinary download path —
+            # a committed version is a file like any other, which is what makes it readable
+            # outside the portal at all.
+            if as "$MEMBER" "$PP/api/v1/cases/$CASE_ID/documents/$snapshot_id/download" \
+                 | grep -q 'Vastgelegd door de smoke test'; then
+                echo "✓ the snapshot downloads back as the text that was committed"
+            else
+                echo "✗ the snapshot did not come back as the text that was committed"
+                failures=$((failures + 1))
+            fi
+        else
+            echo "✗ $MEMBER — committing a version returned $committed, expected 201"
+            failures=$((failures + 1))
+        fi
+
+        # A non-participant cannot commit, which is the backstop the socket's periodic re-check
+        # leans on: whatever a lapsed user typed, it dies here.
+        outsider_commit=$(curl -sS -o /dev/null -w '%{http_code}' -X POST \
+            -b "$jar_dir/$OUTSIDER.jar" -H "X-XSRF-TOKEN: $(csrf "$OUTSIDER")" \
+            -H 'Content-Type: application/json' --data-binary '{"html":"<p>nee</p>"}' \
+            "$PP/api/v1/documents/$first/versions")
+        if [ "$outsider_commit" = "403" ]; then
+            echo "✓ $OUTSIDER — cannot commit a version of a document they may not see ($outsider_commit)"
+        else
+            echo "✗ $OUTSIDER — committing returned $outsider_commit, expected 403"
+            failures=$((failures + 1))
+        fi
     fi
 
     for path in "/api/v1/cases/$CASE_ID" "/api/v1/cases/$CASE_ID/documents"; do

@@ -24,15 +24,288 @@ import type {
     CaseDetailDto,
     CaseDocumentListDto,
     CaseListDto,
+    CommitVersionRequestDto,
     CurrentUserDto,
     DocumentSeedClaimDto,
     DocumentSessionDto,
+    DocumentVersionDto,
+    DocumentVersionListDto,
     ErrorResponseDto,
     GetCasesParams,
 } from './models'
 
 import {customFetch} from '../mutator'
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1]
+
+export type listDocumentVersionsResponse200 = {
+    data: DocumentVersionListDto
+    status: 200
+}
+
+export type listDocumentVersionsResponse403 = {
+    data: ErrorResponseDto
+    status: 403
+}
+
+export type listDocumentVersionsResponse500 = {
+    data: ErrorResponseDto
+    status: 500
+}
+
+export type listDocumentVersionsResponseSuccess = listDocumentVersionsResponse200 & {
+    headers: Headers
+}
+export type listDocumentVersionsResponseError = (
+    | listDocumentVersionsResponse403
+    | listDocumentVersionsResponse500
+) & {
+    headers: Headers
+}
+
+export type listDocumentVersionsResponse =
+    | listDocumentVersionsResponseSuccess
+    | listDocumentVersionsResponseError
+
+export const getListDocumentVersionsUrl = (documentId: string) => {
+    return `/api/v1/documents/${documentId}/versions`
+}
+
+export const listDocumentVersions = async (
+    documentId: string,
+    options?: RequestInit,
+): Promise<listDocumentVersionsResponse> => {
+    return customFetch<listDocumentVersionsResponse>(getListDocumentVersionsUrl(documentId), {
+        ...options,
+        method: 'GET',
+    })
+}
+
+export const getListDocumentVersionsQueryKey = (documentId: string) => {
+    return [`/api/v1/documents/${documentId}/versions`] as const
+}
+
+export const getListDocumentVersionsQueryOptions = <
+    TData = Awaited<ReturnType<typeof listDocumentVersions>>,
+    TError = ErrorResponseDto,
+>(
+    documentId: string,
+    options?: {
+        query?: Partial<
+            UseQueryOptions<Awaited<ReturnType<typeof listDocumentVersions>>, TError, TData>
+        >
+        request?: SecondParameter<typeof customFetch>
+    },
+) => {
+    const {query: queryOptions, request: requestOptions} = options ?? {}
+
+    const queryKey = queryOptions?.queryKey ?? getListDocumentVersionsQueryKey(documentId)
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listDocumentVersions>>> = ({signal}) =>
+        listDocumentVersions(documentId, {signal, ...requestOptions})
+
+    return {queryKey, queryFn, enabled: !!documentId, ...queryOptions} as UseQueryOptions<
+        Awaited<ReturnType<typeof listDocumentVersions>>,
+        TError,
+        TData
+    > & {queryKey: DataTag<QueryKey, TData, TError>}
+}
+
+export type ListDocumentVersionsQueryResult = NonNullable<
+    Awaited<ReturnType<typeof listDocumentVersions>>
+>
+export type ListDocumentVersionsQueryError = ErrorResponseDto
+
+export function useListDocumentVersions<
+    TData = Awaited<ReturnType<typeof listDocumentVersions>>,
+    TError = ErrorResponseDto,
+>(
+    documentId: string,
+    options: {
+        query: Partial<
+            UseQueryOptions<Awaited<ReturnType<typeof listDocumentVersions>>, TError, TData>
+        > &
+            Pick<
+                DefinedInitialDataOptions<
+                    Awaited<ReturnType<typeof listDocumentVersions>>,
+                    TError,
+                    Awaited<ReturnType<typeof listDocumentVersions>>
+                >,
+                'initialData'
+            >
+        request?: SecondParameter<typeof customFetch>
+    },
+    queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {queryKey: DataTag<QueryKey, TData, TError>}
+export function useListDocumentVersions<
+    TData = Awaited<ReturnType<typeof listDocumentVersions>>,
+    TError = ErrorResponseDto,
+>(
+    documentId: string,
+    options?: {
+        query?: Partial<
+            UseQueryOptions<Awaited<ReturnType<typeof listDocumentVersions>>, TError, TData>
+        > &
+            Pick<
+                UndefinedInitialDataOptions<
+                    Awaited<ReturnType<typeof listDocumentVersions>>,
+                    TError,
+                    Awaited<ReturnType<typeof listDocumentVersions>>
+                >,
+                'initialData'
+            >
+        request?: SecondParameter<typeof customFetch>
+    },
+    queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {queryKey: DataTag<QueryKey, TData, TError>}
+export function useListDocumentVersions<
+    TData = Awaited<ReturnType<typeof listDocumentVersions>>,
+    TError = ErrorResponseDto,
+>(
+    documentId: string,
+    options?: {
+        query?: Partial<
+            UseQueryOptions<Awaited<ReturnType<typeof listDocumentVersions>>, TError, TData>
+        >
+        request?: SecondParameter<typeof customFetch>
+    },
+    queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {queryKey: DataTag<QueryKey, TData, TError>}
+
+export function useListDocumentVersions<
+    TData = Awaited<ReturnType<typeof listDocumentVersions>>,
+    TError = ErrorResponseDto,
+>(
+    documentId: string,
+    options?: {
+        query?: Partial<
+            UseQueryOptions<Awaited<ReturnType<typeof listDocumentVersions>>, TError, TData>
+        >
+        request?: SecondParameter<typeof customFetch>
+    },
+    queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {queryKey: DataTag<QueryKey, TData, TError>} {
+    const queryOptions = getListDocumentVersionsQueryOptions(documentId, options)
+
+    const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+        queryKey: DataTag<QueryKey, TData, TError>
+    }
+
+    return {...query, queryKey: queryOptions.queryKey}
+}
+
+export type commitDocumentVersionResponse201 = {
+    data: DocumentVersionDto
+    status: 201
+}
+
+export type commitDocumentVersionResponse403 = {
+    data: ErrorResponseDto
+    status: 403
+}
+
+export type commitDocumentVersionResponse409 = {
+    data: ErrorResponseDto
+    status: 409
+}
+
+export type commitDocumentVersionResponse500 = {
+    data: ErrorResponseDto
+    status: 500
+}
+
+export type commitDocumentVersionResponseSuccess = commitDocumentVersionResponse201 & {
+    headers: Headers
+}
+export type commitDocumentVersionResponseError = (
+    | commitDocumentVersionResponse403
+    | commitDocumentVersionResponse409
+    | commitDocumentVersionResponse500
+) & {
+    headers: Headers
+}
+
+export type commitDocumentVersionResponse =
+    | commitDocumentVersionResponseSuccess
+    | commitDocumentVersionResponseError
+
+export const getCommitDocumentVersionUrl = (documentId: string) => {
+    return `/api/v1/documents/${documentId}/versions`
+}
+
+export const commitDocumentVersion = async (
+    documentId: string,
+    commitVersionRequestDto: CommitVersionRequestDto,
+    options?: RequestInit,
+): Promise<commitDocumentVersionResponse> => {
+    return customFetch<commitDocumentVersionResponse>(getCommitDocumentVersionUrl(documentId), {
+        ...options,
+        method: 'POST',
+        headers: {'Content-Type': 'application/json', ...options?.headers},
+        body: JSON.stringify(commitVersionRequestDto),
+    })
+}
+
+export const getCommitDocumentVersionMutationOptions = <
+    TError = ErrorResponseDto,
+    TContext = unknown,
+>(options?: {
+    mutation?: UseMutationOptions<
+        Awaited<ReturnType<typeof commitDocumentVersion>>,
+        TError,
+        {documentId: string; data: CommitVersionRequestDto},
+        TContext
+    >
+    request?: SecondParameter<typeof customFetch>
+}): UseMutationOptions<
+    Awaited<ReturnType<typeof commitDocumentVersion>>,
+    TError,
+    {documentId: string; data: CommitVersionRequestDto},
+    TContext
+> => {
+    const mutationKey = ['commitDocumentVersion']
+    const {mutation: mutationOptions, request: requestOptions} = options
+        ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+            ? options
+            : {...options, mutation: {...options.mutation, mutationKey}}
+        : {mutation: {mutationKey}, request: undefined}
+
+    const mutationFn: MutationFunction<
+        Awaited<ReturnType<typeof commitDocumentVersion>>,
+        {documentId: string; data: CommitVersionRequestDto}
+    > = (props) => {
+        const {documentId, data} = props ?? {}
+
+        return commitDocumentVersion(documentId, data, requestOptions)
+    }
+
+    return {mutationFn, ...mutationOptions}
+}
+
+export type CommitDocumentVersionMutationResult = NonNullable<
+    Awaited<ReturnType<typeof commitDocumentVersion>>
+>
+export type CommitDocumentVersionMutationBody = CommitVersionRequestDto
+export type CommitDocumentVersionMutationError = ErrorResponseDto
+
+export const useCommitDocumentVersion = <TError = ErrorResponseDto, TContext = unknown>(
+    options?: {
+        mutation?: UseMutationOptions<
+            Awaited<ReturnType<typeof commitDocumentVersion>>,
+            TError,
+            {documentId: string; data: CommitVersionRequestDto},
+            TContext
+        >
+        request?: SecondParameter<typeof customFetch>
+    },
+    queryClient?: QueryClient,
+): UseMutationResult<
+    Awaited<ReturnType<typeof commitDocumentVersion>>,
+    TError,
+    {documentId: string; data: CommitVersionRequestDto},
+    TContext
+> => {
+    return useMutation(getCommitDocumentVersionMutationOptions(options), queryClient)
+}
 
 export type openDocumentSessionResponse200 = {
     data: DocumentSessionDto

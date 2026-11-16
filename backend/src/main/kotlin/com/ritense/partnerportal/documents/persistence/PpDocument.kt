@@ -53,6 +53,15 @@ class PpDocument(
      */
     @Column(name = "seeded_on")
     val seededOn: Instant? = null,
+    /**
+     * How many versions of this document have been committed, and therefore what the Documenten
+     * tab's `Versie` column says: `concept` at 0, `1.0` at 1. Denormalized from
+     * [PpDocumentVersion] so the list can read it once per case, and written only by
+     * [PpDocumentRepository.commitVersion]'s conditional update — which is also what decides a
+     * race between two people pressing `Versie vastleggen` at the same moment.
+     */
+    @Column(name = "committed_version", nullable = false)
+    val committedVersion: Int = 0,
     @Column(name = "updated_by")
     val updatedBy: String? = null,
     @Column(name = "updated_on")

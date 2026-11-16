@@ -19,12 +19,12 @@ package com.ritense.partnerportal.documents
 import com.ritense.partnerportal.api.generated.model.DocumentSeedClaimDto
 import com.ritense.partnerportal.api.generated.model.DocumentSessionDto
 import com.ritense.partnerportal.cases.CaseDetailService
+import com.ritense.partnerportal.config.CurrentUser
 import com.ritense.partnerportal.documents.persistence.PpDocument
 import com.ritense.partnerportal.documents.persistence.PpDocumentRepository
 import io.github.oshai.kotlinlogging.KotlinLogging
 import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.security.access.AccessDeniedException
-import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Instant
@@ -149,12 +149,11 @@ class DocumentSessionService(
         runCatching { UUID.fromString(caseId) }
             .getOrElse { throw AccessDeniedException("Case $caseId is not a known case") }
 
-    private fun currentUsername(): String = SecurityContextHolder.getContext().authentication?.name ?: UNKNOWN_USER
+    private fun currentUsername(): String = CurrentUser.username()
 
     private fun denied(documentId: UUID): Nothing = throw AccessDeniedException("Document $documentId does not exist")
 
     companion object {
-        private const val UNKNOWN_USER = "unknown"
         private val logger = KotlinLogging.logger {}
     }
 }
