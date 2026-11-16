@@ -299,13 +299,17 @@ sys.exit(0 if any(d["resourceId"] == sys.argv[1] for d in docs) else 1)' "$new_i
     # socket's authorization is this same predicate asked once at the upgrade.
     # -----------------------------------------------------------------------------------------
 
+    # The seeded `.docx` specifically, not merely the first editable row. By this point this
+    # script has uploaded a `.txt` of its own, which is editable too and sorts above it — and
+    # picking that one would mean the seeded Word file, the only document the demo ever opens,
+    # was never exercised and its absence would pass unnoticed.
     EDITABLE_ID=$(as "$MEMBER" "$PP/api/v1/cases/$CASE_ID/documents" | python3 -c '
 import sys, json
-docs = json.load(sys.stdin)["documents"]
-print(next((d["resourceId"] for d in docs if d["editable"]), ""))')
+docs = [d for d in json.load(sys.stdin)["documents"] if d["editable"]]
+print(next((d["resourceId"] for d in docs if d["naam"].lower().endswith(".docx")), ""))')
 
     if [ -z "$EDITABLE_ID" ]; then
-        echo "✗ $MEMBER — no editable document on the case; the bootstrap should have seeded a .docx"
+        echo "✗ $MEMBER — no editable .docx on the case; the bootstrap should have seeded two"
         failures=$((failures + 1))
     else
         session_path="/api/v1/cases/$CASE_ID/documents/$EDITABLE_ID/session"

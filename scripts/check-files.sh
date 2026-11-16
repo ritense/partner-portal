@@ -123,8 +123,12 @@ if [ -z "$CASE_ID" ]; then
 fi
 pass "seeded case '$CASE_NAME' is $CASE_ID"
 
+# Three seed files, and the demo needs all three: two editable (one of them the document the
+# two-browser moment types into, the other proving `Bewerkbaar` is not one special file) and a
+# read-only PDF. `-ge` rather than `-eq` because smoke.sh and this script both add files of their
+# own, and a stack that has been demonstrated on is not a broken one.
 SEEDED=$(related_files "$ADMIN" "$CASE_ID" | python3 -c 'import sys,json;print(len(json.load(sys.stdin)))')
-if [ "$SEEDED" -ge 2 ]; then
+if [ "$SEEDED" -ge 3 ]; then
     pass "the bootstrap attached $SEEDED seed files to it"
 else
     fail "expected the bootstrap's seed files on the case, found $SEEDED"
@@ -187,12 +191,16 @@ has_file "$MEMBER_FILES" "$ADMIN_RID" \
 
 # Download is a second pre-signed URL, minted by GET /api/v1/resource/{id} — there is no
 # byte-serving route on Valtimo (/download is not in s3-resource's security config and 403s for
-# everyone, including admin). The seeded .docx is the file Phase 4 feeds to mammoth, so compare
+# everyone, including admin). The seeded .docx is the file the editor feeds to mammoth, so compare
 # the bytes rather than the status code.
+#
+# Matched on the exact filename rather than on the extension: there is more than one .docx on this
+# case, `relatedFiles` comes back in no particular order, and "the first .docx" would compare one
+# seed file against another's bytes on whichever run the order happened to flip.
 SEED_DOCX="valtimo-bootstrap/seed/files/velatrimab-nsclc/Risicoprofiel medicijn X.docx"
 DOCX_RID=$(python3 -c 'import sys,json
-print(next((f["fileId"] for f in json.loads(sys.argv[1]) if f["fileName"].endswith(".docx")), ""))' \
-           "$MEMBER_FILES")
+print(next((f["fileId"] for f in json.loads(sys.argv[1]) if f["fileName"] == sys.argv[2]), ""))' \
+           "$MEMBER_FILES" "$(basename "$SEED_DOCX")")
 if [ -n "$DOCX_RID" ]; then
     DOCX_URL=$(as "$MEMBER_TOKEN" "$VALTIMO/api/v1/resource/$DOCX_RID" \
                | python3 -c 'import sys,json;print(json.load(sys.stdin)["url"])')
@@ -201,7 +209,7 @@ if [ -n "$DOCX_RID" ]; then
         && pass "$MEMBER: downloads the seeded .docx byte for byte" \
         || fail "$MEMBER: the downloaded .docx differs from $SEED_DOCX"
 else
-    fail "no seeded .docx on the case to download"
+    fail "$(basename "$SEED_DOCX") is not on the case to download"
 fi
 
 printf 'uploaded by %s\n' "$MEMBER" > "$work_dir/partner.txt"

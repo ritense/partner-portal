@@ -1,6 +1,7 @@
 # Partnerportaal (POC)
 
-> No `/etc/hosts` entry is needed. Keycloak runs in dynamic-hostname mode throughout: containers
+> No `/etc/hosts` entry is needed to run the demo (the dev loop wants one, for an unrelated
+> reason — see *Two loops*). Keycloak runs in dynamic-hostname mode throughout: containers
 > reach it at `http://keycloak:8081/auth`, your browser and anything on the host at
 > `http://localhost:8081/auth`. It mints every token's `iss` from the host of the request it is
 > answering, and then refuses any token whose `iss` is not the issuer it resolves for the request
@@ -19,7 +20,8 @@
 
 Docker (with compose v2) is enough to *run* the demo. The dev loop additionally needs a JDK —
 the Gradle toolchain is pinned to 25 — and Node with pnpm. `bash`, `curl`, `python3` and `zip`
-are used by `valtimo-bootstrap/bootstrap.sh` and `scripts/smoke.sh`; macOS ships all four.
+are used by `valtimo-bootstrap/bootstrap.sh` and the two scripts under `scripts/`; macOS ships
+all four.
 
 | | Version | Pinned in |
 |---|---|---|
@@ -28,7 +30,29 @@ are used by `valtimo-bootstrap/bootstrap.sh` and `scripts/smoke.sh`; macOS ships
 | Node | lts/krypton (24) | `frontend/.nvmrc` |
 | pnpm | 10 | `frontend/package.json` |
 
-Give Docker at least 8 GB of memory: Valtimo, Keycloak and three Postgres instances share it.
+Give Docker at least 8 GB of memory: Valtimo, Keycloak, three Postgres instances and an object
+store share it.
+
+## Where a case's files live
+
+Valtimo owns them — bytes *and* metadata — so a file uploaded in the portal and a file put on the
+case through Valtimo's API are the same row in the same registry. `object-store` is the one new
+service that makes that possible: Valtimo ships no local-disk backend at all, only `s3-resource`,
+so an S3-compatible endpoint is its only durable store. The image is named in `docker-compose.yaml`
+and nowhere else; everything that talks to it speaks plain S3 with SigV4, so swapping it for MinIO
+or a real bucket is an endpoint and a credential, nothing more.
+
+The portal holds no bucket credentials and never computes an object key. It asks Valtimo for a
+signed URL, PUTs the bytes where it is told, registers the result and attaches it to the case. The
+bucket itself is created by `bootstrap.sh` — the one place in this repository that needs the
+store's own credentials, and a step that does not exist in a deployment where the bucket is
+provisioned with the cluster.
+
+What the portal *does* own is the live working copy of a document several people are typing into:
+an append-only log of opaque Yjs updates in `pp_document` / `pp_doc_update`, because Valtimo has
+no collaborative editing at any version. `Versie vastleggen` serialises that text in the browser
+and registers it back with Valtimo as an ordinary file on the case, which is how the agreed text
+leaves the portal's private space.
 
 ## Two loops
 
@@ -37,16 +61,47 @@ docker compose up -d                 # infra only; run backend with ./gradlew bo
 docker compose --profile demo up -d  # everything, including both PP containers
 ```
 
+One wrinkle in the infra-only loop, and only there: a pre-signed URL names the object store as
+`object-store:9000` and cannot be re-pointed, because the signature covers the `Host` header. A
+backend running on the host cannot resolve that name, so downloading and uploading a file needs
+
+```
+127.0.0.1 object-store
+```
+
+in `/etc/hosts` — the JVM equivalent of the `curl --resolve` the bootstrap and check scripts
+already do for themselves. Nothing else in the dev loop needs it, and the demo profile needs none
+of it.
+
 Either way, run the bootstrap once the world is up:
 
 ```bash
-./valtimo-bootstrap/bootstrap.sh   # case definition, permissions, seed cases — also the demo reset
-./scripts/smoke.sh                 # logs in as all four personas and asserts they see different cases
+./valtimo-bootstrap/bootstrap.sh   # bucket, case definition, permissions, seed cases and their files
+./scripts/smoke.sh                 # the acceptance test — see below
+./scripts/check-files.sh           # the Valtimo file round trip, on its own
 ```
 
 `smoke.sh` is the acceptance test for the whole slice: if it prints `All checks passed`, the
-claim the demo makes is true of the running system. Read `docs/demo.md` before giving the demo —
-it is the runbook, including what to do twenty minutes beforehand.
+claim the demo makes is true of the running system. It drives the real Keycloak login for all four
+personas and then asserts, end to end against the running stack:
+
+| | |
+|---|---|
+| the case list | each persona sees exactly their own cases, at least two see *different* ones, an anonymous request is 401 |
+| case detail | a participant opens a case and gets its `Betrokken:` line; a non-participant is 403; anonymous is 401 |
+| the Documenten tab | the seeded files are listed, download byte for byte, and a resource id is refused through a case it is not attached to |
+| upload | a partner uploads, a *second* partner sees the row in their own session, the same POST without `X-XSRF-TOKEN` is refused, and a non-participant cannot upload at all |
+| the editor | `POST .../session` is get-or-create (twice is one id, two partners is one room), a non-participant is 403, an unauthenticated WebSocket handshake is 401, and one from a foreign origin is 403 |
+| versions | committing writes a read-only snapshot onto the case and moves the live row off `concept` onto the number it just committed; a non-participant cannot commit |
+| comments | one partner's comment reaches another's thread, attributed to the username rather than to Keycloak's `sub`, with an unread count that is a fact about one reader; a non-participant can neither read nor write |
+
+`check-files.sh` is the narrower one: it proves `pre-signed URL → PUT → register → attach →
+relatedFiles` round-trips through Valtimo against the object store, in both directions and for a
+participant, a non-participant and `admin`. Run it when something about files looks wrong, before
+suspecting the portal.
+
+Read `docs/demo.md` before giving the demo — it is the runbook, including what to do twenty
+minutes beforehand and the list of things this build deliberately does not do.
 
 | | URL | Login |
 |---|---|---|
@@ -67,17 +122,26 @@ Password for all four: `demo`. There is no persona switcher — run them in sepa
 profiles side by side, which shows two partners' views at the same time instead of alternating.
 
 In the demo profile, `POST /api/demo/reset` re-runs the bootstrap script from inside the
-`pp-backend` container, restoring the seed data after cases have been changed in the Valtimo UI.
+`pp-backend` container, restoring the seed data after cases have been changed in the Valtimo UI —
+and then clears the portal's own documents, versions and comments, because the bootstrap has just
+given every case and every file a new id. Without that second half the next open of a seeded
+`.docx` would replay the last rehearsal's typing instead of importing the file again.
+
+It is the one endpoint exempt from CSRF, which is a deliberate pair of decisions worth stating
+together: the exemption is safe because the call is an operator's `curl` from a terminal — no
+session, no cookie, nothing to forge — and the thing actually gating it is `@Profile("demo")`, so
+the route does not exist outside the demo image. Every other non-GET in the app carries the
+`X-XSRF-TOKEN` header the SPA reads off the `XSRF-TOKEN` cookie.
 
 ## About the credentials in this repository
 
 Every secret here is a throwaway fixture, committed on purpose so that one `docker compose up`
 reproduces the demo with no out-of-band setup: the Keycloak realm export
 (`imports/keycloak/realm.json`) carries the `partner-portal` client secret and all four persona
-passwords, `docker-compose.yaml` carries Valtimo's m2m client secret and plugin encryption key,
-and `backend/src/main/resources/application.yml` repeats the client secret as a default. None of
-them is a credential for anything that exists outside this repository, and none of them is
-reachable from outside a developer's laptop.
+passwords, `docker-compose.yaml` carries Valtimo's m2m client secret, the plugin encryption key
+and the object store's access and secret keys, and `backend/src/main/resources/application.yml`
+repeats the client secret as a default. None of them is a credential for anything that exists
+outside this repository, and none of them is reachable from outside a developer's laptop.
 
 They are also the reason this is not a template for anything real. A deployment would take all
 of them from the environment (every one is already `${VAR:-default}`-shaped), and the four
@@ -86,5 +150,8 @@ personas, the case definition and the seed cases under `valtimo-bootstrap/` are 
 
 ## Licence
 
-The Kotlin sources carry EUPL-1.2 headers, enforced by `spotlessCheck`, matching Valtimo's own
-licence. The repository itself is private and unreleased; nothing here is published.
+The Kotlin sources carry EUPL-1.2 headers, enforced by `spotlessCheck`, and the TypeScript ones
+carry the same header enforced by `eslint-plugin-header` — matching Valtimo's own licence. Every
+third-party dependency added for the editor is permissive (Yjs, Tiptap's core, mammoth: MIT or
+BSD-2-Clause); nothing here needs a subscription or a hosted service. The repository itself is
+private and unreleased; nothing here is published.
