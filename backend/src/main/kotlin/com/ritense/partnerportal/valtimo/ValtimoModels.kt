@@ -62,3 +62,17 @@ data class ValtimoInternalStatus(
     val color: String,
     val order: Int,
 )
+
+/**
+ * One configured tab from `GET /api/v1/document/{id}/tab`, filtered by the user's `CaseTab` view
+ * permission. `type` is `standard`, `widgets`, `formio` or `custom`; `contentKey` links a widgets
+ * tab to its widget-tab config.
+ */
+@JsonIgnoreProperties(ignoreUnknown = true)
+data class ValtimoCaseTab(
+    val key: String,
+    val name: String,
+    val type: String,
+    val contentKey: String,
+    val showTasks: Boolean = false,
+)

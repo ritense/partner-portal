@@ -5,6 +5,7 @@
  * OpenAPI spec version: 0.0.0
  */
 import type { CaseStatusDto } from "./caseStatusDto";
+import type { CaseTabDto } from "./caseTabDto";
 
 export interface CaseDetailDto {
     id: string;
@@ -13,4 +14,5 @@ export interface CaseDetailDto {
     soort: string;
     status?: CaseStatusDto;
     bijgewerkt: string;
+    tabs: CaseTabDto[];
 }

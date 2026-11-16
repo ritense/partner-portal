@@ -20,11 +20,13 @@ import com.ritense.partnerportal.api.generated.model.CaseDetailDto
 import com.ritense.partnerportal.api.generated.model.CaseListDto
 import com.ritense.partnerportal.api.generated.model.CaseRowDto
 import com.ritense.partnerportal.api.generated.model.CaseStatusDto
+import com.ritense.partnerportal.api.generated.model.CaseTabDto
 import com.ritense.partnerportal.config.PartnerPortalProperties
 import com.ritense.partnerportal.domain.CaseRow
 import com.ritense.partnerportal.domain.Zaaknummer
 import com.ritense.partnerportal.exceptions.CaseNotFoundException
 import com.ritense.partnerportal.valtimo.ValtimoCaseRow
+import com.ritense.partnerportal.valtimo.ValtimoCaseTab
 import com.ritense.partnerportal.valtimo.ValtimoClient
 import com.ritense.partnerportal.valtimo.ValtimoInternalStatus
 import org.springframework.stereotype.Service
@@ -90,8 +92,11 @@ class CaseListService(
             valtimo.searchCases().firstOrNull { it.id == id }
                 ?: throw CaseNotFoundException(id)
         val statuses = valtimo.internalStatuses().associateBy { it.key }
+        // Tabs are fetched only after the visibility check above, so an unseen case never reaches
+        // this call. Valtimo also filters the tabs by the partner's CaseTab view permission.
+        val tabs = valtimo.caseTabs(id).map { it.toDto() }
         // No open-task count is needed for the detail header, so myOpenTasks() is not called here.
-        return mapRow(row, emptyMap()).toDetailDto(statuses)
+        return mapRow(row, emptyMap()).toDetailDto(statuses, tabs)
     }
 
     private fun mapRow(
@@ -135,7 +140,10 @@ private fun CaseRow.toDto(statuses: Map<String, ValtimoInternalStatus>): CaseRow
         bijgewerkt = bijgewerkt.toString(),
     )
 
-private fun CaseRow.toDetailDto(statuses: Map<String, ValtimoInternalStatus>): CaseDetailDto =
+private fun CaseRow.toDetailDto(
+    statuses: Map<String, ValtimoInternalStatus>,
+    tabs: List<CaseTabDto>,
+): CaseDetailDto =
     CaseDetailDto(
         id = id,
         naam = naam,
@@ -143,7 +151,11 @@ private fun CaseRow.toDetailDto(statuses: Map<String, ValtimoInternalStatus>): C
         soort = soort,
         status = statusKey?.let { statuses[it] }?.toDto(),
         bijgewerkt = bijgewerkt.toString(),
+        tabs = tabs,
     )
+
+private fun ValtimoCaseTab.toDto(): CaseTabDto =
+    CaseTabDto(key = key, name = name, tabType = type, contentKey = contentKey, showTasks = showTasks)
 
 private fun ValtimoInternalStatus.toDto(): CaseStatusDto = CaseStatusDto(key = key, title = title, color = color)
 

@@ -9,6 +9,7 @@ export * from "./caseDetailDto";
 export * from "./caseListDto";
 export * from "./caseRowDto";
 export * from "./caseStatusDto";
+export * from "./caseTabDto";
 export * from "./currentUserDto";
 export * from "./errorResponseDto";
 export * from "./getCasesParams";

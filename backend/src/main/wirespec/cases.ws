@@ -28,13 +28,22 @@ type CaseListDto {
     totalCount: Integer
 }
 
+type CaseTabDto {
+    key: String,
+    name: String,
+    tabType: String,
+    contentKey: String,
+    showTasks: Boolean
+}
+
 type CaseDetailDto {
     id: String,
     naam: String,
     zaaknummer: String,
     soort: String,
     status: CaseStatusDto?,
-    bijgewerkt: String
+    bijgewerkt: String,
+    tabs: CaseTabDto[]
 }
 
 endpoint GetCurrentUser GET /api/v1/me -> {

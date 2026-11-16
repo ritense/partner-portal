@@ -73,4 +73,16 @@ class ValtimoClient(
             .uri("/api/v1/case-definition/{key}/internal-status", props.case.definitionKey)
             .retrieve()
             .body(object : ParameterizedTypeReference<List<ValtimoInternalStatus>>() {})!!
+
+    /**
+     * The tabs configured for one case, as the current partner may see them: Valtimo filters this
+     * by the user's `CaseTab` view permission, so a partner who cannot see the case gets an empty
+     * list rather than another case's tabs.
+     */
+    fun caseTabs(documentId: String): List<ValtimoCaseTab> =
+        rest
+            .get()
+            .uri("/api/v1/document/{id}/tab", documentId)
+            .retrieve()
+            .body(object : ParameterizedTypeReference<List<ValtimoCaseTab>>() {})!!
 }
