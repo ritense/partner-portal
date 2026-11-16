@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 import {useEffect, useMemo, useState} from 'react'
-import {Link, useLocation, useSearchParams} from 'react-router-dom'
+import {Link, useLocation, useNavigate, useSearchParams} from 'react-router-dom'
 import {useTranslation} from 'react-i18next'
 import {
     Checkbox,
@@ -78,6 +78,7 @@ function renderCell(cell: TableCellShape, original: CaseRowDto | undefined, from
                 to={`/dossiers/${original.id}`}
                 state={{from}}
                 className="dossiers-page__name"
+                onClick={(e) => e.stopPropagation()}
             >
                 {cell.value as string}
             </Link>
@@ -90,6 +91,7 @@ export function DossiersPage() {
     const {t} = useTranslation()
     const [params, setParams] = useSearchParams()
     const location = useLocation()
+    const navigate = useNavigate()
 
     // The list URL, filters included, handed to each row link so Back from detail restores it.
     const from = `${location.pathname}${location.search}`
@@ -236,7 +238,16 @@ export function DossiersPage() {
                                         const {key, ...rowProps} = getRowProps({row})
                                         const original = byId.get(row.id)
                                         return (
-                                            <TableRow key={key} {...rowProps}>
+                                            <TableRow
+                                                key={key}
+                                                {...rowProps}
+                                                className="dossiers-page__row"
+                                                onClick={() =>
+                                                    navigate(`/dossiers/${row.id}`, {
+                                                        state: {from},
+                                                    })
+                                                }
+                                            >
                                                 {row.cells.map((cell) => (
                                                     <TableCell key={cell.id}>
                                                         {renderCell(cell, original, from)}

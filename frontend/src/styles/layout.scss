@@ -305,6 +305,16 @@
     }
   }
 
+  // The whole row opens the case, so it reads as clickable and highlights on hover. The name
+  // stays a real link for keyboard focus and open-in-new-tab.
+  &__row {
+    cursor: pointer;
+
+    &:hover td {
+      background-color: var(--pp-nav-active-bg);
+    }
+  }
+
   // Numeric columns right-align, as in the prototype.
   .cds--data-table th:nth-child(5) .cds--table-header-label,
   .cds--data-table td:nth-child(5) {
