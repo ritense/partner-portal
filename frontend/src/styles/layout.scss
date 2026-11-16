@@ -298,6 +298,11 @@
   // build yet — so it is styled, not linked.
   &__name {
     color: var(--pp-link);
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
   }
 
   // Numeric columns right-align, as in the prototype.
