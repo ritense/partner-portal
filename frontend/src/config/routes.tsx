@@ -17,6 +17,7 @@ import type {ComponentType, ReactElement} from 'react'
 import {Chat, Email, Folder, Home, Task, UserMultiple} from '@carbon/react/icons'
 import {PlaceholderPage} from '@/pages/PlaceholderPage'
 import {DossiersPage} from '@/pages/DossiersPage'
+import {TakenPage} from '@/pages/TakenPage'
 import {CaseDetailPage} from '@/pages/CaseDetailPage'
 import {DocumentEditorPage} from '@/pages/case-detail/DocumentEditorPage'
 
@@ -53,7 +54,7 @@ export const routes: AppRoute[] = [
         key: 'taken',
         labelKey: 'nav.taken',
         icon: Task,
-        element: <PlaceholderPage titleKey="nav.taken" />,
+        element: <TakenPage />,
         showBadge: true,
     },
     {

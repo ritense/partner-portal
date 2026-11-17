@@ -269,9 +269,10 @@
 }
 
 // ---------------------------------------------------------------------------
-// Dossiers
+// Dossiers, and Mijn taken, which is the same list page with other columns
 // ---------------------------------------------------------------------------
-.dossiers-page {
+.dossiers-page,
+.taken-page {
   @include pp-data-table;
 
   h1 {
@@ -326,12 +327,21 @@
       background-color: var(--pp-nav-active-bg);
     }
   }
+}
 
-  // Numeric columns right-align, as in the prototype.
+// Numeric columns right-align, as in the prototype. Dossiers only: column 5 is Open taken there.
+.dossiers-page {
   .cds--data-table th:nth-child(5) .cds--table-header-label,
   .cds--data-table td:nth-child(5) {
     text-align: right;
   }
+}
+
+// Secondary lines under a cell's main value: a case's zaaknummer, who picked a task up.
+.taken-page__muted {
+  margin-top: 0.25rem;
+  color: var(--pp-text-muted);
+  font-size: 0.8125rem;
 }
 
 // Status pills — pale fill, fully rounded. The colour comes from Valtimo's internal-status
@@ -346,7 +356,8 @@
 // ---------------------------------------------------------------------------
 // Filters — white fields with a visible border, label above.
 // ---------------------------------------------------------------------------
-.dossiers-page {
+.dossiers-page,
+.taken-page {
   .cds--label {
     font-size: 0.875rem;
     color: var(--pp-text-muted);

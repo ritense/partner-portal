@@ -142,5 +142,22 @@
       "loadBody": "Probeer het later opnieuw."
     }
   },
+  "taken": {
+    "title": "Mijn taken",
+    "columns": {
+      "taak": "Taak", "dossier": "Dossier", "voor": "Voor", "uiterlijk": "Uiterlijk", "status": "Status"
+    },
+    "status": { "open": "Open", "verlopen": "Verlopen", "afgerond": "Afgerond" },
+    "opgepaktDoor": "Opgepakt door {{naam}}",
+    "afgerondOp": "Afgerond op {{datum}}",
+    "count_one": "{{count}} taak",
+    "count_other": "{{count}} taken",
+    "emptyOpen": "U heeft geen open taken.",
+    "empty": "Er zijn geen taken die aan uw selectie voldoen.",
+    "error": {
+      "title": "De taken konden niet worden geladen",
+      "body": "Probeer het later opnieuw."
+    }
+  },
   "placeholder": { "title": "Nog niet beschikbaar", "body": "Dit onderdeel is nog niet gebouwd." }
 }
