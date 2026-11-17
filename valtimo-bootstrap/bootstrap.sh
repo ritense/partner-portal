@@ -266,15 +266,29 @@ print(json.dumps({"key": sys.argv[1], "name": sys.argv[2], "sizeInBytes": int(sy
   echo "      $name"
 }
 
-# 5. Seed cases. Each starts the process, which sets the status and creates the section tasks.
+# 5. Seed cases. Each starts the process, which sets the status and offers the case's tasks to
+#    their teams. A seed's deadlines are day offsets, turned into dates here, so every reset has
+#    the same mix of overdue and upcoming tasks whenever it runs.
 # 6. …and then the files that belong on it, from seed/files/<key>/, where <key> is the seed
 #    file's own name minus its ordering prefix. A case with no directory simply gets none.
 echo "→ seeding cases"
+seed_body=$(mktemp)
+trap 'rm -f "$seed_body"' EXIT
 for f in seed/*.json; do
   base=$(basename "$f" .json)       # 01-velatrimab-nsclc
   key=${base#*-}                    # velatrimab-nsclc
   echo "   $base"
-  doc=$(api -X POST -H 'Content-Type: application/json' --data-binary @"$f" \
+  python3 - "$f" > "$seed_body" <<'PY'
+import datetime, json, sys
+seed = json.load(open(sys.argv[1]))
+deadlines = seed["request"]["content"].get("deadlines", {})
+today = datetime.date.today()
+for task, value in deadlines.items():
+    if isinstance(value, int):
+        deadlines[task] = (today + datetime.timedelta(days=value)).isoformat()
+json.dump(seed, sys.stdout, ensure_ascii=False)
+PY
+  doc=$(api -X POST -H 'Content-Type: application/json' --data-binary @"$seed_body" \
         "$VALTIMO/api/v1/process-document/operation/new-document-and-start-process" \
       | python3 -c 'import sys,json
 r = json.load(sys.stdin)

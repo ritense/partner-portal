@@ -89,7 +89,7 @@ Let that sit before explaining it. The point lands visually before it lands tech
 Stay in Jansen's window.
 
 - **Soort dossier** → Horizonscan: two rows, footer updates
-- **Alleen met open taken**: narrows to cases waiting on *him*, not on his organisation
+- **Alleen met open taken**: narrows to cases with a task open for his organisation, Farma BV
 - Type `velatrimab` in **Zoeken in dossiers**
 
 Worth saying out loud: the filtering happens server-side, and the dropdown options are computed
@@ -328,8 +328,10 @@ Pick one and do it live:
 
 **Instellingen → Processen → tsg-instroom**, in the BPMN modeler.
 
-Show the inclusive gateway: which parties are asked for input is driven by the case itself, so a
-Horizonscan involving three parties creates three tasks and one involving two creates two.
+Show the inclusive gateway: which tasks are created is driven by the case's own task list, so
+Velatrimab gets six tasks and Olaritinib two, from one process. Each task is offered to an
+organisation's team rather than a person, so any member of that organisation can claim it, and its
+deadline comes from the case.
 
 Be honest about versioning — somebody will ask, and the answer is better volunteered:
 

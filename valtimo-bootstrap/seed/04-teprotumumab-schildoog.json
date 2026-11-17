@@ -39,12 +39,11 @@
         { "naam": "Zorgverzekeraars Nederland", "rol": "zorgverzekeraar" },
         { "naam": "Patiëntenvereniging Hoofdpijn", "rol": "patiëntenorganisatie" }
       ],
-      "formConfig": { "sections": ["fms", "zn", "farma", "patienten"] },
-      "secties": {
-        "fms":       { "behandelaar": "m.devries@neurologie.nl" },
-        "zn":        { "behandelaar": "s.bakker@zn.nl" },
-        "farma":     { "behandelaar": "j.jansen@farmabv.nl" },
-        "patienten": { "behandelaar": "p.willems@hoofdpijnvereniging.nl" }
+      "formConfig": { "taken": ["startStopcriteria", "budgetimpact", "patientervaringen"] },
+      "deadlines": {
+        "startStopcriteria": 20,
+        "budgetimpact": 20,
+        "patientervaringen": -5
       }
     }
   }

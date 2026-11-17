@@ -28,7 +28,6 @@ data class PartnerPortalProperties(
     val publicUrl: String,
     val valtimo: Valtimo,
     val case: Case,
-    val tasks: Tasks,
     val documents: Documents,
     /**
      * Username -> the organisation and role the `Betrokken:` line names. Valtimo's
@@ -60,10 +59,6 @@ data class PartnerPortalProperties(
         val createdOn: String,
         val modifiedOn: String,
         val participants: String,
-    )
-
-    data class Tasks(
-        val sectionTaskPrefix: String,
     )
 
     data class Documents(

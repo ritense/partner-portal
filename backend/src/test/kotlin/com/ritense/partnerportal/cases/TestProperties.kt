@@ -40,7 +40,7 @@ fun testProperties(
             PartnerPortalProperties.Valtimo(
                 baseUrl = "http://localhost:8080",
                 pageSize = 200,
-                taskFilter = "MINE",
+                taskFilter = "TEAM",
             ),
         case =
             PartnerPortalProperties.Case(
@@ -58,7 +58,6 @@ fun testProperties(
                         participants = "participants",
                     ),
             ),
-        tasks = PartnerPortalProperties.Tasks(sectionTaskPrefix = "sectie-"),
         documents = PartnerPortalProperties.Documents(editableExtensions = listOf("docx", "html", "txt")),
         participants = participants,
     )

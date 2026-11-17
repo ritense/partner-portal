@@ -72,8 +72,8 @@ partnerportal:
     valtimo:
         base-url: ${VALTIMO_BASE_URL:http://localhost:8080}
         page-size: 200
-        # MINE = "tasks waiting on you". ALL would make Open taken a case-level count.
-        task-filter: MINE
+        # TEAM = tasks offered to your organisation's team, claimed or not.
+        task-filter: TEAM
     case:
         definition-key: tsg-instroom
         document-definition-name: tsg-instroom
@@ -91,8 +91,6 @@ partnerportal:
             # only way to get at it: a document's content is absent from every other Valtimo
             # REST representation, and the column really does come back as a JSON array.
             participants: participants
-    tasks:
-        section-task-prefix: "sectie-"
     documents:
         # Lowercase, no dot. Anything else is listed as `Alleen lezen` and downloads only.
         editable-extensions: [docx, doc, odt, html, htm, md, txt, rtf]

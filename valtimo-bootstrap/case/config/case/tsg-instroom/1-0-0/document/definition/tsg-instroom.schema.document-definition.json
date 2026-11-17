@@ -86,49 +86,89 @@
     "formConfig": {
       "type": "object",
       "properties": {
-        "sections": {
+        "taken": {
           "type": "array",
           "items": {
-            "type": "string"
+            "type": "string",
+            "enum": [
+              "productinformatie",
+              "stabiliteitsdata",
+              "bijsluiter",
+              "aanvullendeVragen",
+              "aanvullendeInformatie",
+              "startStopcriteria",
+              "budgetimpact",
+              "patientervaringen"
+            ]
           }
         }
       },
       "additionalProperties": false
     },
-    "secties": {
+    "deadlines": {
       "type": "object",
       "properties": {
-        "fms": {
-          "type": "object",
-          "properties": {
-            "behandelaar": {
-              "type": "string"
-            }
-          }
+        "productinformatie": {
+          "type": "string",
+          "format": "date"
         },
-        "zn": {
-          "type": "object",
-          "properties": {
-            "behandelaar": {
-              "type": "string"
-            }
-          }
+        "stabiliteitsdata": {
+          "type": "string",
+          "format": "date"
         },
-        "farma": {
-          "type": "object",
-          "properties": {
-            "behandelaar": {
-              "type": "string"
-            }
-          }
+        "bijsluiter": {
+          "type": "string",
+          "format": "date"
         },
-        "patienten": {
-          "type": "object",
-          "properties": {
-            "behandelaar": {
-              "type": "string"
-            }
-          }
+        "aanvullendeVragen": {
+          "type": "string",
+          "format": "date"
+        },
+        "aanvullendeInformatie": {
+          "type": "string",
+          "format": "date"
+        },
+        "startStopcriteria": {
+          "type": "string",
+          "format": "date"
+        },
+        "budgetimpact": {
+          "type": "string",
+          "format": "date"
+        },
+        "patientervaringen": {
+          "type": "string",
+          "format": "date"
+        }
+      },
+      "additionalProperties": false
+    },
+    "taken": {
+      "type": "object",
+      "properties": {
+        "productinformatie": {
+          "type": "object"
+        },
+        "stabiliteitsdata": {
+          "type": "object"
+        },
+        "bijsluiter": {
+          "type": "object"
+        },
+        "aanvullendeVragen": {
+          "type": "object"
+        },
+        "aanvullendeInformatie": {
+          "type": "object"
+        },
+        "startStopcriteria": {
+          "type": "object"
+        },
+        "budgetimpact": {
+          "type": "object"
+        },
+        "patientervaringen": {
+          "type": "object"
         }
       },
       "additionalProperties": false

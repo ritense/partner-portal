@@ -38,11 +38,14 @@
         { "naam": "Beroepsvereniging Neurologie", "rol": "beroepsgroep" },
         { "naam": "Zorgverzekeraars Nederland", "rol": "zorgverzekeraar" }
       ],
-      "formConfig": { "sections": ["fms", "zn", "farma"] },
-      "secties": {
-        "fms":   { "behandelaar": "m.devries@neurologie.nl" },
-        "zn":    { "behandelaar": "s.bakker@zn.nl" },
-        "farma": { "behandelaar": "j.jansen@farmabv.nl" }
+      "formConfig": { "taken": ["productinformatie", "stabiliteitsdata", "bijsluiter", "aanvullendeVragen", "startStopcriteria", "budgetimpact"] },
+      "deadlines": {
+        "productinformatie": -7,
+        "stabiliteitsdata": 10,
+        "bijsluiter": 17,
+        "aanvullendeVragen": -21,
+        "startStopcriteria": 14,
+        "budgetimpact": 21
       }
     }
   }
