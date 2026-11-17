@@ -1,0 +1,50 @@
+[
+  {
+    "activityId": "productinformatie",
+    "activityType": "bpmn:UserTask:create",
+    "processLinkType": "form",
+    "formDefinitionName": "tsg-instroom-productinformatie"
+  },
+  {
+    "activityId": "stabiliteitsdata",
+    "activityType": "bpmn:UserTask:create",
+    "processLinkType": "form",
+    "formDefinitionName": "tsg-instroom-stabiliteitsdata"
+  },
+  {
+    "activityId": "bijsluiter",
+    "activityType": "bpmn:UserTask:create",
+    "processLinkType": "form",
+    "formDefinitionName": "tsg-instroom-bijsluiter"
+  },
+  {
+    "activityId": "aanvullendeVragen",
+    "activityType": "bpmn:UserTask:create",
+    "processLinkType": "form",
+    "formDefinitionName": "tsg-instroom-aanvullendeVragen"
+  },
+  {
+    "activityId": "aanvullendeInformatie",
+    "activityType": "bpmn:UserTask:create",
+    "processLinkType": "form",
+    "formDefinitionName": "tsg-instroom-aanvullendeInformatie"
+  },
+  {
+    "activityId": "startStopcriteria",
+    "activityType": "bpmn:UserTask:create",
+    "processLinkType": "form",
+    "formDefinitionName": "tsg-instroom-startStopcriteria"
+  },
+  {
+    "activityId": "budgetimpact",
+    "activityType": "bpmn:UserTask:create",
+    "processLinkType": "form",
+    "formDefinitionName": "tsg-instroom-budgetimpact"
+  },
+  {
+    "activityId": "patientervaringen",
+    "activityType": "bpmn:UserTask:create",
+    "processLinkType": "form",
+    "formDefinitionName": "tsg-instroom-patientervaringen"
+  }
+]
