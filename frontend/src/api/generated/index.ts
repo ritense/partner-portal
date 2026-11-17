@@ -491,6 +491,118 @@ export function useGetTask<TData = Awaited<ReturnType<typeof getTask>>, TError =
     return {...query, queryKey: queryOptions.queryKey}
 }
 
+/**
+ * Claims the task for the caller. There is no body on purpose: Valtimo lets a team member assign a
+ team task to anyone, so the portal never takes an assignee from the browser — it always sends
+ the caller's own Keycloak subject. A task someone else already holds is a 409, never reassigned.
+ */
+export type claimTaskResponse200 = {
+    data: TaskDetailDto
+    status: 200
+}
+
+export type claimTaskResponse403 = {
+    data: ErrorResponseDto
+    status: 403
+}
+
+export type claimTaskResponse404 = {
+    data: ErrorResponseDto
+    status: 404
+}
+
+export type claimTaskResponse409 = {
+    data: ErrorResponseDto
+    status: 409
+}
+
+export type claimTaskResponse500 = {
+    data: ErrorResponseDto
+    status: 500
+}
+
+export type claimTaskResponseSuccess = claimTaskResponse200 & {
+    headers: Headers
+}
+export type claimTaskResponseError = (
+    | claimTaskResponse403
+    | claimTaskResponse404
+    | claimTaskResponse409
+    | claimTaskResponse500
+) & {
+    headers: Headers
+}
+
+export type claimTaskResponse = claimTaskResponseSuccess | claimTaskResponseError
+
+export const getClaimTaskUrl = (taskId: string) => {
+    return `/api/v1/tasks/${taskId}/claim`
+}
+
+export const claimTask = async (
+    taskId: string,
+    options?: RequestInit,
+): Promise<claimTaskResponse> => {
+    return customFetch<claimTaskResponse>(getClaimTaskUrl(taskId), {
+        ...options,
+        method: 'POST',
+    })
+}
+
+export const getClaimTaskMutationOptions = <
+    TError = ErrorResponseDto,
+    TContext = unknown,
+>(options?: {
+    mutation?: UseMutationOptions<
+        Awaited<ReturnType<typeof claimTask>>,
+        TError,
+        {taskId: string},
+        TContext
+    >
+    request?: SecondParameter<typeof customFetch>
+}): UseMutationOptions<
+    Awaited<ReturnType<typeof claimTask>>,
+    TError,
+    {taskId: string},
+    TContext
+> => {
+    const mutationKey = ['claimTask']
+    const {mutation: mutationOptions, request: requestOptions} = options
+        ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+            ? options
+            : {...options, mutation: {...options.mutation, mutationKey}}
+        : {mutation: {mutationKey}, request: undefined}
+
+    const mutationFn: MutationFunction<Awaited<ReturnType<typeof claimTask>>, {taskId: string}> = (
+        props,
+    ) => {
+        const {taskId} = props ?? {}
+
+        return claimTask(taskId, requestOptions)
+    }
+
+    return {mutationFn, ...mutationOptions}
+}
+
+export type ClaimTaskMutationResult = NonNullable<Awaited<ReturnType<typeof claimTask>>>
+
+export type ClaimTaskMutationError = ErrorResponseDto
+
+export const useClaimTask = <TError = ErrorResponseDto, TContext = unknown>(
+    options?: {
+        mutation?: UseMutationOptions<
+            Awaited<ReturnType<typeof claimTask>>,
+            TError,
+            {taskId: string},
+            TContext
+        >
+        request?: SecondParameter<typeof customFetch>
+    },
+    queryClient?: QueryClient,
+): UseMutationResult<Awaited<ReturnType<typeof claimTask>>, TError, {taskId: string}, TContext> => {
+    return useMutation(getClaimTaskMutationOptions(options), queryClient)
+}
+
 export type getCurrentUserResponse200 = {
     data: CurrentUserDto
     status: 200

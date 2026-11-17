@@ -77,3 +77,16 @@ endpoint GetTask GET /api/v1/tasks/{taskId: String} -> {
     404 -> ErrorResponseDto
     500 -> ErrorResponseDto
 }
+
+/*
+ Claims the task for the caller. There is no body on purpose: Valtimo lets a team member assign a
+ team task to anyone, so the portal never takes an assignee from the browser — it always sends
+ the caller's own Keycloak subject. A task someone else already holds is a 409, never reassigned.
+*/
+endpoint ClaimTask POST /api/v1/tasks/{taskId: String}/claim -> {
+    200 -> TaskDetailDto
+    403 -> ErrorResponseDto
+    404 -> ErrorResponseDto
+    409 -> ErrorResponseDto
+    500 -> ErrorResponseDto
+}

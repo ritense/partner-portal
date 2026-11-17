@@ -19,6 +19,7 @@ package com.ritense.partnerportal.exceptions
 import com.ritense.partnerportal.api.generated.model.ErrorResponseDto
 import com.ritense.partnerportal.documents.SeedAlreadyClaimedException
 import com.ritense.partnerportal.documents.VersionAlreadyCommittedException
+import com.ritense.partnerportal.tasks.TaskAlreadyClaimedException
 import com.ritense.partnerportal.tasks.TaskNotFoundException
 import io.github.oshai.kotlinlogging.KotlinLogging
 import jakarta.servlet.http.HttpServletRequest
@@ -168,6 +169,12 @@ class AppExceptionHandler {
     fun handleTaskNotFound(exception: TaskNotFoundException): ResponseEntity<ErrorResponseDto> {
         logger.info { "Task not found or not accessible: ${exception.taskId}" }
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ErrorResponseDto(message = "Task not found"))
+    }
+
+    @ExceptionHandler(TaskAlreadyClaimedException::class)
+    fun handleTaskAlreadyClaimed(exception: TaskAlreadyClaimedException): ResponseEntity<ErrorResponseDto> {
+        logger.info { exception.message }
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(ErrorResponseDto(message = "Task is already claimed"))
     }
 
     @ExceptionHandler(Exception::class)

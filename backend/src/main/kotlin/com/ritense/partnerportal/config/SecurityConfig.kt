@@ -17,6 +17,7 @@
 package com.ritense.partnerportal.config
 
 import com.ritense.partnerportal.api.generated.endpoint.ClaimDocumentSeed
+import com.ritense.partnerportal.api.generated.endpoint.ClaimTask
 import com.ritense.partnerportal.api.generated.endpoint.CommitDocumentVersion
 import com.ritense.partnerportal.api.generated.endpoint.GetCase
 import com.ritense.partnerportal.api.generated.endpoint.GetCaseDocuments
@@ -110,6 +111,8 @@ class SecurityConfig(
                     .requestMatchers(HttpMethod.GET, GetCaseTasks.Handler.pathTemplate)
                     .authenticated()
                     .requestMatchers(HttpMethod.GET, GetTask.Handler.pathTemplate)
+                    .authenticated()
+                    .requestMatchers(HttpMethod.POST, ClaimTask.Handler.pathTemplate)
                     .authenticated()
                     // The download has no generated handler to take a path template from —
                     // Wirespec cannot express a binary response — so the constant lives on the

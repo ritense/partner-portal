@@ -38,5 +38,10 @@ object CurrentUser {
             ?: UNKNOWN
     }
 
+    /** The Keycloak `sub`, which is what Valtimo stores as a task's assignee id. */
+    fun subject(): String =
+        (SecurityContextHolder.getContext().authentication?.principal as? OidcUser)?.subject
+            ?: error("No OIDC session to take a subject from")
+
     private const val UNKNOWN = "unknown"
 }

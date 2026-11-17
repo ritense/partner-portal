@@ -21,6 +21,7 @@ import com.ritense.partnerportal.cases.CASE_ZONE
 import com.ritense.partnerportal.config.CurrentUser
 import com.ritense.partnerportal.config.PartnerPortalProperties
 import com.ritense.partnerportal.valtimo.ValtimoClient
+import com.ritense.partnerportal.valtimo.ValtimoTask
 import org.springframework.stereotype.Service
 import java.time.Clock
 import java.time.LocalDate
@@ -31,6 +32,13 @@ class TaskDetailService(
     private val props: PartnerPortalProperties,
     private val clock: Clock = Clock.system(CASE_ZONE),
 ) {
+    /** The open task, provided Valtimo lists it for the caller and its case is one they can see. */
+    fun find(taskId: String): ValtimoTask {
+        val task = valtimo.tasks(ALL_TASKS).firstOrNull { it.id == taskId } ?: throw TaskNotFoundException(taskId)
+        if (task.caseDocumentId !in valtimo.visibleTaskCases(props)) throw TaskNotFoundException(taskId)
+        return task
+    }
+
     fun detail(taskId: String): TaskDetailDto {
         val task = valtimo.tasks(ALL_TASKS).firstOrNull { it.id == taskId } ?: throw TaskNotFoundException(taskId)
         val case = valtimo.visibleTaskCases(props)[task.caseDocumentId] ?: throw TaskNotFoundException(taskId)

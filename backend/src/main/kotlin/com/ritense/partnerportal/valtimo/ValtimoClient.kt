@@ -96,6 +96,20 @@ class ValtimoClient(
             null
         }
 
+    /** Valtimo takes the assignee's Keycloak `sub`; an e-mail address here is a 500. */
+    fun assign(
+        taskId: String,
+        assignee: String,
+    ) {
+        rest
+            .post()
+            .uri("/api/v1/task/{id}/assign", taskId)
+            .contentType(MediaType.APPLICATION_JSON)
+            .body(mapOf("assignee" to assignee))
+            .retrieve()
+            .toBodilessEntity()
+    }
+
     /** The case audit's task completions: the only record of a finished task a partner may read. */
     fun completedTasks(caseId: String): List<ValtimoAuditEvent> =
         rest
