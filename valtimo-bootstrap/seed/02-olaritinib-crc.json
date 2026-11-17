@@ -9,9 +9,32 @@
       "soort": "Horizonscan",
       "geneesmiddel": "Olaritinib",
       "indicatie": "Colorectaal carcinoom",
+      "werkzameStof": "olaritinib",
+      "atcCode": "L01EX27",
+      "toedieningsvorm": "Filmomhulde tablet",
+      "sterkte": "40 mg",
+      "aanvrager": "Olari Therapeutics B.V.",
+      "registratiehouder": "Olari Therapeutics B.V.",
+      "contactpersoon": "R. Hendriks",
+      "ingediendOp": "2026-10-14",
+      "doelgroep": "Volwassenen met gemetastaseerd colorectaal carcinoom met KRAS G12C-mutatie",
+      "statusEma": "Beoordeling lopend",
+      "verwachtBesluitEc": "2027-05-20",
+      "instroomroute": "Extramuraal",
+      "horizonScan": {"nummer": "HS-2026-0388"},
+      "rapidReview": {"planning": "Nog niet gepland", "risicoprofiel": "1 van 3 delen ingediend", "adviesRoute": "Volledige beoordeling", "betrokkenPartijen": ["Beroepsvereniging Neurologie", "Zorgverzekeraars Nederland"]},
+      "kosten": {"aantalPatienten": "Ongeveer 600 per jaar", "budgetimpact": "Circa € 22 miljoen per jaar na drie jaar", "prijs": "Lijstprijs nog niet bekend"},
+      "controlActions": [
+        {"actie": "Plaats in behandelrichtlijn bepalen", "eigenaar": "Beroepsvereniging Neurologie", "status": "Gepland", "deadline": "2027-03-31"},
+        {"actie": "Doelmatigheidsanalyse opvragen", "eigenaar": "Zorgverzekeraars Nederland", "status": "Lopend", "deadline": "2027-02-15"}
+      ],
       "startStatus": "intake",
       "participants": [
         "m.devries@neurologie.nl", "s.bakker@zn.nl"
+      ],
+      "betrokkenPartijen": [
+        { "naam": "Beroepsvereniging Neurologie", "rol": "beroepsgroep" },
+        { "naam": "Zorgverzekeraars Nederland", "rol": "zorgverzekeraar" }
       ],
       "formConfig": { "sections": ["fms", "zn"] },
       "secties": {

@@ -16,6 +16,8 @@
 
 package com.ritense.partnerportal.cases
 
+import com.ritense.partnerportal.api.generated.endpoint.GetCase
+import com.ritense.partnerportal.api.generated.endpoint.GetCaseWidgetTab
 import com.ritense.partnerportal.api.generated.endpoint.GetCases
 import com.ritense.partnerportal.api.generated.endpoint.GetCurrentUser
 import com.ritense.partnerportal.api.generated.model.CurrentUserDto
@@ -25,11 +27,14 @@ import org.springframework.web.bind.annotation.RestController
 
 interface CaseApi :
     GetCases.Handler,
+    GetCase.Handler,
+    GetCaseWidgetTab.Handler,
     GetCurrentUser.Handler
 
 @RestController
 class CaseController(
     private val caseListService: CaseListService,
+    private val caseWidgetService: CaseWidgetService,
 ) : CaseApi {
     override suspend fun getCases(request: GetCases.Request): GetCases.Response<*> =
         GetCases.Response200(
@@ -43,6 +48,12 @@ class CaseController(
                     ),
                 ),
         )
+
+    override suspend fun getCase(request: GetCase.Request): GetCase.Response<*> =
+        GetCase.Response200(body = caseListService.getById(request.path.id))
+
+    override suspend fun getCaseWidgetTab(request: GetCaseWidgetTab.Request): GetCaseWidgetTab.Response<*> =
+        GetCaseWidgetTab.Response200(body = caseWidgetService.widgetTab(request.path.id, request.path.tabKey))
 
     override suspend fun getCurrentUser(request: GetCurrentUser.Request): GetCurrentUser.Response<*> {
         val principal = SecurityContextHolder.getContext().authentication!!.principal as OidcUser

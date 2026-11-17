@@ -74,7 +74,31 @@ Stay in Jansen's window.
 Worth saying out loud: the filtering happens server-side, and the dropdown options are computed
 from the full result set — so choosing a filter never empties the dropdown that produced it.
 
-## 3. The answer — where the rule lives
+## 3. Opening a case
+
+Still in Jansen's window. Clear the search and click **Velatrimab**.
+
+The case opens on **Gegevens**: *Aanvraag* and *Risicoduiding*, five cards, a table of
+beheersacties. None of that layout is in the portal's code. The tabs, the cards, their icons and
+widths, every label and every date format are Valtimo widget configuration; the portal asks Valtimo
+for the case's widgets and their values, and draws what comes back.
+
+> "The portal has never heard of an ATC-code or a budget impact. Somebody at ZIN put those fields
+> on this screen, in Valtimo, and the portal renders whatever they configure."
+
+Now the access point, on the detail page this time. Open **Semaglutide** in Jansen's window, copy
+the URL, and paste it into Bakker's window.
+
+Bakker gets *Dit dossier is niet gevonden.* — not a 403, not an empty page with a title, and
+certainly not the data. Valtimo's PBAC refused the case, and the portal answers the same way for a
+case that doesn't exist, so even its existence isn't confirmed.
+
+> "Guessing an id gets you nothing. The detail page is filtered by exactly the same rule as the
+> list."
+
+The breadcrumb's **Dossiers** goes back to the list with its filters intact.
+
+## 4. The answer — where the rule lives
 
 Switch to Valtimo. **Toegangsbeheer → Rollen → ROLE_EXTERNAL_PARTNER**.
 
@@ -92,7 +116,12 @@ Then the line that usually ends the question:
 
 This is the moment the demo exists for. Don't rush it.
 
-## 4. Runtime configuration — no rebuild, no redeploy
+If someone reads the role closely: `ROLE_EXTERNAL_PARTNER` is a composite that includes
+`ROLE_USER`. Valtimo only serves its widget endpoints to `ROLE_USER` at the HTTP layer, so the case
+detail needs it. It grants no data — every widget call still goes through the same PBAC rule, which
+is why Bakker's request above was refused.
+
+## 5. Runtime configuration — no rebuild, no redeploy
 
 **Instellingen → Dossiers → TSG-instroom.**
 
@@ -102,11 +131,16 @@ Pick one and do it live:
   `Aangemaakt`, `Bijgewerkt`. Add one, reload the portal, it's there.
 - **Change a status.** The four statuses — Intake, Beoordeling, Aanvullende informatie, Afgerond —
   carry their own titles and colours. Rename one or recolour it; the tag in the portal follows.
+- **Add a field to a case card.** Open the **Gegevens** tab's widgets, edit *Geneesmiddel*, add a
+  field — say *Betrokkenen* on `doc:participants`. Reload the case in the portal: the field is
+  there, in the position you gave it.
+- **Rename or reorder a tab.** Under **Tabs**, rename *Gegevens* or move *Samenvatting* first.
+  Reload: the tab bar follows, and the first tab becomes the one a case opens on.
 
 > "Nothing was rebuilt and nothing was redeployed. A functional administrator at ZIN does this,
 > not a developer, and not in a release."
 
-## 5. The process
+## 6. The process
 
 **Instellingen → Processen → tsg-instroom**, in the BPMN modeler.
 
@@ -123,15 +157,15 @@ Be honest about versioning — somebody will ask, and the answer is better volun
 ## The three questions you will be asked
 
 **"How do you know the insurer cannot see a case they're not part of?"**
-Section 3. The rule is in Valtimo, evaluated in SQL, and the portal couldn't leak a case it was
+Section 4, after the Bakker moment in section 3. The rule is in Valtimo, evaluated in SQL, and the portal couldn't leak a case it was
 never sent. If pressed: the portal's own source contains no participant logic at all — the only
 Valtimo-side names in it are in one configuration file.
 
 **"How quickly can you change a form or a field?"**
-Section 4, done live. Configuration, by an administrator, without a release.
+Section 5, done live — a list column or a field on the case page. Configuration, by an administrator, without a release.
 
 **"What if ZIN's process changes?"**
-Section 5, with the versioning caveat stated before they find it.
+Section 6, with the versioning caveat stated before they find it.
 
 ---
 
@@ -144,6 +178,12 @@ login screen. Log in and continue.
 `./valtimo-bootstrap/bootstrap.sh` from the host. Both re-run the same bootstrap and restore the
 four seed cases.
 
+**The bootstrap failed, or the Dossiers list is suddenly empty.** The bootstrap deletes the
+seeded cases *before* it seeds them again, so a bootstrap that fails halfway leaves no cases at all.
+Read its error, fix the cause, and run it again. One cause to know: a change to the case's document
+schema is not picked up by re-importing the same case version — seeding then fails with
+*extraneous key*. A schema change needs the full reset from *Before the room* (`down -v`).
+
 **Nothing responds at all.** `docker compose --profile demo ps` — all eight services should be
 running. `./scripts/smoke.sh` tells you in fifteen seconds whether the stack is sound, and names
 the persona that failed.
@@ -154,7 +194,9 @@ the persona that failed.
 
 Say these before you're caught by them. Each was a decision, not an omission.
 
-- **No case detail.** The list is real; opening a case is the next slice.
+- **Case detail is read-only.** Only *widgets* tabs render; *Samenvatting* shows "niet beschikbaar
+  in het Partnerportaal". There is no "Iets melden" and no task or form handling — acting on a case
+  is a later slice.
 - **No notifications.** The bell has no count, on purpose — a fake number is a question you can't
   answer.
 - **No persona switcher.** Two browser profiles instead, which shows two partners at once rather

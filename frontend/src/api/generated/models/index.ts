@@ -5,9 +5,13 @@
  * OpenAPI spec version: 0.0.0
  */
 
+export * from "./caseDetailDto";
 export * from "./caseListDto";
 export * from "./caseRowDto";
 export * from "./caseStatusDto";
+export * from "./caseTabDto";
+export * from "./caseWidgetDto";
+export * from "./caseWidgetTabDto";
 export * from "./currentUserDto";
 export * from "./errorResponseDto";
 export * from "./getCasesParams";

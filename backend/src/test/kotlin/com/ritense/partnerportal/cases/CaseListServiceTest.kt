@@ -17,11 +17,14 @@
 package com.ritense.partnerportal.cases
 
 import com.ritense.partnerportal.config.PartnerPortalProperties
+import com.ritense.partnerportal.exceptions.CaseNotFoundException
 import com.ritense.partnerportal.valtimo.ValtimoCaseItem
 import com.ritense.partnerportal.valtimo.ValtimoCaseRow
+import com.ritense.partnerportal.valtimo.ValtimoCaseTab
 import com.ritense.partnerportal.valtimo.ValtimoClient
 import com.ritense.partnerportal.valtimo.ValtimoInternalStatus
 import com.ritense.partnerportal.valtimo.ValtimoTask
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.BeforeEach
@@ -173,5 +176,52 @@ class CaseListServiceTest {
         val result = service.list(CaseListFilter(soort = null, status = null, onlyOpenTasks = null, q = "velatrimab"))
 
         result.rows.map { it.id } shouldContainExactly listOf("case-1")
+    }
+
+    @Test
+    fun `getById returns the case identity for a known id`() {
+        whenever(valtimo.searchCases()).thenReturn(
+            listOf(
+                row("case-1", "Velatrimab", 1, "Horizonscan", "intake", "2026-01-01T10:00:00Z"),
+                row("case-2", "Olaritinib", 2, "Horizonscan", "beoordeling", "2026-01-02T10:00:00Z"),
+            ),
+        )
+        whenever(valtimo.caseTabs("case-2")).thenReturn(emptyList())
+
+        val detail = service.getById("case-2")
+
+        detail.id shouldBe "case-2"
+        detail.naam shouldBe "Olaritinib"
+        detail.zaaknummer shouldBe "ZAAK-2026-0002"
+        detail.soort shouldBe "Horizonscan"
+        detail.status?.key shouldBe "beoordeling"
+    }
+
+    @Test
+    fun `getById returns the tabs Valtimo configured, in order`() {
+        whenever(valtimo.searchCases()).thenReturn(
+            listOf(row("case-1", "Velatrimab", 1, "Horizonscan", "intake", "2026-01-01T10:00:00Z")),
+        )
+        whenever(valtimo.caseTabs("case-1")).thenReturn(
+            listOf(
+                ValtimoCaseTab("summary", "Samenvatting", "standard", "summary", showTasks = true),
+                ValtimoCaseTab("gegevens", "Gegevens", "widgets", "gegevens", showTasks = false),
+            ),
+        )
+
+        val detail = service.getById("case-1")
+
+        detail.tabs.map { it.key } shouldContainExactly listOf("summary", "gegevens")
+        detail.tabs.first { it.key == "gegevens" }.tabType shouldBe "widgets"
+        detail.tabs.first { it.key == "gegevens" }.contentKey shouldBe "gegevens"
+    }
+
+    @Test
+    fun `getById throws CaseNotFoundException for an id the partner cannot see`() {
+        whenever(valtimo.searchCases()).thenReturn(
+            listOf(row("case-1", "Velatrimab", 1, "Horizonscan", "intake", "2026-01-01T10:00:00Z")),
+        )
+
+        shouldThrow<CaseNotFoundException> { service.getById("case-does-not-exist") }
     }
 }

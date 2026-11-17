@@ -16,6 +16,8 @@
 
 package com.ritense.partnerportal.config
 
+import com.ritense.partnerportal.api.generated.endpoint.GetCase
+import com.ritense.partnerportal.api.generated.endpoint.GetCaseWidgetTab
 import com.ritense.partnerportal.api.generated.endpoint.GetCases
 import com.ritense.partnerportal.api.generated.endpoint.GetCurrentUser
 import org.springframework.beans.factory.annotation.Value
@@ -59,6 +61,10 @@ class SecurityConfig(
                     .requestMatchers(HttpMethod.POST, "/api/demo/reset")
                     .permitAll()
                     .requestMatchers(HttpMethod.GET, GetCases.Handler.pathTemplate)
+                    .authenticated()
+                    .requestMatchers(HttpMethod.GET, GetCase.Handler.pathTemplate)
+                    .authenticated()
+                    .requestMatchers(HttpMethod.GET, GetCaseWidgetTab.Handler.pathTemplate)
                     .authenticated()
                     .requestMatchers(HttpMethod.GET, GetCurrentUser.Handler.pathTemplate)
                     .authenticated()
