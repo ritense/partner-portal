@@ -66,19 +66,38 @@ class ValtimoClient(
             .content
 
     /** `TaskExtended` carries `caseDocumentId`, so one call yields every per-case count. */
-    fun myOpenTasks(): List<ValtimoTask> =
+    fun myOpenTasks(): List<ValtimoTask> = tasks(props.valtimo.taskFilter)
+
+    /** `TEAM` = offered to my teams; `ALL` = every open task Valtimo lets me see (case-scoped). */
+    fun tasks(filter: String): List<ValtimoTask> =
         rest
             .get()
             .uri {
                 it
                     .path("/api/v2/task")
-                    .queryParam("filter", props.valtimo.taskFilter)
+                    .queryParam("filter", filter)
                     .queryParam("page", 0)
                     .queryParam("size", props.valtimo.pageSize)
                     .build()
             }.retrieve()
             .body(object : ParameterizedTypeReference<RestPage<ValtimoTask>>() {})!!
             .content
+
+    /** The case audit's task completions: the only record of a finished task a partner may read. */
+    fun completedTasks(caseId: String): List<ValtimoAuditEvent> =
+        rest
+            .get()
+            .uri {
+                it
+                    .path("/api/v1/process-document/instance/document/{id}/audit")
+                    .queryParam("page", 0)
+                    .queryParam("size", props.valtimo.pageSize)
+                    .build(caseId)
+            }.retrieve()
+            .body(object : ParameterizedTypeReference<RestPage<ValtimoAuditRecord>>() {})!!
+            .content
+            .map { it.auditEvent }
+            .filter { it.className.endsWith(".TaskCompletedEvent") }
 
     fun internalStatuses(): List<ValtimoInternalStatus> =
         rest

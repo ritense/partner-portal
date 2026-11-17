@@ -53,6 +53,31 @@ data class ValtimoCaseItem(
 data class ValtimoTask(
     val id: String,
     val caseDocumentId: String?,
+    val name: String = "",
+    val description: String? = null,
+    val due: String? = null,
+    val assignee: String? = null,
+    val assignedTeam: ValtimoTeamRef? = null,
+    val taskDefinitionKey: String? = null,
+)
+
+@JsonIgnoreProperties(ignoreUnknown = true)
+data class ValtimoTeamRef(
+    val key: String,
+    val title: String,
+)
+
+@JsonIgnoreProperties(ignoreUnknown = true)
+data class ValtimoAuditRecord(
+    val auditEvent: ValtimoAuditEvent,
+)
+
+@JsonIgnoreProperties(ignoreUnknown = true)
+data class ValtimoAuditEvent(
+    val className: String = "",
+    val user: String? = null,
+    val taskName: String? = null,
+    val occurredOn: String? = null,
 )
 
 @JsonIgnoreProperties(ignoreUnknown = true)
