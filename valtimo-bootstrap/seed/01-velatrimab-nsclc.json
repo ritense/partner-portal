@@ -1,4 +1,15 @@
 {
+  "afgerondeTaken": [
+    {
+      "taak": "aanvullendeVragen",
+      "door": "j.jansen@farmabv.nl",
+      "antwoorden": {
+        "antwoord": "De meerwaarde is onderbouwd met de tweede tussenanalyse van de fase 3-studie; de gevraagde subgroepanalyses zijn toegevoegd aan het dossier.",
+        "toelichting": "De volledige studierapportage volgt na de definitieve analyse.",
+        "redenVertraging": "De subgroepanalyses waren pas beschikbaar na de tweede tussenanalyse."
+      }
+    }
+  ],
   "processDefinitionKey": "tsg-instroom",
   "request": {
     "definition": "tsg-instroom",

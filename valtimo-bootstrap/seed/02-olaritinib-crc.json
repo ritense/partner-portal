@@ -38,7 +38,7 @@
       ],
       "formConfig": { "taken": ["startStopcriteria", "budgetimpact"] },
       "deadlines": {
-        "startStopcriteria": 7,
+        "startStopcriteria": -2,
         "budgetimpact": -3
       }
     }

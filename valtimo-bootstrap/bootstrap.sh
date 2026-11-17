@@ -273,14 +273,17 @@ print(json.dumps({"key": sys.argv[1], "name": sys.argv[2], "sizeInBytes": int(sy
 #    file's own name minus its ordering prefix. A case with no directory simply gets none.
 echo "→ seeding cases"
 seed_body=$(mktemp)
-trap 'rm -f "$seed_body"' EXIT
+seed_done=$(mktemp)
+completions=$(mktemp)
+trap 'rm -f "$seed_body" "$seed_done" "$completions"' EXIT
 for f in seed/*.json; do
   base=$(basename "$f" .json)       # 01-velatrimab-nsclc
   key=${base#*-}                    # velatrimab-nsclc
   echo "   $base"
-  python3 - "$f" > "$seed_body" <<'PY'
+  python3 - "$f" "$seed_done" > "$seed_body" <<'PY'
 import datetime, json, sys
 seed = json.load(open(sys.argv[1]))
+json.dump(seed.pop("afgerondeTaken", []), open(sys.argv[2], "w"))
 deadlines = seed["request"]["content"].get("deadlines", {})
 today = datetime.date.today()
 for task, value in deadlines.items():
@@ -294,6 +297,9 @@ PY
 r = json.load(sys.stdin)
 e = r.get("errors") or []
 sys.exit("FAILED: %s" % e) if e else print(r["document"]["id"])')
+  python3 -c 'import json,sys
+for t in json.load(open(sys.argv[1])): print(json.dumps({"doc": sys.argv[2], "case": sys.argv[3], **t}))' \
+    "$seed_done" "$doc" "$base" >> "$completions"
 
   [ -d "seed/files/$key" ] || continue
   for file in "seed/files/$key"/*; do
@@ -302,5 +308,39 @@ sys.exit("FAILED: %s" % e) if e else print(r["document"]["id"])')
     attach_file "$doc" "$file"
   done
 done
+
+# 7. Tasks a seed lists under `afgerondeTaken`, completed by the persona named in `door`. It has to
+#    be that persona's own claim and submit: the case audit credits whoever submitted, and that is
+#    what the portal shows as "afgerond door".
+echo "→ completing seeded tasks"
+while IFS= read -r line; do
+  user=$(python3 -c 'import json,sys;print(json.loads(sys.argv[1])["door"])' "$line")
+  PERSONA_TOKEN=$(token "$user" "${PERSONA_PASSWORD:-demo}") \
+  python3 - "$line" "$VALTIMO" <<'PY'
+import base64, json, os, sys, urllib.request
+entry, valtimo = json.loads(sys.argv[1]), sys.argv[2]
+tok = os.environ["PERSONA_TOKEN"]
+def call(method, path, body=None):
+    req = urllib.request.Request(valtimo + path, method=method,
+        data=None if body is None else json.dumps(body).encode(),
+        headers={"Authorization": "Bearer " + tok, "Content-Type": "application/json"})
+    raw = urllib.request.urlopen(req).read()
+    return json.loads(raw) if raw else None
+payload = tok.split(".")[1]
+sub = json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))["sub"]
+tasks = call("GET", "/api/v2/task?filter=TEAM&size=200")["content"]
+task = next((t for t in tasks if t.get("taskDefinitionKey") == entry["taak"]
+             and t.get("businessKey") == entry["doc"]), None)
+if task is None:
+    sys.exit(f"FAILED: no open task {entry['taak']} for {entry['door']} on {entry['case']}")
+call("POST", f"/api/v1/task/{task['id']}/assign", {"assignee": sub})
+link = call("GET", f"/api/v2/process-link/task/{task['id']}")
+r = call("POST", f"/api/v1/process-link/{link['processLinkId']}/form/submission"
+                 f"?documentId={entry['doc']}&taskInstanceId={task['id']}", entry["antwoorden"])
+if r and r.get("errors"):
+    sys.exit(f"FAILED: {r['errors']}")
+print(f"   {entry['taak']} ({entry['case']}): {entry['door']}")
+PY
+done < "$completions"
 
 echo "✓ bootstrap complete"
