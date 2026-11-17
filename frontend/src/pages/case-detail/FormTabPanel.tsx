@@ -17,7 +17,7 @@ import {useMemo} from 'react'
 import {useTranslation} from 'react-i18next'
 import {SkeletonText} from '@carbon/react'
 import {useCurrentUser} from '@/api/currentUser'
-import {useCaseForm} from '@/api/forms'
+import {useCaseForm, useRefreshCaseForm} from '@/api/forms'
 import {EmptyState} from '@/components/EmptyState'
 import {ErrorState} from '@/components/ErrorState'
 import {FormCompartment} from '@/pages/case-detail/FormCompartment'
@@ -38,6 +38,7 @@ interface FormTabPanelProps {
 export function FormTabPanel({caseId}: FormTabPanelProps) {
     const {t} = useTranslation()
     const form = useCaseForm(caseId)
+    const refresh = useRefreshCaseForm(caseId)
 
     // Memoized because the compartments announce it from an effect: a fresh object each render
     // would re-announce the local user to every room each render.
@@ -79,7 +80,13 @@ export function FormTabPanel({caseId}: FormTabPanelProps) {
                 compartment.access === 'none' ? (
                     <LockedCompartment key={compartment.roomId} compartment={compartment} />
                 ) : (
-                    <FormCompartment key={compartment.roomId} compartment={compartment} me={me} />
+                    <FormCompartment
+                        key={compartment.roomId}
+                        caseId={caseId}
+                        compartment={compartment}
+                        me={me}
+                        onChanged={refresh}
+                    />
                 ),
             )}
 

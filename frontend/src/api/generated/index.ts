@@ -36,8 +36,10 @@ import type {
     DocumentVersionDto,
     DocumentVersionListDto,
     ErrorResponseDto,
+    FormCompartmentDto,
     GetCasesParams,
     PostCommentRequestDto,
+    SectionValuesDto,
 } from './models'
 
 import {customFetch} from '../mutator'
@@ -1048,6 +1050,241 @@ export function useGetCaseForm<
     }
 
     return {...query, queryKey: queryOptions.queryKey}
+}
+
+/**
+ * Ready is a toggle rather than a transition, so both directions are allowed to be redundant:
+ marking an already-ready section is a 200, not a 409. Finalisation is the only one-shot in the
+ feature, and it is not in this contract yet.
+ */
+export type markSectionReadyResponse200 = {
+    data: FormCompartmentDto
+    status: 200
+}
+
+export type markSectionReadyResponse403 = {
+    data: ErrorResponseDto
+    status: 403
+}
+
+export type markSectionReadyResponse404 = {
+    data: ErrorResponseDto
+    status: 404
+}
+
+export type markSectionReadyResponse500 = {
+    data: ErrorResponseDto
+    status: 500
+}
+
+export type markSectionReadyResponseSuccess = markSectionReadyResponse200 & {
+    headers: Headers
+}
+export type markSectionReadyResponseError = (
+    | markSectionReadyResponse403
+    | markSectionReadyResponse404
+    | markSectionReadyResponse500
+) & {
+    headers: Headers
+}
+
+export type markSectionReadyResponse =
+    | markSectionReadyResponseSuccess
+    | markSectionReadyResponseError
+
+export const getMarkSectionReadyUrl = (caseId: string, sectionKey: string) => {
+    return `/api/v1/cases/${caseId}/form/sections/${sectionKey}/ready`
+}
+
+export const markSectionReady = async (
+    caseId: string,
+    sectionKey: string,
+    sectionValuesDto: SectionValuesDto,
+    options?: RequestInit,
+): Promise<markSectionReadyResponse> => {
+    return customFetch<markSectionReadyResponse>(getMarkSectionReadyUrl(caseId, sectionKey), {
+        ...options,
+        method: 'POST',
+        headers: {'Content-Type': 'application/json', ...options?.headers},
+        body: JSON.stringify(sectionValuesDto),
+    })
+}
+
+export const getMarkSectionReadyMutationOptions = <
+    TError = ErrorResponseDto,
+    TContext = unknown,
+>(options?: {
+    mutation?: UseMutationOptions<
+        Awaited<ReturnType<typeof markSectionReady>>,
+        TError,
+        {caseId: string; sectionKey: string; data: SectionValuesDto},
+        TContext
+    >
+    request?: SecondParameter<typeof customFetch>
+}): UseMutationOptions<
+    Awaited<ReturnType<typeof markSectionReady>>,
+    TError,
+    {caseId: string; sectionKey: string; data: SectionValuesDto},
+    TContext
+> => {
+    const mutationKey = ['markSectionReady']
+    const {mutation: mutationOptions, request: requestOptions} = options
+        ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+            ? options
+            : {...options, mutation: {...options.mutation, mutationKey}}
+        : {mutation: {mutationKey}, request: undefined}
+
+    const mutationFn: MutationFunction<
+        Awaited<ReturnType<typeof markSectionReady>>,
+        {caseId: string; sectionKey: string; data: SectionValuesDto}
+    > = (props) => {
+        const {caseId, sectionKey, data} = props ?? {}
+
+        return markSectionReady(caseId, sectionKey, data, requestOptions)
+    }
+
+    return {mutationFn, ...mutationOptions}
+}
+
+export type MarkSectionReadyMutationResult = NonNullable<
+    Awaited<ReturnType<typeof markSectionReady>>
+>
+export type MarkSectionReadyMutationBody = SectionValuesDto
+export type MarkSectionReadyMutationError = ErrorResponseDto
+
+export const useMarkSectionReady = <TError = ErrorResponseDto, TContext = unknown>(
+    options?: {
+        mutation?: UseMutationOptions<
+            Awaited<ReturnType<typeof markSectionReady>>,
+            TError,
+            {caseId: string; sectionKey: string; data: SectionValuesDto},
+            TContext
+        >
+        request?: SecondParameter<typeof customFetch>
+    },
+    queryClient?: QueryClient,
+): UseMutationResult<
+    Awaited<ReturnType<typeof markSectionReady>>,
+    TError,
+    {caseId: string; sectionKey: string; data: SectionValuesDto},
+    TContext
+> => {
+    return useMutation(getMarkSectionReadyMutationOptions(options), queryClient)
+}
+
+export type withdrawSectionReadyResponse200 = {
+    data: FormCompartmentDto
+    status: 200
+}
+
+export type withdrawSectionReadyResponse403 = {
+    data: ErrorResponseDto
+    status: 403
+}
+
+export type withdrawSectionReadyResponse404 = {
+    data: ErrorResponseDto
+    status: 404
+}
+
+export type withdrawSectionReadyResponse500 = {
+    data: ErrorResponseDto
+    status: 500
+}
+
+export type withdrawSectionReadyResponseSuccess = withdrawSectionReadyResponse200 & {
+    headers: Headers
+}
+export type withdrawSectionReadyResponseError = (
+    | withdrawSectionReadyResponse403
+    | withdrawSectionReadyResponse404
+    | withdrawSectionReadyResponse500
+) & {
+    headers: Headers
+}
+
+export type withdrawSectionReadyResponse =
+    | withdrawSectionReadyResponseSuccess
+    | withdrawSectionReadyResponseError
+
+export const getWithdrawSectionReadyUrl = (caseId: string, sectionKey: string) => {
+    return `/api/v1/cases/${caseId}/form/sections/${sectionKey}/ready`
+}
+
+export const withdrawSectionReady = async (
+    caseId: string,
+    sectionKey: string,
+    options?: RequestInit,
+): Promise<withdrawSectionReadyResponse> => {
+    return customFetch<withdrawSectionReadyResponse>(
+        getWithdrawSectionReadyUrl(caseId, sectionKey),
+        {
+            ...options,
+            method: 'DELETE',
+        },
+    )
+}
+
+export const getWithdrawSectionReadyMutationOptions = <
+    TError = ErrorResponseDto,
+    TContext = unknown,
+>(options?: {
+    mutation?: UseMutationOptions<
+        Awaited<ReturnType<typeof withdrawSectionReady>>,
+        TError,
+        {caseId: string; sectionKey: string},
+        TContext
+    >
+    request?: SecondParameter<typeof customFetch>
+}): UseMutationOptions<
+    Awaited<ReturnType<typeof withdrawSectionReady>>,
+    TError,
+    {caseId: string; sectionKey: string},
+    TContext
+> => {
+    const mutationKey = ['withdrawSectionReady']
+    const {mutation: mutationOptions, request: requestOptions} = options
+        ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+            ? options
+            : {...options, mutation: {...options.mutation, mutationKey}}
+        : {mutation: {mutationKey}, request: undefined}
+
+    const mutationFn: MutationFunction<
+        Awaited<ReturnType<typeof withdrawSectionReady>>,
+        {caseId: string; sectionKey: string}
+    > = (props) => {
+        const {caseId, sectionKey} = props ?? {}
+
+        return withdrawSectionReady(caseId, sectionKey, requestOptions)
+    }
+
+    return {mutationFn, ...mutationOptions}
+}
+
+export type WithdrawSectionReadyMutationResult = NonNullable<
+    Awaited<ReturnType<typeof withdrawSectionReady>>
+>
+
+export type WithdrawSectionReadyMutationError = ErrorResponseDto
+
+export const useWithdrawSectionReady = <TError = ErrorResponseDto, TContext = unknown>(
+    options?: {
+        mutation?: UseMutationOptions<
+            Awaited<ReturnType<typeof withdrawSectionReady>>,
+            TError,
+            {caseId: string; sectionKey: string},
+            TContext
+        >
+        request?: SecondParameter<typeof customFetch>
+    },
+    queryClient?: QueryClient,
+): UseMutationResult<
+    Awaited<ReturnType<typeof withdrawSectionReady>>,
+    TError,
+    {caseId: string; sectionKey: string},
+    TContext
+> => {
+    return useMutation(getWithdrawSectionReadyMutationOptions(options), queryClient)
 }
 
 export type getCurrentUserResponse200 = {

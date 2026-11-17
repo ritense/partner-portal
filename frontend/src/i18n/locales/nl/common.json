@@ -84,6 +84,15 @@
       "locked": "Voorbehouden aan {{eigenaar}}. De inhoud van deze sectie wordt niet naar u verstuurd.",
       "lockedUnknown": "Voorbehouden aan een andere partij. De inhoud van deze sectie wordt niet naar u verstuurd.",
       "rows": { "add": "Regel toevoegen", "remove": "Regel verwijderen" },
+      "ready": {
+        "mark": "Markeer als gereed",
+        "withdraw": "Gereedmelding intrekken",
+        "marked": "Gereed gemeld door {{door}} op {{datum}}",
+        "markedUnknown": "Gereed gemeld op {{datum}}",
+        "open": "Nog niet gereed gemeld.",
+        "hint": "Gereedmelden zet de waarden van deze sectie op het dossier. De sectie blijft bewerkbaar.",
+        "failed": "De gereedmelding kon niet worden verwerkt."
+      },
       "note": "Wat u typt wordt meteen opgeslagen en is direct zichtbaar voor de andere betrokkenen die deze sectie mogen zien.",
       "connection": {
         "connecting": "Verbinden met deze sectie…",

@@ -15,4 +15,6 @@ export interface FormCompartmentDto {
     seeded: boolean
     velden: FormVeldDto[]
     waarden: string
+    readyOn?: string
+    readyDoor?: string
 }

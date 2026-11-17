@@ -37,11 +37,9 @@ import org.springframework.web.multipart.MaxUploadSizeExceededException
  * response is always rendered as the Wirespec-advertised `ErrorResponseDto { message }` shape,
  * which is what the frontend's `customFetch` unwraps.
  *
- * There is a write path now (document upload), and it changes nothing here: registering and
- * attaching a resource are thrown-failure endpoints like every read. Valtimo's other idiom
- * (business failures as 200/400 with an `errors` array in the body, see [ValtimoFailure]) still
- * applies only to the form/process-document endpoints a later plan adds, so that taxonomy still
- * has no caller.
+ * Valtimo's other idiom — business failures as 200/400 with an `errors` array in the body, see
+ * [ValtimoFailure] — is read where it occurs, in `ValtimoClient.modifyDocument`, and arrives here
+ * as an ordinary exception for the catch-all below.
  */
 @ControllerAdvice
 class AppExceptionHandler {

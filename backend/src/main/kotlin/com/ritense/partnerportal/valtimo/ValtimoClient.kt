@@ -19,6 +19,7 @@ package com.ritense.partnerportal.valtimo
 import com.ritense.partnerportal.config.PartnerPortalProperties
 import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.core.ParameterizedTypeReference
+import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
 import org.springframework.stereotype.Component
 import org.springframework.web.client.RestClient
@@ -153,6 +154,36 @@ class ValtimoClient(
             .body(JsonNode::class.java)
             ?.path("content")
             ?: error("Valtimo returned no rows for widget $widgetKey on case $caseId")
+
+    /**
+     * Writes one compartment's values onto the case document, as the user, under `MODIFY`.
+     *
+     * [content] is a partial object and Valtimo diff-merges it, so only the keys it names are
+     * touched. Probed against the running 13.53.0: a sibling key, another compartment's subtree
+     * and `behandelaar` all survive untouched, and the write is snapshotted against the partner
+     * who made it.
+     *
+     * The 400 is read rather than thrown because this is the one Valtimo endpoint the portal
+     * calls that reports business failures in the body — see [ValtimoFailure].
+     */
+    fun modifyDocument(
+        caseId: String,
+        content: JsonNode,
+    ) {
+        val answer =
+            rest
+                .put()
+                .uri("/api/v1/document")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(ValtimoModifyDocument(documentId = caseId, content = content))
+                .retrieve()
+                .onStatus({ it == HttpStatus.BAD_REQUEST }) { _, _ -> }
+                .body(JsonNode::class.java)
+                ?: error("Valtimo answered the write to case $caseId with no body")
+
+        val errors = answer.path("errors").mapNotNull { it.takeIf { node -> node.isString }?.asString() }
+        if (errors.isNotEmpty()) throw ValtimoRejectedException(ValtimoFailure.FieldErrors(errors))
+    }
 
     /**
      * The bytes of one registered file, in two hops: `/api/v1/resource/{id}/download` is absent

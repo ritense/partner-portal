@@ -24,6 +24,9 @@
              waarden — it is named and nothing more, and its room is refused at the handshake
    eigenaar  the organisation behind the section's behandelaar, so a compartment nobody here may
              enter still says whose it is
+   readyOn   when this compartment was last marked ready, and readyDoor by whom. Both null on a
+             section nobody has declared done — and both cleared again the moment anyone types,
+             because "gereed" must never outlive the values it was asserted over
  */
 export interface FormKolomDto {
     key: string

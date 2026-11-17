@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import {useCallback, useEffect, useMemo, useState} from 'react'
+import {useCallback, useEffect, useMemo, useRef, useState} from 'react'
 import * as Y from 'yjs'
 import {Awareness} from 'y-protocols/awareness'
 import {WebsocketProvider} from 'y-websocket'
@@ -51,6 +51,7 @@ function relayUrl(): string {
 export function useCollaborativeForm(
     roomId: string | undefined,
     user: CollabUser | undefined,
+    onNudge?: () => void,
 ): CollaborativeForm {
     const session = useMemo(() => {
         if (!roomId) return undefined
@@ -66,6 +67,12 @@ export function useCollaborativeForm(
 
     const [peers, setPeers] = useState<FormPresentUser[]>([])
 
+    // Through a ref so the socket is not torn down and rebuilt whenever the caller re-renders.
+    const nudged = useRef(onNudge)
+    useEffect(() => {
+        nudged.current = onNudge
+    }, [onNudge])
+
     useEffect(() => {
         if (!roomId || !session) return
         const {doc, awareness} = session
@@ -79,6 +86,11 @@ export function useCollaborativeForm(
             shouldReconnect: (event) =>
                 event.code !== POLICY_VIOLATION && event.code !== AUTHORIZATION_EXPIRED,
         })
+
+        // The server's payload-less nudge, on this compartment's own socket: a section marked
+        // ready elsewhere changes this room's ready flag and nothing else, so the answer is to
+        // refetch the form rather than to read anything off the frame.
+        provider.messageHandlers[PP_ROOM_CHANGED] = () => nudged.current?.()
 
         provider.on('status', ({status}: {status: string}) => {
             setConnection((previous) =>
@@ -168,3 +180,6 @@ function peersOf(awareness: Awareness): FormPresentUser[] {
 // no longer prove who you are". Neither is worth reconnecting into.
 const POLICY_VIOLATION = 1008
 const AUTHORIZATION_EXPIRED = 4401
+
+// The portal's own frame type, well outside y-websocket's 0-3 range.
+const PP_ROOM_CHANGED = 100

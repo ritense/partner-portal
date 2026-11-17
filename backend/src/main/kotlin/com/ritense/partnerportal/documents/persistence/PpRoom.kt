@@ -53,6 +53,10 @@ class PpRoom(
     val seededOn: Instant? = null,
     @Column(name = "committed_version", nullable = false)
     val committedVersion: Int = 0,
+    @Column(name = "ready_on")
+    val readyOn: Instant? = null,
+    @Column(name = "ready_by", length = 255)
+    val readyBy: String? = null,
     @Column(name = "updated_by")
     val updatedBy: String? = null,
     @Column(name = "updated_on")

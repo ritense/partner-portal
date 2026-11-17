@@ -13,9 +13,16 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import {useMemo} from 'react'
-import {useGetCaseForm} from '@/api/generated'
+import {useCallback, useMemo} from 'react'
+import {useQueryClient} from '@tanstack/react-query'
+import {
+    getGetCaseFormQueryKey,
+    markSectionReady,
+    useGetCaseForm,
+    withdrawSectionReady,
+} from '@/api/generated'
 import type {CaseFormDto} from '@/api/generated/models/caseFormDto'
+import type {FormCompartmentDto} from '@/api/generated/models/formCompartmentDto'
 
 export interface CaseFormResult {
     data: CaseFormDto | undefined
@@ -46,4 +53,48 @@ export function useCaseForm(caseId: string): CaseFormResult {
             error: query.error,
         }
     }, [query.data, query.isLoading, query.error])
+}
+
+/**
+ * Refetches the form. Every compartment's socket carries the server's payload-less nudge, so a
+ * section marked ready in one browser reaches the others without a reload and without the values
+ * ever riding the socket.
+ */
+export function useRefreshCaseForm(caseId: string): () => void {
+    const queryClient = useQueryClient()
+    return useCallback(
+        () => void queryClient.invalidateQueries({queryKey: getGetCaseFormQueryKey(caseId)}),
+        [queryClient, caseId],
+    )
+}
+
+/**
+ * Declares a section done and hands over the values it is being declared over. They come from the
+ * browser because the backend holds only opaque CRDT bytes — the same arrangement
+ * `Versie vastleggen` has for documents.
+ */
+export async function markReady(
+    caseId: string,
+    sectionKey: string,
+    waarden: string,
+): Promise<FormCompartmentDto> {
+    return unwrap(await markSectionReady(caseId, sectionKey, {waarden}))
+}
+
+export async function withdrawReady(
+    caseId: string,
+    sectionKey: string,
+): Promise<FormCompartmentDto> {
+    return unwrap(await withdrawSectionReady(caseId, sectionKey))
+}
+
+function unwrap(
+    response: {status: 200; data: FormCompartmentDto} | {status: number; data: {message: string}},
+): FormCompartmentDto {
+    if (response.status !== 200) {
+        throw Object.assign(new Error((response.data as {message: string}).message), {
+            status: response.status,
+        })
+    }
+    return response.data as FormCompartmentDto
 }

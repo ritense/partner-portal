@@ -17,9 +17,14 @@
 package com.ritense.partnerportal.forms
 
 import com.ritense.partnerportal.api.generated.endpoint.GetCaseForm
+import com.ritense.partnerportal.api.generated.endpoint.MarkSectionReady
+import com.ritense.partnerportal.api.generated.endpoint.WithdrawSectionReady
 import org.springframework.web.bind.annotation.RestController
 
-interface FormApi : GetCaseForm.Handler
+interface FormApi :
+    GetCaseForm.Handler,
+    MarkSectionReady.Handler,
+    WithdrawSectionReady.Handler
 
 @RestController
 class FormController(
@@ -27,4 +32,14 @@ class FormController(
 ) : FormApi {
     override suspend fun getCaseForm(request: GetCaseForm.Request): GetCaseForm.Response<*> =
         GetCaseForm.Response200(body = forms.form(request.path.caseId))
+
+    override suspend fun markSectionReady(request: MarkSectionReady.Request): MarkSectionReady.Response<*> =
+        MarkSectionReady.Response200(
+            body = forms.markReady(request.path.caseId, request.path.sectionKey, request.body.waarden),
+        )
+
+    override suspend fun withdrawSectionReady(request: WithdrawSectionReady.Request): WithdrawSectionReady.Response<*> =
+        WithdrawSectionReady.Response200(
+            body = forms.withdrawReady(request.path.caseId, request.path.sectionKey),
+        )
 }

@@ -17,6 +17,7 @@
 package com.ritense.partnerportal.valtimo
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties
+import tools.jackson.databind.JsonNode
 
 /**
  * Spring Data's `PageImpl` has no deserialising constructor, so every paged Valtimo response is
@@ -97,6 +98,15 @@ data class ValtimoRelatedFile(
 data class ValtimoSignedUpload(
     val url: String,
     val key: String,
+)
+
+/**
+ * The body `PUT /api/v1/document` takes. [content] is **partial**: Valtimo diffs it against the
+ * stored content and applies only the difference, so this writes exactly the keys it names.
+ */
+data class ValtimoModifyDocument(
+    val documentId: String,
+    val content: JsonNode,
 )
 
 /** The body `PUT /api/v1/resource` registers an object that is already in the bucket. */

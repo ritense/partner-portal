@@ -648,6 +648,44 @@
   position: relative;
 }
 
+.section-ready {
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--pp-border);
+  max-width: 48rem;
+
+  &__state {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    margin: 0 0 0.75rem;
+    font-size: 0.9375rem;
+    color: var(--pp-text-muted);
+
+    svg {
+      fill: #198038;
+    }
+  }
+
+  &__actions {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  &__hint {
+    font-size: 0.8125rem;
+    color: var(--pp-text-muted);
+  }
+
+  &__error {
+    margin: 0.75rem 0 0;
+    font-size: 0.875rem;
+    color: #a2191f;
+  }
+}
+
 .rows-field {
   table {
     width: 100%;

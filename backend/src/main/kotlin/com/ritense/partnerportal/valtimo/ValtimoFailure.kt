@@ -21,8 +21,8 @@ package com.ritense.partnerportal.valtimo
  *  - thrown failures (403 PBAC, 404, 409 optimistic lock) arrive as RFC 7807 problem documents;
  *  - business failures on the form and process-document endpoints arrive as **200 or 400 with an
  *    `errors` array in the body**. Treating the second as success is the most likely silent bug.
- * The first slice only reads, so only the thrown branch can fire — but the mapper lands now so the
- * task-submission plan does not have to retrofit it.
+ * Writing a compartment's values is the portal's first call of the second kind, and the reason the
+ * thrown branch cannot be relied on alone: a schema violation comes back as an ordinary answer.
  */
 sealed interface ValtimoFailure {
     data object Denied : ValtimoFailure // 403 → the PP's 403
@@ -39,3 +39,12 @@ sealed interface ValtimoFailure {
         val cause: Throwable,
     ) : ValtimoFailure
 }
+
+/**
+ * A failure Valtimo reported in the body of an otherwise ordinary answer. It reaches the browser
+ * as the catch-all 500, because the portal composes every write from its own deployed definition:
+ * a rejection here is a portal bug rather than anything the caller did.
+ */
+class ValtimoRejectedException(
+    val failure: ValtimoFailure,
+) : RuntimeException("Valtimo refused the write: $failure")

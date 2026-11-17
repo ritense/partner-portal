@@ -27,8 +27,10 @@ import com.ritense.partnerportal.api.generated.endpoint.GetCurrentUser
 import com.ritense.partnerportal.api.generated.endpoint.ListDocumentComments
 import com.ritense.partnerportal.api.generated.endpoint.ListDocumentVersions
 import com.ritense.partnerportal.api.generated.endpoint.MarkDocumentCommentsRead
+import com.ritense.partnerportal.api.generated.endpoint.MarkSectionReady
 import com.ritense.partnerportal.api.generated.endpoint.OpenDocumentSession
 import com.ritense.partnerportal.api.generated.endpoint.PostDocumentComment
+import com.ritense.partnerportal.api.generated.endpoint.WithdrawSectionReady
 import com.ritense.partnerportal.collab.CollabWebSocketConfig
 import com.ritense.partnerportal.documents.DocumentBinaryController
 import org.springframework.beans.factory.annotation.Value
@@ -107,6 +109,13 @@ class SecurityConfig(
                     // this user may join is FormAccessService's answer, asked inside the one
                     // predicate the rest of the app uses; this chain only establishes a session.
                     .requestMatchers(HttpMethod.GET, GetCaseForm.Handler.pathTemplate)
+                    .authenticated()
+                    // Marking a section ready is the form's write to Valtimo, and withdrawing it
+                    // the same toggle in reverse. Both carry the CSRF token — the DELETE as much
+                    // as the POST, because neither is a safe method.
+                    .requestMatchers(HttpMethod.POST, MarkSectionReady.Handler.pathTemplate)
+                    .authenticated()
+                    .requestMatchers(HttpMethod.DELETE, WithdrawSectionReady.Handler.pathTemplate)
                     .authenticated()
                     // The download has no generated handler to take a path template from —
                     // Wirespec cannot express a binary response — so the constant lives on the

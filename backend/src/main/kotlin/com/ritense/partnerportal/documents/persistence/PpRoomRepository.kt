@@ -86,4 +86,25 @@ interface PpRoomRepository : JpaRepository<PpRoom, UUID> {
         @Param("committedBy") committedBy: String,
         @Param("committedOn") committedOn: Instant,
     ): Int
+
+    /**
+     * Both directions of the ready toggle, because it is one assignment either way — a withdrawal
+     * passes nulls. No conditional `WHERE`: unlike the two above this settles no race, and a
+     * redundant call in either direction is an allowed outcome rather than a lost one.
+     */
+    @Modifying(clearAutomatically = true)
+    @Query(
+        """
+        UPDATE PpRoom d
+           SET d.readyOn = :readyOn, d.readyBy = :readyBy, d.updatedBy = :updatedBy, d.updatedOn = :updatedOn
+         WHERE d.id = :id
+        """,
+    )
+    fun setReady(
+        @Param("id") id: UUID,
+        @Param("readyOn") readyOn: Instant?,
+        @Param("readyBy") readyBy: String?,
+        @Param("updatedBy") updatedBy: String,
+        @Param("updatedOn") updatedOn: Instant,
+    ): Int
 }

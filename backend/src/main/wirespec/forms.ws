@@ -17,6 +17,9 @@
              waarden — it is named and nothing more, and its room is refused at the handshake
    eigenaar  the organisation behind the section's behandelaar, so a compartment nobody here may
              enter still says whose it is
+   readyOn   when this compartment was last marked ready, and readyDoor by whom. Both null on a
+             section nobody has declared done — and both cleared again the moment anyone types,
+             because "gereed" must never outlive the values it was asserted over
 */
 
 type FormKolomDto {
@@ -40,15 +43,46 @@ type FormCompartmentDto {
     eigenaar: String?,
     seeded: Boolean,
     velden: FormVeldDto[],
-    waarden: String
+    waarden: String,
+    readyOn: String?,
+    readyDoor: String?
 }
 
 type CaseFormDto {
     compartments: FormCompartmentDto[]
 }
 
+/*
+ The values the compartment holds right now, in the shape FormCompartmentDto.waarden has. They
+ come from the caller because the backend has no CRDT and will not grow one — this is the same
+ moment `Versie vastleggen` makes a document legible, evaluated at submit time because somebody
+ else may still be typing.
+*/
+type SectionValuesDto {
+    waarden: String
+}
+
 endpoint GetCaseForm GET /api/v1/cases/{caseId: String}/form -> {
     200 -> CaseFormDto
+    403 -> ErrorResponseDto
+    404 -> ErrorResponseDto
+    500 -> ErrorResponseDto
+}
+
+/*
+ Ready is a toggle rather than a transition, so both directions are allowed to be redundant:
+ marking an already-ready section is a 200, not a 409. Finalisation is the only one-shot in the
+ feature, and it is not in this contract yet.
+*/
+endpoint MarkSectionReady POST SectionValuesDto /api/v1/cases/{caseId: String}/form/sections/{sectionKey: String}/ready -> {
+    200 -> FormCompartmentDto
+    403 -> ErrorResponseDto
+    404 -> ErrorResponseDto
+    500 -> ErrorResponseDto
+}
+
+endpoint WithdrawSectionReady DELETE /api/v1/cases/{caseId: String}/form/sections/{sectionKey: String}/ready -> {
+    200 -> FormCompartmentDto
     403 -> ErrorResponseDto
     404 -> ErrorResponseDto
     500 -> ErrorResponseDto

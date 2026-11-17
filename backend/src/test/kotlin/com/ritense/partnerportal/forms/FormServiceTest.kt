@@ -18,20 +18,26 @@ package com.ritense.partnerportal.forms
 
 import com.ritense.partnerportal.cases.CaseDetailService
 import com.ritense.partnerportal.cases.testProperties
+import com.ritense.partnerportal.collab.DocumentRoomRegistry
 import com.ritense.partnerportal.documents.persistence.PpDocUpdateRepository
 import com.ritense.partnerportal.documents.persistence.PpRoom
 import com.ritense.partnerportal.documents.persistence.PpRoomRepository
+import com.ritense.partnerportal.exceptions.CaseNotFoundException
 import com.ritense.partnerportal.valtimo.ValtimoCaseItem
 import com.ritense.partnerportal.valtimo.ValtimoCaseRow
 import com.ritense.partnerportal.valtimo.ValtimoClient
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
+import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.eq
+import org.mockito.kotlin.inOrder
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
@@ -40,6 +46,7 @@ import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.security.access.AccessDeniedException
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
 import org.springframework.security.core.context.SecurityContextHolder
+import tools.jackson.databind.JsonNode
 import tools.jackson.databind.ObjectMapper
 import java.time.Instant
 import java.util.UUID
@@ -47,6 +54,7 @@ import java.util.UUID
 class FormServiceTest {
     private val rooms: PpRoomRepository = mock()
     private val updates: PpDocUpdateRepository = mock()
+    private val sockets: DocumentRoomRegistry = mock()
     private val definitions: FormDefinitionLoader = mock()
     private val valtimo: ValtimoClient = mock()
     private val caseDetail: CaseDetailService = mock()
@@ -105,9 +113,24 @@ class FormServiceTest {
             items = listOf(ValtimoCaseItem(key = "participants", value = listOf(partner))),
         )
 
+    /** The same two compartments, with the product profile readable rather than writable. */
+    private val readOnlyProfiel =
+        definition.copy(
+            compartments =
+                definition.compartments.map { compartment ->
+                    if (compartment.key == "profiel") {
+                        compartment.copy(audience = FormAudience(read = listOf(FormAudience.PARTICIPANTS)))
+                    } else {
+                        compartment
+                    }
+                },
+        )
+
     private fun room(
         compartmentKey: String = "profiel",
         seededOn: Instant? = null,
+        readyOn: Instant? = null,
+        readyBy: String? = null,
     ) = PpRoom(
         id = roomId,
         caseId = caseId,
@@ -116,6 +139,8 @@ class FormServiceTest {
         createdBy = partner,
         createdOn = Instant.parse("2026-11-17T09:00:00Z"),
         seededOn = seededOn,
+        readyOn = readyOn,
+        readyBy = readyBy,
     )
 
     private fun compartment(key: String) = service.form(caseId.toString()).compartments.single { it.key == key }
@@ -123,7 +148,17 @@ class FormServiceTest {
     @BeforeEach
     fun setUp() {
         val props = testProperties()
-        service = FormService(rooms, updates, FormAccessService(caseDetail, props), definitions, valtimo, props, mapper)
+        service =
+            FormService(
+                rooms,
+                updates,
+                sockets,
+                FormAccessService(caseDetail, props),
+                definitions,
+                valtimo,
+                props,
+                mapper,
+            )
         whenever(caseDetail.requireVisible(caseId.toString())).thenReturn(caseRow)
         whenever(definitions.forCaseDefinition("tsg-instroom")).thenReturn(definition)
         whenever(valtimo.formValues(caseId.toString())).thenReturn(widgetValues)
@@ -268,6 +303,89 @@ class FormServiceTest {
         whenever(updates.hasUpdates(roomId)).thenReturn(true)
 
         compartment("profiel").seeded shouldBe true
+    }
+
+    @Test
+    fun `marking a section ready writes its values to Valtimo before the flag is set`() {
+        val ready = service.markReady(caseId.toString(), "profiel", """{"instroomroute": "Extramuraal"}""")
+
+        val content = argumentCaptor<JsonNode>()
+        inOrder(valtimo, rooms).apply {
+            verify(valtimo).modifyDocument(eq(caseId.toString()), content.capture())
+            verify(rooms).setReady(eq(roomId), any(), eq(partner), eq(partner), any())
+        }
+        // Only this compartment's own pointers, and a field the browser left out is cleared
+        // rather than left behind.
+        content.firstValue.toString() shouldBe
+            """{"rapidReview":{"risicoprofiel":"","adviesRoute":""},"instroomroute":"Extramuraal"}"""
+        ready.readyOn shouldNotBe null
+        ready.readyDoor shouldBe "J. Jansen"
+    }
+
+    @Test
+    fun `a Valtimo refusal leaves the section not ready`() {
+        whenever(valtimo.modifyDocument(any(), any())).thenThrow(RuntimeException("Valtimo said no"))
+
+        shouldThrow<RuntimeException> { service.markReady(caseId.toString(), "profiel", "{}") }
+
+        verify(rooms, never()).setReady(any(), any(), any(), any(), any())
+        verify(sockets, never()).broadcast(any(), any(), anyOrNull())
+    }
+
+    @Test
+    fun `marking a section ready nudges the room so a second browser follows`() {
+        service.markReady(caseId.toString(), "profiel", "{}")
+
+        verify(sockets).broadcast(eq(roomId), any(), anyOrNull())
+    }
+
+    @Test
+    fun `a second ready over an unchanged section writes nothing again`() {
+        whenever(rooms.findByCaseIdAndCompartmentKey(caseId, "profiel"))
+            .thenReturn(room(readyOn = Instant.parse("2026-11-17T10:00:00Z"), readyBy = partner))
+
+        // Editing clears the flag, so a section that is still ready is one Valtimo already has.
+        service.markReady(caseId.toString(), "profiel", "{}").readyOn shouldBe "2026-11-17T10:00:00Z"
+
+        verify(valtimo, never()).modifyDocument(any(), any())
+        verify(rooms, never()).setReady(any(), any(), any(), any(), any())
+    }
+
+    @Test
+    fun `withdrawing clears both columns and writes no values`() {
+        whenever(rooms.findByCaseIdAndCompartmentKey(caseId, "profiel"))
+            .thenReturn(room(readyOn = Instant.parse("2026-11-17T10:00:00Z"), readyBy = partner))
+
+        val withdrawn = service.withdrawReady(caseId.toString(), "profiel")
+
+        verify(rooms).setReady(eq(roomId), eq(null), eq(null), eq(partner), any())
+        verify(valtimo, never()).modifyDocument(any(), any())
+        withdrawn.readyOn shouldBe null
+        withdrawn.readyDoor shouldBe null
+    }
+
+    @Test
+    fun `withdrawing a section nobody marked ready is still a 200`() {
+        service.withdrawReady(caseId.toString(), "profiel").readyOn shouldBe null
+
+        verify(rooms, never()).setReady(any(), any(), any(), any(), any())
+    }
+
+    @Test
+    fun `a read-only holder cannot mark a section ready`() {
+        whenever(definitions.forCaseDefinition("tsg-instroom")).thenReturn(readOnlyProfiel)
+
+        shouldThrow<AccessDeniedException> { service.markReady(caseId.toString(), "profiel", "{}") }
+
+        verify(valtimo, never()).modifyDocument(any(), any())
+        verify(rooms, never()).setReady(any(), any(), any(), any(), any())
+    }
+
+    @Test
+    fun `a section this form does not have is a neutral 404`() {
+        shouldThrow<CaseNotFoundException> { service.markReady(caseId.toString(), "verzonnen", "{}") }
+
+        verify(valtimo, never()).modifyDocument(any(), any())
     }
 
     @Test

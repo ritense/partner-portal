@@ -825,6 +825,140 @@ WSPROBE
         failures=$((failures + 1))
     fi
 
+    # -----------------------------------------------------------------------------------------
+    # Gereedmelden: the form's write-back, and the regression that it stays repeatable.
+    #
+    # Marking a section ready is the one moment the CRDT becomes legible — the browser hands over
+    # the values and the portal writes that compartment's subtree onto the case document. The
+    # proof that it landed is not the 200 but the *next* read: `waarden` comes back from Valtimo
+    # resolving the widget's `doc:` paths against the stored content, so a value that shows up
+    # there is a value that reached the case.
+    #
+    # The regression this guards against is a section that silently becomes read-only the first
+    # time anyone declares it done. So: ready, withdraw, change a value, ready again — and the
+    # second write has to land as surely as the first.
+    #
+    # Written to leave the case as it found it: the last write puts the seeded values back and
+    # the last call withdraws the flag.
+    # -----------------------------------------------------------------------------------------
+
+    SECTION=fms
+    SECTION_OWNER=$OTHER_MEMBER   # the behandelaar of the fms section in seed 01
+
+    # <persona> — prints "<access> <readyOn> <aandachtspunten>" for the section under test.
+    section_state() {
+        as "$1" "$PP/api/v1/cases/$CASE_ID/form" | python3 -c '
+import sys, json
+c = next((x for x in json.load(sys.stdin)["compartments"] if x["key"] == sys.argv[1]), None)
+if c is None:
+    print("absent - -"); raise SystemExit
+print(c["access"], c.get("readyOn") or "-", json.loads(c["waarden"]).get("aandachtspunten", "-") or "-")' "$SECTION"
+    }
+
+    # <persona> <aandachtspunten> — marks ready with the section's values, that one changed.
+    mark_ready() {
+        local user=$1 note=$2 waarden
+        waarden=$(as "$user" "$PP/api/v1/cases/$CASE_ID/form" | python3 -c '
+import sys, json
+c = next(x for x in json.load(sys.stdin)["compartments"] if x["key"] == sys.argv[1])
+w = json.loads(c["waarden"])
+w["aandachtspunten"] = sys.argv[2]
+print(json.dumps({"waarden": json.dumps(w)}))' "$SECTION" "$note")
+        curl -sS -o "$jar_dir/ready.json" -w '%{http_code}' -X POST \
+            -b "$jar_dir/$user.jar" -H "X-XSRF-TOKEN: $(csrf "$user")" \
+            -H 'Content-Type: application/json' --data-binary "$waarden" \
+            "$PP/api/v1/cases/$CASE_ID/form/sections/$SECTION/ready"
+    }
+
+    withdraw_ready() {
+        curl -sS -o "$jar_dir/ready.json" -w '%{http_code}' -X DELETE \
+            -b "$jar_dir/$1.jar" -H "X-XSRF-TOKEN: $(csrf "$1")" \
+            "$PP/api/v1/cases/$CASE_ID/form/sections/$SECTION/ready"
+    }
+
+    read -r owner_access _ ORIGINAL_NOTE <<<"$(section_state "$SECTION_OWNER")"
+    FIRST_NOTE="gereed door smoke.sh $(date -u '+%H:%M:%S')"
+    SECOND_NOTE="$FIRST_NOTE, en nog eens"
+
+    if [ "$owner_access" != "write" ]; then
+        echo "✗ $SECTION_OWNER — does not write the $SECTION section ('$owner_access'); the seed has changed"
+        failures=$((failures + 1))
+    else
+        first_ready=$(mark_ready "$SECTION_OWNER" "$FIRST_NOTE")
+        read -r ready_on ready_door <<<"$(python3 -c '
+import json, sys
+d = json.load(open(sys.argv[1]))
+print(d.get("readyOn") or "-", (d.get("readyDoor") or "-").replace(" ", "_"))' "$jar_dir/ready.json" 2>/dev/null || echo "- -")"
+
+        if [ "$first_ready" = "200" ] && [ "$ready_on" != "-" ] && [ "$ready_door" != "-" ]; then
+            echo "✓ $SECTION_OWNER — marks $SECTION gereed (${ready_door//_/ }, $ready_on)"
+        else
+            echo "✗ $SECTION_OWNER — marking $SECTION ready returned $first_ready," \
+                 "readyOn '$ready_on' readyDoor '$ready_door'"
+            failures=$((failures + 1))
+        fi
+
+        # Back out of Valtimo, not out of the portal's own memory: this value took the widget's
+        # `doc:` path through the stored case content on its way here.
+        read -r _ after_ready landed <<<"$(section_state "$SECTION_OWNER")"
+        if [ "$landed" = "$FIRST_NOTE" ] && [ "$after_ready" != "-" ]; then
+            echo "✓ the values are on the case document, read back through Valtimo"
+        else
+            echo "✗ the ready values did not reach the case document (read back '$landed', ready '$after_ready')"
+            failures=$((failures + 1))
+        fi
+
+        withdrawn=$(withdraw_ready "$SECTION_OWNER")
+        read -r _ after_withdraw _ <<<"$(section_state "$SECTION_OWNER")"
+        if [ "$withdrawn" = "200" ] && [ "$after_withdraw" = "-" ]; then
+            echo "✓ $SECTION_OWNER — withdraws the gereedmelding, and the section stays writable"
+        else
+            echo "✗ withdrawing returned $withdrawn and left readyOn '$after_withdraw', expected 200 and none"
+            failures=$((failures + 1))
+        fi
+
+        # The regression itself: a section that has been ready once must still take a second write.
+        second_ready=$(mark_ready "$SECTION_OWNER" "$SECOND_NOTE")
+        read -r _ _ second_landed <<<"$(section_state "$SECTION_OWNER")"
+        if [ "$second_ready" = "200" ] && [ "$second_landed" = "$SECOND_NOTE" ]; then
+            echo "✓ a second ready after a withdrawal writes again ($second_ready)"
+        else
+            echo "✗ the second ready returned $second_ready and left '$second_landed', expected a new value"
+            failures=$((failures + 1))
+        fi
+
+        # A partner who may not see this section may not declare it done either, in either
+        # direction — the same refusal the room's handshake gives.
+        refuse_post=$(mark_ready "$MEMBER" "mag ik?")
+        refuse_delete=$(withdraw_ready "$MEMBER")
+        if [ "$refuse_post" = "403" ] && [ "$refuse_delete" = "403" ]; then
+            echo "✓ $MEMBER — cannot mark or withdraw a section they do not write ($refuse_post/$refuse_delete)"
+        else
+            echo "✗ $MEMBER — marking returned $refuse_post and withdrawing $refuse_delete, expected 403 twice"
+            failures=$((failures + 1))
+        fi
+
+        # The DELETE is a write like any other, so the cookie alone must not be enough for it.
+        no_csrf_ready=$(curl -sS -o /dev/null -w '%{http_code}' -X DELETE -b "$jar_dir/$SECTION_OWNER.jar" \
+            "$PP/api/v1/cases/$CASE_ID/form/sections/$SECTION/ready")
+        if [ "$no_csrf_ready" = "403" ]; then
+            echo "✓ withdrawing without the X-XSRF-TOKEN header is refused ($no_csrf_ready)"
+        else
+            echo "✗ withdrawing without the CSRF header returned $no_csrf_ready, expected 403"
+            failures=$((failures + 1))
+        fi
+
+        # Put the seed's own text back and leave the section unmarked, so a demo after this script
+        # finds the case as the bootstrap left it. The withdrawal first is not tidiness: a ready
+        # over an already-ready section is a 200 that writes nothing, so a restore without it
+        # would quietly leave the probe's text on the case.
+        withdraw_ready "$SECTION_OWNER" >/dev/null
+        mark_ready "$SECTION_OWNER" "$ORIGINAL_NOTE" >/dev/null
+        withdraw_ready "$SECTION_OWNER" >/dev/null
+    fi
+
+    echo
+
     # Two different refusals on purpose, and the difference is the contract.
     #
     #   /cases/{id}           404 — the neutral answer, so the portal never confirms that a case

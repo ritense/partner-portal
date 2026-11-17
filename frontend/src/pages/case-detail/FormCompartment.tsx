@@ -17,16 +17,20 @@ import {useEffect, useRef} from 'react'
 import {useTranslation} from 'react-i18next'
 import * as Y from 'yjs'
 import {claimDocumentImport} from '@/api/documentSession'
+import {markReady, withdrawReady} from '@/api/forms'
 import type {FormCompartmentDto} from '@/api/generated/models/formCompartmentDto'
 import type {FormVeldDto} from '@/api/generated/models/formVeldDto'
 import {FormField} from '@/pages/case-detail/FormField'
 import {RowsField} from '@/pages/case-detail/RowsField'
+import {SectionReadyPanel} from '@/pages/case-detail/SectionReadyPanel'
 import type {CollabUser} from '@/pages/case-detail/useCollaborativeDoc'
 import {useCollaborativeForm} from '@/pages/case-detail/useCollaborativeForm'
 
 interface FormCompartmentProps {
+    caseId: string
     compartment: FormCompartmentDto
     me: CollabUser | undefined
+    onChanged: () => void
 }
 
 /**
@@ -34,13 +38,19 @@ interface FormCompartmentProps {
  * document writes into an empty one, and the replay merges rather than replaces, so the sentence
  * would land inside whatever the room already held.
  */
-export function FormCompartment({compartment, me}: FormCompartmentProps) {
+export function FormCompartment({caseId, compartment, me, onChanged}: FormCompartmentProps) {
     const {t} = useTranslation()
-    const {values, status, synced, peers, focus} = useCollaborativeForm(compartment.roomId, me)
+    const {values, status, synced, peers, focus} = useCollaborativeForm(
+        compartment.roomId,
+        me,
+        onChanged,
+    )
 
     useSeed(compartment, values, synced)
 
     const writable = synced && status === 'connected' && compartment.access === 'write'
+
+    useClearReadyOnEdit(caseId, compartment, values, writable, onChanged)
 
     return (
         <section className="form-compartment">
@@ -75,8 +85,56 @@ export function FormCompartment({compartment, me}: FormCompartmentProps) {
                         ),
                     )}
             </div>
+
+            {compartment.access === 'write' && values && (
+                <SectionReadyPanel
+                    compartment={compartment}
+                    disabled={!writable}
+                    onMark={async () => {
+                        await markReady(caseId, compartment.key, JSON.stringify(values.toJSON()))
+                        onChanged()
+                    }}
+                    onWithdraw={async () => {
+                        await withdrawReady(caseId, compartment.key)
+                        onChanged()
+                    }}
+                />
+            )}
         </section>
     )
+}
+
+/**
+ * "Gereed" must never outlive the values it was asserted over, so the first edit after it was set
+ * withdraws it. Debounced because a keystroke is a transaction, and idempotent on the server, so
+ * two writers clearing the same flag at once is not a race worth preventing.
+ */
+function useClearReadyOnEdit(
+    caseId: string,
+    compartment: FormCompartmentDto,
+    values: Y.Map<unknown> | undefined,
+    writable: boolean,
+    onChanged: () => void,
+) {
+    useEffect(() => {
+        if (!values || !writable || !compartment.readyOn) return
+
+        let timer: ReturnType<typeof setTimeout> | undefined
+        // Local transactions only: every writer sees the same edit, and the one who made it is
+        // enough to clear the flag for all of them — the server nudges the rest.
+        const onEdit = (_events: unknown, transaction: Y.Transaction) => {
+            if (!transaction.local || timer) return
+            timer = setTimeout(() => {
+                void withdrawReady(caseId, compartment.key).then(onChanged)
+            }, CLEAR_READY_DELAY_MS)
+        }
+
+        values.observeDeep(onEdit)
+        return () => {
+            values.unobserveDeep(onEdit)
+            if (timer) clearTimeout(timer)
+        }
+    }, [caseId, compartment, values, writable, onChanged])
 }
 
 /**
@@ -140,6 +198,10 @@ function seedValue(veld: FormVeldDto, value: unknown): unknown {
     const text = typeof value === 'string' ? value : ''
     return veld.veldType === 'textarea' ? new Y.Text(text) : text
 }
+
+// Long enough that a sentence is one call rather than one per keystroke, short enough that the
+// other browsers learn about it while the typist is still in the field.
+const CLEAR_READY_DELAY_MS = 1000
 
 // `connecting` and connected-but-not-synced read the same to a user: not ready.
 function connectionKey(status: string, synced: boolean): string {
