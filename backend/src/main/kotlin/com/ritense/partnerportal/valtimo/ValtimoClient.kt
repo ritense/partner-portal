@@ -21,6 +21,7 @@ import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.core.ParameterizedTypeReference
 import org.springframework.http.MediaType
 import org.springframework.stereotype.Component
+import org.springframework.web.client.HttpClientErrorException
 import org.springframework.web.client.RestClient
 import tools.jackson.databind.JsonNode
 import java.net.URI
@@ -82,6 +83,18 @@ class ValtimoClient(
             }.retrieve()
             .body(object : ParameterizedTypeReference<RestPage<ValtimoTask>>() {})!!
             .content
+
+    /** A task's linked form, prefilled from the case; null when the task has none or is out of reach. */
+    fun taskForm(taskId: String): ValtimoTaskForm? =
+        try {
+            rest
+                .get()
+                .uri("/api/v2/process-link/task/{id}", taskId)
+                .retrieve()
+                .body(ValtimoTaskForm::class.java)
+        } catch (_: HttpClientErrorException.NotFound) {
+            null
+        }
 
     /** The case audit's task completions: the only record of a finished task a partner may read. */
     fun completedTasks(caseId: String): List<ValtimoAuditEvent> =

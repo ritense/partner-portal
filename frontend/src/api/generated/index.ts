@@ -39,6 +39,7 @@ import type {
     GetCasesParams,
     GetTasksParams,
     PostCommentRequestDto,
+    TaskDetailDto,
     TaskListDto,
 } from './models'
 
@@ -154,9 +155,7 @@ export function useGetTasks<
         request?: SecondParameter<typeof customFetch>
     },
     queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>
-}
+): DefinedUseQueryResult<TData, TError> & {queryKey: DataTag<QueryKey, TData, TError>}
 export function useGetTasks<
     TData = Awaited<ReturnType<typeof getTasks>>,
     TError = ErrorResponseDto,
@@ -175,9 +174,7 @@ export function useGetTasks<
         request?: SecondParameter<typeof customFetch>
     },
     queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>
-}
+): UseQueryResult<TData, TError> & {queryKey: DataTag<QueryKey, TData, TError>}
 export function useGetTasks<
     TData = Awaited<ReturnType<typeof getTasks>>,
     TError = ErrorResponseDto,
@@ -188,9 +185,7 @@ export function useGetTasks<
         request?: SecondParameter<typeof customFetch>
     },
     queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>
-}
+): UseQueryResult<TData, TError> & {queryKey: DataTag<QueryKey, TData, TError>}
 
 export function useGetTasks<
     TData = Awaited<ReturnType<typeof getTasks>>,
@@ -202,9 +197,7 @@ export function useGetTasks<
         request?: SecondParameter<typeof customFetch>
     },
     queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>
-} {
+): UseQueryResult<TData, TError> & {queryKey: DataTag<QueryKey, TData, TError>} {
     const queryOptions = getGetTasksQueryOptions(params, options)
 
     const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
@@ -285,14 +278,11 @@ export const getGetCaseTasksQueryOptions = <
     const queryFn: QueryFunction<Awaited<ReturnType<typeof getCaseTasks>>> = ({signal}) =>
         getCaseTasks(caseId, {signal, ...requestOptions})
 
-    return {
-        queryKey,
-        queryFn,
-        enabled: !!caseId,
-        ...queryOptions,
-    } as UseQueryOptions<Awaited<ReturnType<typeof getCaseTasks>>, TError, TData> & {
-        queryKey: DataTag<QueryKey, TData, TError>
-    }
+    return {queryKey, queryFn, enabled: !!caseId, ...queryOptions} as UseQueryOptions<
+        Awaited<ReturnType<typeof getCaseTasks>>,
+        TError,
+        TData
+    > & {queryKey: DataTag<QueryKey, TData, TError>}
 }
 
 export type GetCaseTasksQueryResult = NonNullable<Awaited<ReturnType<typeof getCaseTasks>>>
@@ -316,9 +306,7 @@ export function useGetCaseTasks<
         request?: SecondParameter<typeof customFetch>
     },
     queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>
-}
+): DefinedUseQueryResult<TData, TError> & {queryKey: DataTag<QueryKey, TData, TError>}
 export function useGetCaseTasks<
     TData = Awaited<ReturnType<typeof getCaseTasks>>,
     TError = ErrorResponseDto,
@@ -337,9 +325,7 @@ export function useGetCaseTasks<
         request?: SecondParameter<typeof customFetch>
     },
     queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>
-}
+): UseQueryResult<TData, TError> & {queryKey: DataTag<QueryKey, TData, TError>}
 export function useGetCaseTasks<
     TData = Awaited<ReturnType<typeof getCaseTasks>>,
     TError = ErrorResponseDto,
@@ -350,9 +336,7 @@ export function useGetCaseTasks<
         request?: SecondParameter<typeof customFetch>
     },
     queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>
-}
+): UseQueryResult<TData, TError> & {queryKey: DataTag<QueryKey, TData, TError>}
 
 export function useGetCaseTasks<
     TData = Awaited<ReturnType<typeof getCaseTasks>>,
@@ -364,10 +348,141 @@ export function useGetCaseTasks<
         request?: SecondParameter<typeof customFetch>
     },
     queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>
-} {
+): UseQueryResult<TData, TError> & {queryKey: DataTag<QueryKey, TData, TError>} {
     const queryOptions = getGetCaseTasksQueryOptions(caseId, options)
+
+    const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+        queryKey: DataTag<QueryKey, TData, TError>
+    }
+
+    return {...query, queryKey: queryOptions.queryKey}
+}
+
+export type getTaskResponse200 = {
+    data: TaskDetailDto
+    status: 200
+}
+
+export type getTaskResponse403 = {
+    data: ErrorResponseDto
+    status: 403
+}
+
+export type getTaskResponse404 = {
+    data: ErrorResponseDto
+    status: 404
+}
+
+export type getTaskResponse500 = {
+    data: ErrorResponseDto
+    status: 500
+}
+
+export type getTaskResponseSuccess = getTaskResponse200 & {
+    headers: Headers
+}
+export type getTaskResponseError = (
+    | getTaskResponse403
+    | getTaskResponse404
+    | getTaskResponse500
+) & {
+    headers: Headers
+}
+
+export type getTaskResponse = getTaskResponseSuccess | getTaskResponseError
+
+export const getGetTaskUrl = (taskId: string) => {
+    return `/api/v1/tasks/${taskId}`
+}
+
+export const getTask = async (taskId: string, options?: RequestInit): Promise<getTaskResponse> => {
+    return customFetch<getTaskResponse>(getGetTaskUrl(taskId), {
+        ...options,
+        method: 'GET',
+    })
+}
+
+export const getGetTaskQueryKey = (taskId: string) => {
+    return [`/api/v1/tasks/${taskId}`] as const
+}
+
+export const getGetTaskQueryOptions = <
+    TData = Awaited<ReturnType<typeof getTask>>,
+    TError = ErrorResponseDto,
+>(
+    taskId: string,
+    options?: {
+        query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getTask>>, TError, TData>>
+        request?: SecondParameter<typeof customFetch>
+    },
+) => {
+    const {query: queryOptions, request: requestOptions} = options ?? {}
+
+    const queryKey = queryOptions?.queryKey ?? getGetTaskQueryKey(taskId)
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getTask>>> = ({signal}) =>
+        getTask(taskId, {signal, ...requestOptions})
+
+    return {queryKey, queryFn, enabled: !!taskId, ...queryOptions} as UseQueryOptions<
+        Awaited<ReturnType<typeof getTask>>,
+        TError,
+        TData
+    > & {queryKey: DataTag<QueryKey, TData, TError>}
+}
+
+export type GetTaskQueryResult = NonNullable<Awaited<ReturnType<typeof getTask>>>
+export type GetTaskQueryError = ErrorResponseDto
+
+export function useGetTask<TData = Awaited<ReturnType<typeof getTask>>, TError = ErrorResponseDto>(
+    taskId: string,
+    options: {
+        query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getTask>>, TError, TData>> &
+            Pick<
+                DefinedInitialDataOptions<
+                    Awaited<ReturnType<typeof getTask>>,
+                    TError,
+                    Awaited<ReturnType<typeof getTask>>
+                >,
+                'initialData'
+            >
+        request?: SecondParameter<typeof customFetch>
+    },
+    queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {queryKey: DataTag<QueryKey, TData, TError>}
+export function useGetTask<TData = Awaited<ReturnType<typeof getTask>>, TError = ErrorResponseDto>(
+    taskId: string,
+    options?: {
+        query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getTask>>, TError, TData>> &
+            Pick<
+                UndefinedInitialDataOptions<
+                    Awaited<ReturnType<typeof getTask>>,
+                    TError,
+                    Awaited<ReturnType<typeof getTask>>
+                >,
+                'initialData'
+            >
+        request?: SecondParameter<typeof customFetch>
+    },
+    queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {queryKey: DataTag<QueryKey, TData, TError>}
+export function useGetTask<TData = Awaited<ReturnType<typeof getTask>>, TError = ErrorResponseDto>(
+    taskId: string,
+    options?: {
+        query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getTask>>, TError, TData>>
+        request?: SecondParameter<typeof customFetch>
+    },
+    queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {queryKey: DataTag<QueryKey, TData, TError>}
+
+export function useGetTask<TData = Awaited<ReturnType<typeof getTask>>, TError = ErrorResponseDto>(
+    taskId: string,
+    options?: {
+        query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getTask>>, TError, TData>>
+        request?: SecondParameter<typeof customFetch>
+    },
+    queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {queryKey: DataTag<QueryKey, TData, TError>} {
+    const queryOptions = getGetTaskQueryOptions(taskId, options)
 
     const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
         queryKey: DataTag<QueryKey, TData, TError>
@@ -451,9 +566,7 @@ export function useGetCurrentUser<
         request?: SecondParameter<typeof customFetch>
     },
     queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>
-}
+): DefinedUseQueryResult<TData, TError> & {queryKey: DataTag<QueryKey, TData, TError>}
 export function useGetCurrentUser<
     TData = Awaited<ReturnType<typeof getCurrentUser>>,
     TError = ErrorResponseDto,
@@ -473,9 +586,7 @@ export function useGetCurrentUser<
         request?: SecondParameter<typeof customFetch>
     },
     queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>
-}
+): UseQueryResult<TData, TError> & {queryKey: DataTag<QueryKey, TData, TError>}
 export function useGetCurrentUser<
     TData = Awaited<ReturnType<typeof getCurrentUser>>,
     TError = ErrorResponseDto,
@@ -485,9 +596,7 @@ export function useGetCurrentUser<
         request?: SecondParameter<typeof customFetch>
     },
     queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>
-}
+): UseQueryResult<TData, TError> & {queryKey: DataTag<QueryKey, TData, TError>}
 
 export function useGetCurrentUser<
     TData = Awaited<ReturnType<typeof getCurrentUser>>,
@@ -498,9 +607,7 @@ export function useGetCurrentUser<
         request?: SecondParameter<typeof customFetch>
     },
     queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>
-} {
+): UseQueryResult<TData, TError> & {queryKey: DataTag<QueryKey, TData, TError>} {
     const queryOptions = getGetCurrentUserQueryOptions(options)
 
     const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
@@ -607,9 +714,7 @@ export function useGetCases<
         request?: SecondParameter<typeof customFetch>
     },
     queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>
-}
+): DefinedUseQueryResult<TData, TError> & {queryKey: DataTag<QueryKey, TData, TError>}
 export function useGetCases<
     TData = Awaited<ReturnType<typeof getCases>>,
     TError = ErrorResponseDto,
@@ -628,9 +733,7 @@ export function useGetCases<
         request?: SecondParameter<typeof customFetch>
     },
     queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>
-}
+): UseQueryResult<TData, TError> & {queryKey: DataTag<QueryKey, TData, TError>}
 export function useGetCases<
     TData = Awaited<ReturnType<typeof getCases>>,
     TError = ErrorResponseDto,
@@ -641,9 +744,7 @@ export function useGetCases<
         request?: SecondParameter<typeof customFetch>
     },
     queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>
-}
+): UseQueryResult<TData, TError> & {queryKey: DataTag<QueryKey, TData, TError>}
 
 export function useGetCases<
     TData = Awaited<ReturnType<typeof getCases>>,
@@ -655,9 +756,7 @@ export function useGetCases<
         request?: SecondParameter<typeof customFetch>
     },
     queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>
-} {
+): UseQueryResult<TData, TError> & {queryKey: DataTag<QueryKey, TData, TError>} {
     const queryOptions = getGetCasesQueryOptions(params, options)
 
     const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
@@ -740,14 +839,11 @@ export const getGetCaseQueryOptions = <
     const queryFn: QueryFunction<Awaited<ReturnType<typeof getCase>>> = ({signal}) =>
         getCase(caseId, {signal, ...requestOptions})
 
-    return {
-        queryKey,
-        queryFn,
-        enabled: !!caseId,
-        ...queryOptions,
-    } as UseQueryOptions<Awaited<ReturnType<typeof getCase>>, TError, TData> & {
-        queryKey: DataTag<QueryKey, TData, TError>
-    }
+    return {queryKey, queryFn, enabled: !!caseId, ...queryOptions} as UseQueryOptions<
+        Awaited<ReturnType<typeof getCase>>,
+        TError,
+        TData
+    > & {queryKey: DataTag<QueryKey, TData, TError>}
 }
 
 export type GetCaseQueryResult = NonNullable<Awaited<ReturnType<typeof getCase>>>
@@ -768,9 +864,7 @@ export function useGetCase<TData = Awaited<ReturnType<typeof getCase>>, TError =
         request?: SecondParameter<typeof customFetch>
     },
     queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>
-}
+): DefinedUseQueryResult<TData, TError> & {queryKey: DataTag<QueryKey, TData, TError>}
 export function useGetCase<TData = Awaited<ReturnType<typeof getCase>>, TError = ErrorResponseDto>(
     caseId: string,
     options?: {
@@ -786,9 +880,7 @@ export function useGetCase<TData = Awaited<ReturnType<typeof getCase>>, TError =
         request?: SecondParameter<typeof customFetch>
     },
     queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>
-}
+): UseQueryResult<TData, TError> & {queryKey: DataTag<QueryKey, TData, TError>}
 export function useGetCase<TData = Awaited<ReturnType<typeof getCase>>, TError = ErrorResponseDto>(
     caseId: string,
     options?: {
@@ -796,9 +888,7 @@ export function useGetCase<TData = Awaited<ReturnType<typeof getCase>>, TError =
         request?: SecondParameter<typeof customFetch>
     },
     queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>
-}
+): UseQueryResult<TData, TError> & {queryKey: DataTag<QueryKey, TData, TError>}
 
 export function useGetCase<TData = Awaited<ReturnType<typeof getCase>>, TError = ErrorResponseDto>(
     caseId: string,
@@ -807,9 +897,7 @@ export function useGetCase<TData = Awaited<ReturnType<typeof getCase>>, TError =
         request?: SecondParameter<typeof customFetch>
     },
     queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>
-} {
+): UseQueryResult<TData, TError> & {queryKey: DataTag<QueryKey, TData, TError>} {
     const queryOptions = getGetCaseQueryOptions(caseId, options)
 
     const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
@@ -893,14 +981,11 @@ export const getGetCaseWidgetTabQueryOptions = <
     const queryFn: QueryFunction<Awaited<ReturnType<typeof getCaseWidgetTab>>> = ({signal}) =>
         getCaseWidgetTab(caseId, tabKey, {signal, ...requestOptions})
 
-    return {
-        queryKey,
-        queryFn,
-        enabled: !!(caseId && tabKey),
-        ...queryOptions,
-    } as UseQueryOptions<Awaited<ReturnType<typeof getCaseWidgetTab>>, TError, TData> & {
-        queryKey: DataTag<QueryKey, TData, TError>
-    }
+    return {queryKey, queryFn, enabled: !!(caseId && tabKey), ...queryOptions} as UseQueryOptions<
+        Awaited<ReturnType<typeof getCaseWidgetTab>>,
+        TError,
+        TData
+    > & {queryKey: DataTag<QueryKey, TData, TError>}
 }
 
 export type GetCaseWidgetTabQueryResult = NonNullable<Awaited<ReturnType<typeof getCaseWidgetTab>>>
@@ -927,9 +1012,7 @@ export function useGetCaseWidgetTab<
         request?: SecondParameter<typeof customFetch>
     },
     queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>
-}
+): DefinedUseQueryResult<TData, TError> & {queryKey: DataTag<QueryKey, TData, TError>}
 export function useGetCaseWidgetTab<
     TData = Awaited<ReturnType<typeof getCaseWidgetTab>>,
     TError = ErrorResponseDto,
@@ -951,9 +1034,7 @@ export function useGetCaseWidgetTab<
         request?: SecondParameter<typeof customFetch>
     },
     queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>
-}
+): UseQueryResult<TData, TError> & {queryKey: DataTag<QueryKey, TData, TError>}
 export function useGetCaseWidgetTab<
     TData = Awaited<ReturnType<typeof getCaseWidgetTab>>,
     TError = ErrorResponseDto,
@@ -967,9 +1048,7 @@ export function useGetCaseWidgetTab<
         request?: SecondParameter<typeof customFetch>
     },
     queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>
-}
+): UseQueryResult<TData, TError> & {queryKey: DataTag<QueryKey, TData, TError>}
 
 export function useGetCaseWidgetTab<
     TData = Awaited<ReturnType<typeof getCaseWidgetTab>>,
@@ -984,9 +1063,7 @@ export function useGetCaseWidgetTab<
         request?: SecondParameter<typeof customFetch>
     },
     queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>
-} {
+): UseQueryResult<TData, TError> & {queryKey: DataTag<QueryKey, TData, TError>} {
     const queryOptions = getGetCaseWidgetTabQueryOptions(caseId, tabKey, options)
 
     const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
@@ -1062,14 +1139,11 @@ export const getListDocumentVersionsQueryOptions = <
     const queryFn: QueryFunction<Awaited<ReturnType<typeof listDocumentVersions>>> = ({signal}) =>
         listDocumentVersions(documentId, {signal, ...requestOptions})
 
-    return {
-        queryKey,
-        queryFn,
-        enabled: !!documentId,
-        ...queryOptions,
-    } as UseQueryOptions<Awaited<ReturnType<typeof listDocumentVersions>>, TError, TData> & {
-        queryKey: DataTag<QueryKey, TData, TError>
-    }
+    return {queryKey, queryFn, enabled: !!documentId, ...queryOptions} as UseQueryOptions<
+        Awaited<ReturnType<typeof listDocumentVersions>>,
+        TError,
+        TData
+    > & {queryKey: DataTag<QueryKey, TData, TError>}
 }
 
 export type ListDocumentVersionsQueryResult = NonNullable<
@@ -1097,9 +1171,7 @@ export function useListDocumentVersions<
         request?: SecondParameter<typeof customFetch>
     },
     queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>
-}
+): DefinedUseQueryResult<TData, TError> & {queryKey: DataTag<QueryKey, TData, TError>}
 export function useListDocumentVersions<
     TData = Awaited<ReturnType<typeof listDocumentVersions>>,
     TError = ErrorResponseDto,
@@ -1120,9 +1192,7 @@ export function useListDocumentVersions<
         request?: SecondParameter<typeof customFetch>
     },
     queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>
-}
+): UseQueryResult<TData, TError> & {queryKey: DataTag<QueryKey, TData, TError>}
 export function useListDocumentVersions<
     TData = Awaited<ReturnType<typeof listDocumentVersions>>,
     TError = ErrorResponseDto,
@@ -1135,9 +1205,7 @@ export function useListDocumentVersions<
         request?: SecondParameter<typeof customFetch>
     },
     queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>
-}
+): UseQueryResult<TData, TError> & {queryKey: DataTag<QueryKey, TData, TError>}
 
 export function useListDocumentVersions<
     TData = Awaited<ReturnType<typeof listDocumentVersions>>,
@@ -1151,9 +1219,7 @@ export function useListDocumentVersions<
         request?: SecondParameter<typeof customFetch>
     },
     queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>
-} {
+): UseQueryResult<TData, TError> & {queryKey: DataTag<QueryKey, TData, TError>} {
     const queryOptions = getListDocumentVersionsQueryOptions(documentId, options)
 
     const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
@@ -1210,10 +1276,7 @@ export const commitDocumentVersion = async (
     return customFetch<commitDocumentVersionResponse>(getCommitDocumentVersionUrl(documentId), {
         ...options,
         method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            ...options?.headers,
-        },
+        headers: {'Content-Type': 'application/json', ...options?.headers},
         body: JSON.stringify(commitVersionRequestDto),
     })
 }
@@ -1563,14 +1626,11 @@ export const getGetCaseDocumentsQueryOptions = <
     const queryFn: QueryFunction<Awaited<ReturnType<typeof getCaseDocuments>>> = ({signal}) =>
         getCaseDocuments(caseId, {signal, ...requestOptions})
 
-    return {
-        queryKey,
-        queryFn,
-        enabled: !!caseId,
-        ...queryOptions,
-    } as UseQueryOptions<Awaited<ReturnType<typeof getCaseDocuments>>, TError, TData> & {
-        queryKey: DataTag<QueryKey, TData, TError>
-    }
+    return {queryKey, queryFn, enabled: !!caseId, ...queryOptions} as UseQueryOptions<
+        Awaited<ReturnType<typeof getCaseDocuments>>,
+        TError,
+        TData
+    > & {queryKey: DataTag<QueryKey, TData, TError>}
 }
 
 export type GetCaseDocumentsQueryResult = NonNullable<Awaited<ReturnType<typeof getCaseDocuments>>>
@@ -1596,9 +1656,7 @@ export function useGetCaseDocuments<
         request?: SecondParameter<typeof customFetch>
     },
     queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>
-}
+): DefinedUseQueryResult<TData, TError> & {queryKey: DataTag<QueryKey, TData, TError>}
 export function useGetCaseDocuments<
     TData = Awaited<ReturnType<typeof getCaseDocuments>>,
     TError = ErrorResponseDto,
@@ -1619,9 +1677,7 @@ export function useGetCaseDocuments<
         request?: SecondParameter<typeof customFetch>
     },
     queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>
-}
+): UseQueryResult<TData, TError> & {queryKey: DataTag<QueryKey, TData, TError>}
 export function useGetCaseDocuments<
     TData = Awaited<ReturnType<typeof getCaseDocuments>>,
     TError = ErrorResponseDto,
@@ -1634,9 +1690,7 @@ export function useGetCaseDocuments<
         request?: SecondParameter<typeof customFetch>
     },
     queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>
-}
+): UseQueryResult<TData, TError> & {queryKey: DataTag<QueryKey, TData, TError>}
 
 export function useGetCaseDocuments<
     TData = Awaited<ReturnType<typeof getCaseDocuments>>,
@@ -1650,9 +1704,7 @@ export function useGetCaseDocuments<
         request?: SecondParameter<typeof customFetch>
     },
     queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>
-} {
+): UseQueryResult<TData, TError> & {queryKey: DataTag<QueryKey, TData, TError>} {
     const queryOptions = getGetCaseDocumentsQueryOptions(caseId, options)
 
     const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
@@ -1728,14 +1780,11 @@ export const getListDocumentCommentsQueryOptions = <
     const queryFn: QueryFunction<Awaited<ReturnType<typeof listDocumentComments>>> = ({signal}) =>
         listDocumentComments(documentId, {signal, ...requestOptions})
 
-    return {
-        queryKey,
-        queryFn,
-        enabled: !!documentId,
-        ...queryOptions,
-    } as UseQueryOptions<Awaited<ReturnType<typeof listDocumentComments>>, TError, TData> & {
-        queryKey: DataTag<QueryKey, TData, TError>
-    }
+    return {queryKey, queryFn, enabled: !!documentId, ...queryOptions} as UseQueryOptions<
+        Awaited<ReturnType<typeof listDocumentComments>>,
+        TError,
+        TData
+    > & {queryKey: DataTag<QueryKey, TData, TError>}
 }
 
 export type ListDocumentCommentsQueryResult = NonNullable<
@@ -1763,9 +1812,7 @@ export function useListDocumentComments<
         request?: SecondParameter<typeof customFetch>
     },
     queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>
-}
+): DefinedUseQueryResult<TData, TError> & {queryKey: DataTag<QueryKey, TData, TError>}
 export function useListDocumentComments<
     TData = Awaited<ReturnType<typeof listDocumentComments>>,
     TError = ErrorResponseDto,
@@ -1786,9 +1833,7 @@ export function useListDocumentComments<
         request?: SecondParameter<typeof customFetch>
     },
     queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>
-}
+): UseQueryResult<TData, TError> & {queryKey: DataTag<QueryKey, TData, TError>}
 export function useListDocumentComments<
     TData = Awaited<ReturnType<typeof listDocumentComments>>,
     TError = ErrorResponseDto,
@@ -1801,9 +1846,7 @@ export function useListDocumentComments<
         request?: SecondParameter<typeof customFetch>
     },
     queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>
-}
+): UseQueryResult<TData, TError> & {queryKey: DataTag<QueryKey, TData, TError>}
 
 export function useListDocumentComments<
     TData = Awaited<ReturnType<typeof listDocumentComments>>,
@@ -1817,9 +1860,7 @@ export function useListDocumentComments<
         request?: SecondParameter<typeof customFetch>
     },
     queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, TData, TError>
-} {
+): UseQueryResult<TData, TError> & {queryKey: DataTag<QueryKey, TData, TError>} {
     const queryOptions = getListDocumentCommentsQueryOptions(documentId, options)
 
     const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
@@ -1870,10 +1911,7 @@ export const postDocumentComment = async (
     return customFetch<postDocumentCommentResponse>(getPostDocumentCommentUrl(documentId), {
         ...options,
         method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            ...options?.headers,
-        },
+        headers: {'Content-Type': 'application/json', ...options?.headers},
         body: JSON.stringify(postCommentRequestDto),
     })
 }

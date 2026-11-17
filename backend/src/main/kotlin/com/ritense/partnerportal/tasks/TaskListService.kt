@@ -17,30 +17,16 @@
 package com.ritense.partnerportal.tasks
 
 import com.ritense.partnerportal.api.generated.model.CaseTasksDto
-import com.ritense.partnerportal.api.generated.model.TaskCaseDto
 import com.ritense.partnerportal.api.generated.model.TaskListDto
-import com.ritense.partnerportal.api.generated.model.TaskRowDto
 import com.ritense.partnerportal.cases.CASE_ZONE
-import com.ritense.partnerportal.cases.toCaseRow
 import com.ritense.partnerportal.config.CurrentUser
 import com.ritense.partnerportal.config.PartnerPortalProperties
 import com.ritense.partnerportal.exceptions.CaseNotFoundException
-import com.ritense.partnerportal.tasks.TaskListFilter.Companion.AFGEROND
-import com.ritense.partnerportal.tasks.TaskListFilter.Companion.OPEN
-import com.ritense.partnerportal.valtimo.ValtimoAuditEvent
 import com.ritense.partnerportal.valtimo.ValtimoClient
-import com.ritense.partnerportal.valtimo.ValtimoTask
 import org.springframework.stereotype.Service
 import java.time.Clock
-import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneOffset
 
-/**
- * Who may claim or submit is Valtimo's answer, not the portal's: a task is claimable when Valtimo
- * lists it as offered to the caller's team and nobody has it yet, and submittable when Valtimo
- * names the caller as its assignee.
- */
 @Service
 class TaskListService(
     private val valtimo: ValtimoClient,
@@ -49,8 +35,12 @@ class TaskListService(
 ) {
     fun mine(filter: TaskListFilter): TaskListDto {
         val me = CurrentUser.username()
-        val cases = visibleCases()
-        val open = valtimo.myOpenTasks().mapNotNull { task -> cases[task.caseDocumentId]?.let { task.toRow(it, me, claimable = true) } }
+        val cases = valtimo.visibleTaskCases(props)
+        val today = LocalDate.now(clock)
+        val open =
+            valtimo.myOpenTasks().mapNotNull { task ->
+                cases[task.caseDocumentId]?.let { task.toRow(it, me, claimable = true, today) }
+            }
         val afgerond =
             cases.values.flatMap { case ->
                 valtimo.completedTasks(case.id).filter { it.user == me }.map { it.toRow(case) }
@@ -82,67 +72,17 @@ class TaskListService(
     }
 
     fun forCase(caseId: String): CaseTasksDto {
-        val case = visibleCases()[caseId] ?: throw CaseNotFoundException(caseId)
+        val case = valtimo.visibleTaskCases(props)[caseId] ?: throw CaseNotFoundException(caseId)
         val me = CurrentUser.username()
         val claimable = valtimo.myOpenTasks().map { it.id }.toSet()
         return CaseTasksDto(
             open =
                 valtimo
-                    .tasks(ALL)
+                    .tasks(ALL_TASKS)
                     .filter { it.caseDocumentId == caseId }
-                    .map { it.toRow(case, me, claimable = it.id in claimable) }
+                    .map { it.toRow(case, me, claimable = it.id in claimable, LocalDate.now(clock)) }
                     .sortedBy { it.uiterlijk },
             afgerond = valtimo.completedTasks(caseId).map { it.toRow(case) }.sortedByDescending { it.afgerondOp },
         )
-    }
-
-    private fun visibleCases(): Map<String, TaskCaseDto> =
-        valtimo.searchCases().map { it.toCaseRow(props) }.associate {
-            it.id to TaskCaseDto(id = it.id, naam = it.naam, zaaknummer = it.zaaknummer, soort = it.soort)
-        }
-
-    private fun ValtimoTask.toRow(
-        case: TaskCaseDto,
-        me: String,
-        claimable: Boolean,
-    ): TaskRowDto {
-        // Valtimo parses the BPMN's date string at UTC midnight, so the UTC date is the deadline.
-        val uiterlijk = due?.let { Instant.parse(it).atOffset(ZoneOffset.UTC).toLocalDate() }
-        return TaskRowDto(
-            id = id,
-            naam = name,
-            beschrijving = description,
-            status = OPEN,
-            dossier = case,
-            voor = assignedTeam?.title,
-            uiterlijk = uiterlijk?.toString(),
-            verlopen = uiterlijk != null && uiterlijk.isBefore(LocalDate.now(clock)),
-            assignee = assignee,
-            canClaim = claimable && assignee == null,
-            canSubmit = assignee == me,
-            afgerondOp = null,
-            afgerondDoor = null,
-        )
-    }
-
-    private fun ValtimoAuditEvent.toRow(case: TaskCaseDto): TaskRowDto =
-        TaskRowDto(
-            id = null,
-            naam = taskName.orEmpty(),
-            beschrijving = null,
-            status = AFGEROND,
-            dossier = case,
-            voor = null,
-            uiterlijk = null,
-            verlopen = false,
-            assignee = null,
-            canClaim = false,
-            canSubmit = false,
-            afgerondOp = occurredOn,
-            afgerondDoor = user,
-        )
-
-    companion object {
-        private const val ALL = "ALL"
     }
 }

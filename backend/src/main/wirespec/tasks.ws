@@ -57,3 +57,23 @@ endpoint GetCaseTasks GET /api/v1/cases/{caseId: String}/tasks -> {
     404 -> ErrorResponseDto
     500 -> ErrorResponseDto
 }
+
+/*
+ One open task with its prefilled form, as a JSON string forwarded unchanged. `readOnly` when the
+ caller may not submit it (not theirs, or another team's task on their case).
+
+ Found through Valtimo's own task list rather than its single-task endpoint, which answers 200,
+ 403 or 204 depending on why a task is out of reach: absent from the list is one neutral 404.
+*/
+type TaskDetailDto {
+    task: TaskRowDto,
+    formDefinition: String?,
+    readOnly: Boolean
+}
+
+endpoint GetTask GET /api/v1/tasks/{taskId: String} -> {
+    200 -> TaskDetailDto
+    403 -> ErrorResponseDto
+    404 -> ErrorResponseDto
+    500 -> ErrorResponseDto
+}

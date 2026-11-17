@@ -17,17 +17,23 @@
 package com.ritense.partnerportal.tasks
 
 import com.ritense.partnerportal.api.generated.endpoint.GetCaseTasks
+import com.ritense.partnerportal.api.generated.endpoint.GetTask
 import com.ritense.partnerportal.api.generated.endpoint.GetTasks
 import org.springframework.web.bind.annotation.RestController
 
 interface TaskApi :
     GetTasks.Handler,
-    GetCaseTasks.Handler
+    GetCaseTasks.Handler,
+    GetTask.Handler
 
 @RestController
 class TaskController(
     private val taskListService: TaskListService,
+    private val taskDetailService: TaskDetailService,
 ) : TaskApi {
+    override suspend fun getTask(request: GetTask.Request): GetTask.Response<*> =
+        GetTask.Response200(body = taskDetailService.detail(request.path.taskId))
+
     override suspend fun getTasks(request: GetTasks.Request): GetTasks.Response<*> =
         GetTasks.Response200(
             body =

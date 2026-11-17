@@ -17,6 +17,7 @@
 package com.ritense.partnerportal.valtimo
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties
+import tools.jackson.databind.JsonNode
 
 /**
  * Spring Data's `PageImpl` has no deserialising constructor, so every paged Valtimo response is
@@ -59,6 +60,17 @@ data class ValtimoTask(
     val assignee: String? = null,
     val assignedTeam: ValtimoTeamRef? = null,
     val taskDefinitionKey: String? = null,
+)
+
+@JsonIgnoreProperties(ignoreUnknown = true)
+data class ValtimoTaskForm(
+    val processLinkId: String,
+    val properties: ValtimoTaskFormProperties = ValtimoTaskFormProperties(),
+)
+
+@JsonIgnoreProperties(ignoreUnknown = true)
+data class ValtimoTaskFormProperties(
+    val prefilledForm: JsonNode? = null,
 )
 
 @JsonIgnoreProperties(ignoreUnknown = true)
