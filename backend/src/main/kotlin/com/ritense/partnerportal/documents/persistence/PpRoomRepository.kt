@@ -39,16 +39,7 @@ interface PpRoomRepository : JpaRepository<PpRoom, UUID> {
         kind: String,
     ): List<PpRoom>
 
-    /**
-     * One statement because it has to be one decision: read-then-write would let two clients both
-     * see `seeded_on IS NULL` and both import, and a CRDT merges rather than overwrites, so the
-     * duplicate would be permanent. Returns 1 for the winner and 0 for everyone else.
-     *
-     * The claim is a **lease**, taken before the import it authorizes arrives, so a winner that
-     * never delivers does not leave a room seeded and empty forever. The emptiness test is a
-     * correlated `NOT EXISTS` here rather than a prior read for the same reason the claim is one
-     * statement.
-     */
+    /** One statement, so it is one decision; and a lease, so a winner that never delivers frees it. */
     @Modifying
     @Query(
         """
@@ -67,11 +58,7 @@ interface PpRoomRepository : JpaRepository<PpRoom, UUID> {
         @Param("staleBefore") staleBefore: Instant,
     ): Int
 
-    /**
-     * Two partners pressing `Versie vastleggen` at once both read `committed_version = 1` and both
-     * intend to write 2; the `WHERE` lets exactly one through, and `uq_pp_document_version` is the
-     * second line of the same defence. Returns 1 or 0.
-     */
+    /** Two writers both read version 1 and both intend 2; the `WHERE` lets exactly one through. */
     @Modifying
     @Query(
         """
@@ -87,11 +74,7 @@ interface PpRoomRepository : JpaRepository<PpRoom, UUID> {
         @Param("committedOn") committedOn: Instant,
     ): Int
 
-    /**
-     * Both directions of the ready toggle, because it is one assignment either way — a withdrawal
-     * passes nulls. No conditional `WHERE`: unlike the two above this settles no race, and a
-     * redundant call in either direction is an allowed outcome rather than a lost one.
-     */
+    /** No conditional `WHERE`: this settles no race, and a redundant toggle is an allowed outcome. */
     @Modifying(clearAutomatically = true)
     @Query(
         """

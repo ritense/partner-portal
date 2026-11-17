@@ -27,10 +27,7 @@ interface SectionReadyPanelProps {
     onWithdraw: () => Promise<void>
 }
 
-/**
- * Gereed is a signal, not a lock: the section stays editable either way, and withdrawing is open
- * to everyone who may write it rather than to the author alone.
- */
+/** Gereed is a signal, not a lock: the section stays editable, and anyone who may write may withdraw. */
 export function SectionReadyPanel({
     compartment,
     disabled,

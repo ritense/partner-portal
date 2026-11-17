@@ -122,8 +122,7 @@ class CollabReauthorizerTest {
         givenTheDocumentExists()
         whenever(documents.findById(compartmentId)).thenReturn(Optional.of(compartmentRoom))
 
-        // One person, two rooms: the case document they still work on, and the section whose
-        // behandelaar has just been changed to somebody else.
+        // One person, two rooms: a document they keep, and a section just handed to someone else.
         val stillOnTheFile = socketOf("j.jansen@farmabv.nl")
         val offTheSection = socketOf("j.jansen@farmabv.nl", roomId = compartmentId)
 

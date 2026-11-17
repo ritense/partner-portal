@@ -21,11 +21,7 @@ interface LockedCompartmentProps {
     compartment: FormCompartmentDto
 }
 
-/**
- * A section this browser never joins. It names its owner on purpose — the Betrokken line above
- * already does, so concealing it here would hide nothing while making the form harder to talk
- * about — and names nothing else: no fields arrive with it, let alone values.
- */
+/** Naming the owner is deliberate: the Betrokken line above already does, so it conceals nothing. */
 export function LockedCompartment({compartment}: LockedCompartmentProps) {
     const {t} = useTranslation()
 

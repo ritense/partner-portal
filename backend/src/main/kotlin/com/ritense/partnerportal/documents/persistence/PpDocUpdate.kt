@@ -27,8 +27,8 @@ import java.util.UUID
 
 /**
  * One Yjs update's payload, in arrival order. [payload] is the raw update with the protocol
- * framing stripped — the same shape `Y.encodeStateAsUpdate(doc)` produces, so a future compaction
- * baseline and a keystroke are the same kind of row and replay need not know which it is reading.
+ * framing stripped — the same shape `Y.encodeStateAsUpdate(doc)` produces, so a compaction baseline
+ * and a keystroke are the same kind of row and replay need not know which it is reading.
  *
  * Nothing in this backend can interpret it, and nothing needs to: `Y.applyUpdate` is commutative,
  * associative and idempotent, so replaying the log in `seq` order converges.

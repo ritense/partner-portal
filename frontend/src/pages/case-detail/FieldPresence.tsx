@@ -20,11 +20,7 @@ interface FieldPresenceProps {
     people: FormPresentUser[]
 }
 
-/**
- * The form's answer to the editor's caret labels, which a set of separate inputs has nowhere to
- * draw. The local user is in the list on purpose: seeing your own marker is what makes the colours
- * legible when somebody else's appears beside it.
- */
+/** The local user is in the list on purpose: own marker first makes the other colours legible. */
 export function FieldPresence({people}: FieldPresenceProps) {
     const {t} = useTranslation()
 

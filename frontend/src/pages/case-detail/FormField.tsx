@@ -29,11 +29,6 @@ interface FormFieldProps {
     onFocus: (field: string | undefined) => void
 }
 
-/**
- * Long text is held as a `Y.Text` so two people editing the same paragraph merge rather than
- * overwrite; a short value is a plain map entry, where last-write-wins is the honest behaviour for
- * a one-line answer and a character-level CRDT would be ceremony.
- */
 export function FormField({veld, values, readOnly, peers, onFocus}: FormFieldProps) {
     const value = useYValue(values, veld.key)
     const long = veld.veldType === 'textarea'
@@ -68,9 +63,7 @@ export function FormField({veld, values, readOnly, peers, onFocus}: FormFieldPro
     )
 }
 
-// `observeDeep` rather than `observe`, because a keystroke inside a `Y.Text` held by the map is a
-// change to the text and not to the map. The local edit comes back through the same observer, so
-// the input stays controlled with no second source of truth.
+// `observeDeep`: a keystroke inside a `Y.Text` the map holds is a change to the text, not the map.
 function useYValue(values: Y.Map<unknown>, key: string): string {
     const [value, setValue] = useState(() => read(values, key))
 

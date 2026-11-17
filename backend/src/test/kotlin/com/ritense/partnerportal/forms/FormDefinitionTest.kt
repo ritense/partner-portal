@@ -26,16 +26,10 @@ import tools.jackson.module.kotlin.jacksonObjectMapper
 import java.nio.file.Files
 import java.nio.file.Path
 
-/**
- * `additionalProperties: false` at every level of the case definition means a pointer that
- * addresses nothing would be rejected by Valtimo's schema validation — an opaque 400, the first
- * time somebody marked a section ready. Hence a test rather than a careful read.
- */
 class FormDefinitionTest {
     private val mapper = jacksonObjectMapper()
 
-    // Read off disk rather than copied here: a copy is the thing that would stop agreeing with
-    // what the bootstrap deploys.
+    // Read off disk rather than copied here: a copy would stop agreeing with what bootstrap deploys.
     private val schema: JsonNode =
         mapper.readTree(
             Files.readString(
@@ -76,11 +70,6 @@ class FormDefinitionTest {
         }
     }
 
-    /**
-     * The drift guard. The form definition and the widget tab are two files that must agree, and
-     * nothing generates one from the other: a field added here but not there comes back empty in
-     * the browser with no error anywhere.
-     */
     @Test
     fun `every scalar field has a column in the deployed widget tab, pointing at the same path`() {
         val columns = scalarColumns()
@@ -98,11 +87,7 @@ class FormDefinitionTest {
         }
     }
 
-    /**
-     * The access data rides the same widget as the values, so it drifts the same way: without
-     * these columns every audience resolves against an empty context, which reads as "nobody owns
-     * anything" rather than as an error.
-     */
+    // Without these columns every audience resolves against an empty context, which is silent.
     @Test
     fun `the widget tab carries the sections and behandelaar columns the audiences resolve against`() {
         val columns = scalarColumns()
@@ -124,8 +109,7 @@ class FormDefinitionTest {
                     widget shouldNotBe null
                 }
                 val properties = checkNotNull(widget).path("properties")
-                // `toList()` first: Jackson 3's JsonNode has a `map(Function)` of its own, which
-                // silently wins over the stdlib one and applies the lambda to the array itself.
+                // `toList()` first: Jackson 3's `JsonNode.map(Function)` silently wins over the stdlib one.
                 val columns = properties.path("columns").toList().map { it.path("key").asString() }
 
                 properties.path("collection").asString() shouldBe "doc:${veld.pointer}"
@@ -183,8 +167,7 @@ class FormDefinitionTest {
         declares("/rapidReview/ditBestaatNiet") shouldBe false
     }
 
-    // Each segment is a key under its parent's `properties`. An array is addressed whole or not at
-    // all, by the rule that no array may span two compartments, so no segment ever indexes into one.
+    // No segment ever indexes into an array: by rule, no array may span two compartments.
     private fun declares(pointer: String): Boolean {
         var node: JsonNode = schema
         pointer.trim('/').split('/').forEach { segment ->
@@ -211,9 +194,7 @@ class FormDefinitionTest {
             .toList()
 
     private companion object {
-        // The `custom` case tab the portal draws the form on, not a tab of its own:
-        // `case_widget_tab` has a foreign key to `case_tab`, so an unreferenced widget tab cannot
-        // be deployed at all.
+        // The `custom` case tab itself: `case_widget_tab` has a foreign key to `case_tab`.
         const val FORM_WIDGET_TAB = "risicoduiding"
     }
 }

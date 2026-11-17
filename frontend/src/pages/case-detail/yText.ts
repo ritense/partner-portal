@@ -16,11 +16,8 @@
 import * as Y from 'yjs'
 
 /**
- * The smallest edit that produces what was typed: the unchanged head and tail are left alone, so
- * a remote edit elsewhere in the same paragraph survives rather than being replaced by this
- * browser's whole copy of the text. This is what a `<textarea>` costs that a ProseMirror binding
- * gives for free — the DOM hands over a whole string, and a whole string written back would
- * delete and reinsert every character.
+ * A `<textarea>` hands back a whole string; writing that whole string back would delete and
+ * reinsert every character, throwing away a remote edit elsewhere in the same paragraph.
  */
 export function mergeInto(text: Y.Text, next: string) {
     const previous = text.toString()

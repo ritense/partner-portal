@@ -111,12 +111,7 @@ class DocumentVersionService(
         version: Int,
     ): String = "${liveName.substringBeforeLast('.', liveName)} v$version.html"
 
-    /**
-     * A document room, by id. A compartment room is refused here rather than being allowed to
-     * reach [commit] with no file to name the snapshot after — and refused with the same answer as
-     * a document on a case the caller cannot see, since distinguishing the two would confirm which
-     * ids exist.
-     */
+    /** A compartment room is refused like an invisible case: telling them apart confirms which ids exist. */
     private fun document(documentId: UUID): PpRoom =
         documents
             .findById(documentId)

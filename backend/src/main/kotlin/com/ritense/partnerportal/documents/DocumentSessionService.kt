@@ -117,9 +117,6 @@ class DocumentSessionService(
      * The handshake's question, answered without throwing: a WebSocket upgrade has no exception
      * handler behind it, so a thrown `AccessDeniedException` would become a 500 the browser
      * cannot read.
-     *
-     * A file has no compartments, so case visibility is the whole of it — a compartment room asks
-     * a second question, and asks it in `RoomAccessService` instead.
      */
     @Transactional(readOnly = true)
     fun mayEdit(documentId: UUID): Boolean {

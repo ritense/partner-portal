@@ -39,14 +39,8 @@ function relayUrl(): string {
 }
 
 /**
- * `useCollaborativeDoc`'s shape with a `Y.Map` instead of a ProseMirror binding, including the two
- * rules that make that hook correct: the doc is created during render so the fields can bind to it
- * immediately, and it is never destroyed on unmount, because StrictMode's double mount would
- * otherwise come back with a cancelled awareness heartbeat. A compartment room goes down the same
- * `/ws/documents` path as a file — the relay keys on a room id and does not care which kind it is.
- *
- * [user] must be referentially stable: it is an effect dependency, and a fresh object each render
- * would re-announce the local user to the whole room each render.
+ * The doc is made during render and never destroyed: StrictMode's double mount would otherwise
+ * come back with a cancelled awareness heartbeat. [user] must be referentially stable.
  */
 export function useCollaborativeForm(
     roomId: string | undefined,
@@ -67,7 +61,7 @@ export function useCollaborativeForm(
 
     const [peers, setPeers] = useState<FormPresentUser[]>([])
 
-    // Through a ref so the socket is not torn down and rebuilt whenever the caller re-renders.
+    // A ref, so a caller's re-render does not tear the socket down and rebuild it.
     const nudged = useRef(onNudge)
     useEffect(() => {
         nudged.current = onNudge
@@ -78,8 +72,7 @@ export function useCollaborativeForm(
         const {doc, awareness} = session
 
         const provider = new WebsocketProvider(relayUrl(), roomId, doc, {
-            // Handlers first, then connect: the provider emits its first `status` synchronously
-            // from `connect()`, and a listener registered afterwards would miss it.
+            // Handlers first: `connect()` emits its first `status` synchronously.
             connect: false,
             awareness,
             disableBc: true,
@@ -87,9 +80,6 @@ export function useCollaborativeForm(
                 event.code !== POLICY_VIOLATION && event.code !== AUTHORIZATION_EXPIRED,
         })
 
-        // The server's payload-less nudge, on this compartment's own socket: a section marked
-        // ready elsewhere changes this room's ready flag and nothing else, so the answer is to
-        // refetch the form rather than to read anything off the frame.
         provider.messageHandlers[PP_ROOM_CHANGED] = () => nudged.current?.()
 
         provider.on('status', ({status}: {status: string}) => {
@@ -114,8 +104,7 @@ export function useCollaborativeForm(
         return () => provider.destroy()
     }, [roomId, session])
 
-    // Registered before the local user is announced below, so that announcement is the first
-    // `change` this sees.
+    // Must stay above the announcement below, so that announcement is the first `change` it sees.
     useEffect(() => {
         if (!session) return
         const {awareness} = session
@@ -149,8 +138,7 @@ export function useCollaborativeForm(
     }
 }
 
-// Awareness state is whatever each client chose to put there, so everything is checked rather
-// than cast.
+// Awareness state is whatever a client chose to put there, so everything is checked, not cast.
 function peersOf(awareness: Awareness): FormPresentUser[] {
     const byUsername = new Map<string, FormPresentUser>()
 
@@ -176,8 +164,6 @@ function peersOf(awareness: Awareness): FormPresentUser[] {
     return [...byUsername.values()].sort((a, b) => a.name.localeCompare(b.name, 'nl'))
 }
 
-// Two codes mean "stop" and mean opposite things: 1008 is "you may not be here", 4401 is "we can
-// no longer prove who you are". Neither is worth reconnecting into.
 const POLICY_VIOLATION = 1008
 const AUTHORIZATION_EXPIRED = 4401
 

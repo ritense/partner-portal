@@ -21,11 +21,7 @@ import org.springframework.core.io.support.PathMatchingResourcePatternResolver
 import org.springframework.stereotype.Component
 import tools.jackson.databind.ObjectMapper
 
-/**
- * Read at startup rather than per request: a definition that does not parse, or that names a
- * compartment twice, is a deployment mistake, and the moment to find out is the one where nobody
- * is looking at a half-rendered form.
- */
+/** Read at startup, not per request: a definition that does not parse is a deployment mistake. */
 @Component
 class FormDefinitionLoader(
     mapper: ObjectMapper,
@@ -54,7 +50,6 @@ class FormDefinitionLoader(
             try {
                 mapper.readValue(json, FormDefinition::class.java)
             } catch (invalid: RuntimeException) {
-                // Named by its source, so a failure says which file to go and look at.
                 throw IllegalStateException("Form definition $source could not be read: ${invalid.message}", invalid)
             }
     }

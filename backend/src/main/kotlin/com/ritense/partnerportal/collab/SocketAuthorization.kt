@@ -43,11 +43,7 @@ class SocketAuthorization(
 ) {
     private val refresh = RefreshTokenOAuth2AuthorizedClientProvider()
 
-    /**
-     * Two nested questions, both answered as one verdict: the case, which every room asks, and
-     * then the compartment, which only a form room has. A `behandelaar` change costs someone a
-     * section without costing them the case, and that is still a denial of this socket.
-     */
+    /** A `behandelaar` change costs the compartment without costing the case, and still denies this socket. */
     fun check(
         identity: SocketIdentity,
         room: PpRoom,

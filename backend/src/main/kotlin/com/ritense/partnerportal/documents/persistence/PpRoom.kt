@@ -23,12 +23,7 @@ import jakarta.persistence.Table
 import java.time.Instant
 import java.util.UUID
 
-/**
- * One collaborative room, of either kind. They share a table because everything that touches a
- * room — the relay, the registry, the re-authorizer, the seed claim, the comment nudge — needs
- * only the id and the case behind it. A document room has a Valtimo file; a compartment room has
- * no file at all, and its values live in the case document's JSON.
- */
+/** One room of either kind: a document room has a Valtimo file, a compartment room has none. */
 @Entity
 @Table(name = "pp_room")
 class PpRoom(
@@ -47,8 +42,7 @@ class PpRoom(
     val valtimoResourceId: String? = null,
     @Column(name = "compartment_key", length = 64)
     val compartmentKey: String? = null,
-    // The next two are written only by the conditional updates in PpRoomRepository, never by a
-    // setter: each one is a race settled in SQL, and a read-then-write here would lose it.
+    // The next two are written only by PpRoomRepository's conditional updates, never by a setter.
     @Column(name = "seeded_on")
     val seededOn: Instant? = null,
     @Column(name = "committed_version", nullable = false)

@@ -37,8 +37,7 @@ interface CaseTabPanelProps {
  */
 const DOCUMENTS_CONTENT_KEY = 'documenten'
 
-// `custom` for the same reason the one above is, plus one: a `formio` tab would need a renderer
-// neither half of this project has.
+// `custom`, because a `formio` tab would need a renderer neither half of this project has.
 const FORM_CONTENT_KEY = 'risicoduiding'
 
 /**

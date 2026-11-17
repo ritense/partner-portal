@@ -29,13 +29,6 @@ import org.springframework.transaction.annotation.Transactional
 import tools.jackson.databind.JsonNode
 import java.util.UUID
 
-/**
- * What the relay is allowed to do for one socket. The room id is all a socket carries, so this is
- * where a room id becomes an access level — `WRITE` and `READ` both join, `NONE` is never let in,
- * and the relay itself never learns why.
- *
- * A document room keeps the single question it always had, because a file has no compartments.
- */
 @Service
 class RoomAccessService(
     private val rooms: PpRoomRepository,
@@ -45,10 +38,7 @@ class RoomAccessService(
     private val valtimo: ValtimoClient,
     private val props: PartnerPortalProperties,
 ) {
-    /**
-     * The handshake's question, answered without throwing: a WebSocket upgrade has no exception
-     * handler behind it, so a refusal has to be a level rather than a 500 the browser cannot read.
-     */
+    /** Never throws: a WebSocket upgrade has no exception handler behind it, so refusal is a level. */
     @Transactional(readOnly = true)
     fun forRoom(roomId: UUID): FormAccess {
         val room = rooms.findById(roomId).orElse(null) ?: return FormAccess.NONE
@@ -61,11 +51,7 @@ class RoomAccessService(
             .getOrDefault(FormAccess.NONE)
     }
 
-    /**
-     * The same question on the re-authorization sweep, where the credential is supplied rather
-     * than ambient. The case has already been proven visible by the caller, which is why only the
-     * compartment is re-resolved here.
-     */
+    /** The caller has already proven the case visible, so only the compartment is re-resolved. */
     fun recheck(
         room: PpRoom,
         case: ValtimoCaseRow,

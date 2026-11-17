@@ -26,11 +26,7 @@ import org.springframework.security.oauth2.core.oidc.OidcIdToken
 import org.springframework.security.oauth2.core.oidc.user.DefaultOidcUser
 import java.time.Instant
 
-/**
- * The claim shapes a real Keycloak ID token arrives in. `realm_access` is a nested object rather
- * than a flat list, and it is absent from a partner's token entirely — which is the ordinary case,
- * not an error.
- */
+/** `realm_access` is a nested object, and absent from a partner's token — the ordinary case. */
 class CurrentUserTest {
     @AfterEach
     fun tearDown() = SecurityContextHolder.clearContext()
@@ -64,7 +60,6 @@ class CurrentUserTest {
 
     @Test
     fun `a principal that is not an OIDC user has no roles`() {
-        // The scheduler's own threads, and every test that signs in with a plain token.
         SecurityContextHolder.getContext().authentication =
             UsernamePasswordAuthenticationToken("j.jansen@farmabv.nl", "n/a", emptyList())
 

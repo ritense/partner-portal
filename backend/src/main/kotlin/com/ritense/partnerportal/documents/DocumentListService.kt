@@ -67,8 +67,7 @@ class DocumentListService(
     /** Files the portal has never been asked to open are absent, and read as `concept`. */
     private fun versionsOn(caseId: String): Map<String, FileVersion> {
         val caseUuid = runCatching { UUID.fromString(caseId) }.getOrNull() ?: return emptyMap()
-        // Document rooms only: a form compartment is a room on the same case with no file behind
-        // it, and it has no business in a list of the case's files.
+        // Document rooms only: a compartment room is on the same case but has no file behind it.
         val live = documents.findAllByCaseIdAndKind(caseUuid, PpRoom.KIND_DOCUMENT)
         if (live.isEmpty()) return emptyMap()
 

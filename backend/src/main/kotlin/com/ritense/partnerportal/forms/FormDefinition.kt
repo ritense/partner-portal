@@ -18,12 +18,7 @@ package com.ritense.partnerportal.forms
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties
 
-/**
- * One case definition's compartments, as deployed configuration. It lives in the portal rather
- * than in the case bundle because Valtimo cannot enforce field-level access and offers no way to
- * read such a file back. Only the static half is here: which sections a *particular* case has and
- * who handles each is read off the case document at request time.
- */
+/** Portal-side rather than in the case bundle: Valtimo offers no way to read such a file back. */
 @JsonIgnoreProperties(ignoreUnknown = true)
 data class FormDefinition(
     val caseDefinitionKey: String,
@@ -44,11 +39,7 @@ data class FormDefinition(
     fun compartment(key: String): FormCompartment? = byKey[key]
 }
 
-/**
- * [sectie] names the `secties.<key>` subtree this compartment owns, which is both what an `owner`
- * clause resolves against and what decides whether the compartment applies to a case at all: one
- * absent from `formConfig.sections` is not offered, rather than offered and refused.
- */
+/** A compartment whose [sectie] is absent from `formConfig.sections` is not offered at all. */
 @JsonIgnoreProperties(ignoreUnknown = true)
 data class FormCompartment(
     val key: String,
@@ -71,11 +62,7 @@ data class FormCompartment(
     }
 }
 
-/**
- * Who may write and who may read, as clauses resolved per request. Three forms, and only three:
- * `owner` is the username in this compartment's `secties.<key>.behandelaar`, `participants` is
- * everyone in the case's `$.participants`, and `role:X` is a realm-role test.
- */
+/** `owner` resolves to `secties.<key>.behandelaar`, `participants` to the case's `$.participants`. */
 @JsonIgnoreProperties(ignoreUnknown = true)
 data class FormAudience(
     val write: List<String> = emptyList(),
@@ -95,14 +82,6 @@ data class FormAudience(
     }
 }
 
-/**
- * [pointer] is the field's identity in both directions: the seed reads the current value out of
- * the case document with it, and the write-back walks it to build a partial `content` object that
- * touches exactly the keys it names.
- *
- * A `rijen` field is the one non-scalar: it owns a whole array, and [kolommen] names the keys of
- * the objects in it.
- */
 @JsonIgnoreProperties(ignoreUnknown = true)
 data class FormVeld(
     val key: String,
@@ -129,11 +108,7 @@ data class FormKolom(
     val label: String,
 )
 
-/**
- * The widget column a scalar field's value arrives under. Prefixed with the compartment, because
- * one widget carries every compartment's fields and two compartments may well both have a
- * `plaatsbepaling`.
- */
+/** Compartment-prefixed: one widget carries every compartment's fields, and keys repeat. */
 fun columnKey(
     compartment: FormCompartment,
     veld: FormVeld,
@@ -145,7 +120,6 @@ fun rowsWidgetKey(
     veld: FormVeld,
 ): String = "${compartment.key}-${veld.key}"
 
-/** The widget columns carrying the access data rather than a form value. */
 const val SECTIONS_COLUMN = "meta.sections"
 
 fun behandelaarColumn(sectie: String): String = "meta.behandelaar.$sectie"

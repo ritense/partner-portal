@@ -30,23 +30,14 @@ object CurrentUser {
     /** The signed-in partner, or `unknown` on a thread with no security context (the scheduler). */
     fun username(): String = usernameOf(SecurityContextHolder.getContext().authentication)
 
-    /**
-     * The same spelling for an `Authentication` carried somewhere else — a socket's captured
-     * identity, re-asked about from the scheduler long after its request thread ended.
-     */
     fun usernameOf(authentication: Authentication?): String =
         (authentication?.principal as? OidcUser)?.preferredUsername
             ?: authentication?.name
             ?: UNKNOWN
 
-    /** What a `role:` audience clause is tested against. */
     fun realmRoles(): Set<String> = realmRolesOf(SecurityContextHolder.getContext().authentication)
 
-    /**
-     * Keycloak's realm roles, off the ID token's `realm_access.roles`. An absent claim is an
-     * empty set rather than a failure: every caller's next question is "is this one role in
-     * there", and for a partner the honest answer to that is no.
-     */
+    /** Off the ID token, which needs a second Keycloak mapper: the stock one writes the access token. */
     fun realmRolesOf(authentication: Authentication?): Set<String> {
         val realmAccess = (authentication?.principal as? OidcUser)?.claims?.get(REALM_ACCESS) as? Map<*, *> ?: return emptySet()
         val roles = realmAccess[ROLES] as? Collection<*> ?: return emptySet()

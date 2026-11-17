@@ -73,8 +73,6 @@ class FormContentTest {
 
     @Test
     fun `a cleared field is an empty string, never null and never absent`() {
-        // Null would fail "type": "string" against the draft-07 schema, and leaving the key out
-        // would leave the old value standing — Valtimo applies only the difference.
         contentOf(fms, """{"plaatsbepaling": "", "ervaring": null}""") shouldBe
             """{"secties":{"fms":{"plaatsbepaling":"","ervaring":""}}}"""
     }
@@ -86,8 +84,6 @@ class FormContentTest {
 
     @Test
     fun `a key the definition does not declare is not written at all`() {
-        // The write is built from the deployed definition rather than from the posted object, so
-        // no browser can reach a key — behandelaar above all — that is not a form field.
         contentOf(fms, """{"plaatsbepaling": "x", "ervaring": "y", "behandelaar": "ik@example.com"}""") shouldBe
             """{"secties":{"fms":{"plaatsbepaling":"x","ervaring":"y"}}}"""
     }
@@ -105,12 +101,7 @@ class FormContentTest {
         contentOf(acties, """{"controlActions": "niet eens een lijst"}""") shouldBe """{"controlActions":[]}"""
     }
 
-    /**
-     * The constraint the whole write path rests on: Valtimo's diff-merge can only keep two
-     * compartments out of each other's way if their subtrees are disjoint, and array-index
-     * removals survive its patch filter, so two compartments sharing an array would truncate each
-     * other.
-     */
+    // Array-index removals do survive Valtimo's patch filter, so a shared array would truncate.
     @Test
     fun `no compartment in the shipped definition writes inside another's subtree`() {
         val shipped =
@@ -132,7 +123,6 @@ class FormContentTest {
         }
     }
 
-    // Equal, or one a prefix of the other at a segment boundary.
     private fun overlaps(
         one: String,
         other: String,

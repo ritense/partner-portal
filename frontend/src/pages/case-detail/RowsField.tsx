@@ -27,11 +27,6 @@ interface RowsFieldProps {
     readOnly: boolean
 }
 
-/**
- * The one repeating field. A `Y.Array` of `Y.Map` rather than a flat map entry, so two people
- * adding a row at the same moment end up with two rows instead of one overwriting the other —
- * which a JSON array held as a single value could not do.
- */
 export function RowsField({veld, values, readOnly}: RowsFieldProps) {
     const {t} = useTranslation()
     const rows = useRows(values, veld.key)
@@ -136,8 +131,7 @@ function RowCell({
     )
 }
 
-// A re-rendered copy of the array, not the array itself: React compares by identity, and a
-// `Y.Array` mutates in place.
+// The revision counter earns its keep: a `Y.Array` mutates in place and React compares by identity.
 function useRows(values: Y.Map<unknown>, key: string): Y.Array<Y.Map<unknown>> | undefined {
     const [, setRevision] = useState(0)
 
