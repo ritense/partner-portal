@@ -622,10 +622,55 @@
     gap: 1.25rem;
     max-width: 48rem;
   }
+
+  // A section this browser is not in: no fields arrived, so the card is the whole of it.
+  &--locked {
+    background: var(--pp-page-bg);
+    border-style: dashed;
+
+    h3 {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      color: var(--pp-text-muted);
+    }
+  }
+
+  &__locked-note {
+    margin: 0;
+    font-size: 0.9375rem;
+    color: var(--pp-text-muted);
+    max-width: 48rem;
+  }
 }
 
 .form-field {
   position: relative;
+}
+
+.rows-field {
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  th {
+    text-align: left;
+    padding: 0 0.5rem 0.375rem 0;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--pp-text-muted);
+  }
+
+  td {
+    padding: 0 0.5rem 0.5rem 0;
+    vertical-align: top;
+  }
+
+  &__actions {
+    width: 2.5rem;
+    padding-right: 0;
+  }
 }
 
 // Floated over the field's top-right corner, clear of Carbon's own label on the left of that line.

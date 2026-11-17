@@ -16,6 +16,7 @@
 
 package com.ritense.partnerportal.config
 
+import org.springframework.security.core.Authentication
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.security.oauth2.core.oidc.user.OidcUser
 
@@ -27,12 +28,16 @@ import org.springframework.security.oauth2.core.oidc.user.OidcUser
  */
 object CurrentUser {
     /** The signed-in partner, or `unknown` on a thread with no security context (the scheduler). */
-    fun username(): String {
-        val authentication = SecurityContextHolder.getContext().authentication ?: return UNKNOWN
-        return (authentication.principal as? OidcUser)?.preferredUsername
-            ?: authentication.name
+    fun username(): String = usernameOf(SecurityContextHolder.getContext().authentication)
+
+    /**
+     * The same spelling for an `Authentication` carried somewhere else — a socket's captured
+     * identity, re-asked about from the scheduler long after its request thread ended.
+     */
+    fun usernameOf(authentication: Authentication?): String =
+        (authentication?.principal as? OidcUser)?.preferredUsername
+            ?: authentication?.name
             ?: UNKNOWN
-    }
 
     private const val UNKNOWN = "unknown"
 }

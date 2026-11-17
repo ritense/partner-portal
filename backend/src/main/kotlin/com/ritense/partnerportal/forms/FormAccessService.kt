@@ -17,8 +17,12 @@
 package com.ritense.partnerportal.forms
 
 import com.ritense.partnerportal.cases.CaseDetailService
+import com.ritense.partnerportal.cases.columns
+import com.ritense.partnerportal.cases.strings
+import com.ritense.partnerportal.config.PartnerPortalProperties
 import com.ritense.partnerportal.valtimo.ValtimoCaseRow
 import org.springframework.stereotype.Service
+import tools.jackson.databind.JsonNode
 
 enum class FormAccess {
     WRITE,
@@ -29,17 +33,75 @@ enum class FormAccess {
     val wire: String get() = name.lowercase()
 }
 
+/**
+ * The per-case half of an audience: who is on the case, who handles each section, and which
+ * sections this case has at all. Read once per request and handed to every clause, so one form
+ * load asks Valtimo once rather than once per compartment.
+ */
+data class FormContext(
+    val participants: Set<String>,
+    val behandelaars: Map<String, String>,
+    val sections: Set<String>,
+)
+
 /** Case visibility is the outer gate and compartment access the inner one, never the reverse. */
 @Service
 class FormAccessService(
     private val caseDetail: CaseDetailService,
+    private val props: PartnerPortalProperties,
 ) {
     // Asked once per request rather than once per compartment: it costs a Valtimo call, and the
     // answer is the same for every compartment of one case.
     fun requireVisible(caseId: String): ValtimoCaseRow = caseDetail.requireVisible(caseId)
 
-    // Deliberately degenerate: everyone on the case may write everything until the audience
-    // grammar and the relay's READ/NONE levels land together. Half of either would be a claim the
-    // network does not keep.
-    fun accessFor(compartment: FormCompartment): FormAccess = FormAccess.WRITE
+    fun contextOf(
+        case: ValtimoCaseRow,
+        definition: FormDefinition,
+        values: JsonNode,
+    ): FormContext =
+        FormContext(
+            participants = case.columns().strings(props.case.columns.participants).toSet(),
+            behandelaars =
+                definition.compartments
+                    .mapNotNull { it.sectie }
+                    .distinct()
+                    .mapNotNull { sectie -> values.path(behandelaarColumn(sectie)).asStringOrNull()?.let { sectie to it } }
+                    .toMap(),
+            sections = values.path(SECTIONS_COLUMN).mapNotNull { it.asStringOrNull() }.toSet(),
+        )
+
+    /**
+     * `WRITE` beats `READ` beats `NONE`, and null is none of the three: a compartment whose
+     * section this case does not run is not offered at all, which is a different answer from
+     * offering it and refusing every field in it.
+     */
+    fun accessFor(
+        compartment: FormCompartment,
+        context: FormContext,
+        username: String,
+    ): FormAccess? {
+        if (compartment.sectie != null && compartment.sectie !in context.sections) return null
+
+        return when {
+            compartment.audience.write.any { matches(it, compartment, context, username) } -> FormAccess.WRITE
+            compartment.audience.read.any { matches(it, compartment, context, username) } -> FormAccess.READ
+            else -> FormAccess.NONE
+        }
+    }
+
+    // A `role:` clause matches nobody: the portal has one Valtimo role and it is not a coordinator
+    // one, so the compartments reserved for the Zorginstituut currently have no writer at all.
+    private fun matches(
+        clause: String,
+        compartment: FormCompartment,
+        context: FormContext,
+        username: String,
+    ): Boolean =
+        when (clause) {
+            FormAudience.OWNER -> context.behandelaars[compartment.sectie] == username
+            FormAudience.PARTICIPANTS -> username in context.participants
+            else -> false
+        }
 }
+
+private fun JsonNode.asStringOrNull(): String? = takeIf { it.isValueNode && !it.isNull }?.asString()?.takeIf { it.isNotBlank() }

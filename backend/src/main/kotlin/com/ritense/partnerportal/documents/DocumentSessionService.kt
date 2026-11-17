@@ -118,10 +118,8 @@ class DocumentSessionService(
      * handler behind it, so a thrown `AccessDeniedException` would become a 500 the browser
      * cannot read.
      *
-     * Kind-agnostic by construction, which is what lets a compartment room use the same relay: the
-     * question is about the case, and a compartment room has no file to ask a second question
-     * about. Phase 2 narrows this to three access levels; until then every room on a visible case
-     * is writable by everyone on it.
+     * A file has no compartments, so case visibility is the whole of it — a compartment room asks
+     * a second question, and asks it in `RoomAccessService` instead.
      */
     @Transactional(readOnly = true)
     fun mayEdit(documentId: UUID): Boolean {

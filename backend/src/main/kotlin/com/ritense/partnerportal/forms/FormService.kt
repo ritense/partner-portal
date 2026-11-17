@@ -18,6 +18,7 @@ package com.ritense.partnerportal.forms
 
 import com.ritense.partnerportal.api.generated.model.CaseFormDto
 import com.ritense.partnerportal.api.generated.model.FormCompartmentDto
+import com.ritense.partnerportal.api.generated.model.FormKolomDto
 import com.ritense.partnerportal.api.generated.model.FormVeldDto
 import com.ritense.partnerportal.config.CurrentUser
 import com.ritense.partnerportal.config.PartnerPortalProperties
@@ -51,31 +52,54 @@ class FormService(
 ) {
     @Transactional
     fun form(caseId: String): CaseFormDto {
-        access.requireVisible(caseId)
+        val case = access.requireVisible(caseId)
         val definition = definitions.forCaseDefinition(props.case.definitionKey)
         val values = valtimo.formValues(caseId)
+        val context = access.contextOf(case, definition, values)
+        val username = CurrentUser.username()
         val caseUuid = caseUuid(caseId)
 
         return CaseFormDto(
             compartments =
-                definition.compartments.map { compartment ->
+                definition.compartments.mapNotNull { compartment ->
+                    val granted = access.accessFor(compartment, context, username) ?: return@mapNotNull null
                     val room = roomFor(caseUuid, compartment.key)
+                    // A compartment this user is not in gives up its shape as well as its values:
+                    // the room id survives only because the handshake, not the response, is what
+                    // keeps them out of it.
+                    val visible = granted != FormAccess.NONE
                     FormCompartmentDto(
                         key = compartment.key,
                         titel = compartment.titel,
                         roomId = room.id.toString(),
-                        access = access.accessFor(compartment).wire,
+                        access = granted.wire,
+                        eigenaar = eigenaarOf(compartment, context),
                         // A claim is not a delivery: `seeded_on` is set before the values reach
                         // the log and stays set if the send fails, so the log is the evidence.
-                        seeded = room.seededOn != null && updates.hasUpdates(room.id),
-                        velden =
-                            compartment.velden.map {
-                                FormVeldDto(key = it.key, label = it.label, veldType = it.type, pointer = it.pointer)
-                            },
-                        waarden = waardenOf(compartment, values),
+                        seeded = visible && room.seededOn != null && updates.hasUpdates(room.id),
+                        velden = if (visible) compartment.velden.map { it.toDto() } else emptyList(),
+                        waarden = if (visible) waardenOf(caseId, compartment, values) else EMPTY_WAARDEN,
                     )
                 },
         )
+    }
+
+    private fun FormVeld.toDto() =
+        FormVeldDto(
+            key = key,
+            label = label,
+            veldType = type,
+            pointer = pointer,
+            kolommen = kolommen.map { FormKolomDto(key = it.key, label = it.label) },
+        )
+
+    /** The organisation behind the section's `behandelaar`, so a locked card can name its owner. */
+    private fun eigenaarOf(
+        compartment: FormCompartment,
+        context: FormContext,
+    ): String? {
+        val behandelaar = context.behandelaars[compartment.sectie] ?: return null
+        return props.participants[behandelaar]?.organisation ?: behandelaar
     }
 
     /**
@@ -110,17 +134,23 @@ class FormService(
      * One compartment's slice of the widget's flat answer, re-keyed from [columnKey] back to the
      * plain field key the browser's `Y.Map` uses.
      *
-     * A field with no value is `""` rather than absent or null: the browser writes every key into
-     * the map on seeding, and null is not a value the draft-07 schema would take back.
+     * A scalar with no value is `""` rather than absent or null: the browser writes every key into
+     * the map on seeding, and null is not a value the draft-07 schema would take back. A `rijen`
+     * field costs a second call, so it is made only for a compartment this user is actually in.
      */
     private fun waardenOf(
+        caseId: String,
         compartment: FormCompartment,
         values: JsonNode,
     ): String {
         val waarden = mapper.createObjectNode()
         compartment.velden.forEach { veld ->
-            val value = values.path(columnKey(compartment, veld))
-            waarden.put(veld.key, if (value.isValueNode && !value.isNull) value.asString() else "")
+            if (veld.rijen) {
+                waarden.set(veld.key, valtimo.formRows(caseId, rowsWidgetKey(compartment, veld)))
+            } else {
+                val value = values.path(columnKey(compartment, veld))
+                waarden.put(veld.key, if (value.isValueNode && !value.isNull) value.asString() else "")
+            }
         }
         return waarden.toString()
     }
@@ -130,6 +160,8 @@ class FormService(
             .getOrElse { throw AccessDeniedException("Case $caseId is not a known case") }
 
     private companion object {
+        private const val EMPTY_WAARDEN = "{}"
+
         private val logger = KotlinLogging.logger {}
     }
 }

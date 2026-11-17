@@ -677,6 +677,154 @@ print(len(d["comments"]), d["unreadCount"])' || echo "0 0")"
         fi
     fi
 
+    # -----------------------------------------------------------------------------------------
+    # Risicoduiding: compartments, and the claim the tender answer rests on.
+    #
+    # Field-level access control is room membership, so this has to assert something about the
+    # network rather than about the page. Three things, in order: the pharmaceutical section
+    # reads `none` for the insurer, none of its values appear anywhere in the insurer's response,
+    # and the insurer's handshake on that room is refused while their own section's is not.
+    #
+    # The confidential values are read from the owning party's own view rather than copied out of
+    # the seed file, so this cannot quietly stop testing anything when the seed changes.
+    # -----------------------------------------------------------------------------------------
+
+    INSURER=s.bakker@zn.nl
+
+    farma_values=$(as "$MEMBER" "$PP/api/v1/cases/$CASE_ID/form" | python3 -c '
+import sys, json
+form = json.load(sys.stdin)
+farma = next((c for c in form["compartments"] if c["key"] == "farma"), None)
+if farma is None or farma["access"] != "write":
+    sys.exit(1)
+print("\n".join(v for v in json.loads(farma["waarden"]).values() if isinstance(v, str) and v.strip()))' || true)
+
+    if [ -z "$farma_values" ]; then
+        echo "✗ $MEMBER — does not write the farma compartment; the form or the seed has changed"
+        failures=$((failures + 1))
+    else
+        echo "✓ $MEMBER — writes the farma compartment ($(printf '%s\n' "$farma_values" | wc -l | tr -d ' ') values)"
+    fi
+
+    insurer_form=$(as "$INSURER" "$PP/api/v1/cases/$CASE_ID/form" || true)
+    read -r farma_access farma_room zn_access zn_room <<<"$(printf '%s' "$insurer_form" | python3 -c '
+import sys, json
+c = {x["key"]: x for x in json.load(sys.stdin)["compartments"]}
+print(c["farma"]["access"], c["farma"]["roomId"], c["zn"]["access"], c["zn"]["roomId"])' || true)"
+
+    if [ "${farma_access:-}" = "none" ] && [ "${zn_access:-}" = "write" ]; then
+        echo "✓ $INSURER — farma is '$farma_access', their own zn is '$zn_access'"
+    else
+        echo "✗ $INSURER — farma read '${farma_access:-}' and zn '${zn_access:-}', expected none and write"
+        failures=$((failures + 1))
+    fi
+
+    # Not "the UI hides it": the bytes must not be in the response at all.
+    leaked=0
+    while IFS= read -r value; do
+        [ -z "$value" ] && continue
+        case "$insurer_form" in *"$value"*) leaked=$((leaked + 1)) ;; esac
+    done <<<"$farma_values"
+
+    if [ -n "$farma_values" ] && [ "$leaked" -eq 0 ]; then
+        echo "✓ none of the farma values appear anywhere in $INSURER's form response"
+    else
+        echo "✗ $leaked farma value(s) reached $INSURER's form response"
+        failures=$((failures + 1))
+    fi
+
+    # The relay's own answer, which curl cannot ask for: a real upgrade, then whatever the server
+    # says next. A refused room closes with 1008 before any frame; a joined room answers
+    # syncStep1 with syncStep2.
+    cat >"$jar_dir/ws_probe.py" <<'WSPROBE'
+import base64, os, socket, sys, urllib.parse
+
+url, jar_path, room = sys.argv[1], sys.argv[2], sys.argv[3]
+parts = urllib.parse.urlparse(url)
+
+cookies = []
+for line in open(jar_path):
+    fields = line.rstrip("\n").replace("#HttpOnly_", "").split("\t")
+    if len(fields) == 7 and not fields[0].startswith("#"):
+        cookies.append("%s=%s" % (fields[5], fields[6]))
+
+handshake = (
+    "GET /ws/documents/%s HTTP/1.1\r\nHost: %s\r\n"
+    "Upgrade: websocket\r\nConnection: Upgrade\r\n"
+    "Sec-WebSocket-Key: %s\r\nSec-WebSocket-Version: 13\r\nCookie: %s\r\n\r\n"
+) % (room, parts.netloc, base64.b64encode(os.urandom(16)).decode(), "; ".join(cookies))
+
+sock = socket.create_connection((parts.hostname, parts.port or 80), timeout=10)
+sock.settimeout(10)
+sock.sendall(handshake.encode())
+
+buffered = b""
+while b"\r\n\r\n" not in buffered:
+    chunk = sock.recv(4096)
+    if not chunk:
+        print("eof")
+        raise SystemExit
+    buffered += chunk
+
+head, buffered = buffered.split(b"\r\n\r\n", 1)
+status = head.split(b"\r\n")[0].decode("latin-1")
+if " 101 " not in status:
+    print("http " + status.split(" ")[1])
+    raise SystemExit
+
+
+def take(n):
+    global buffered
+    while len(buffered) < n:
+        chunk = sock.recv(max(n - len(buffered), 4096))
+        if not chunk:
+            raise EOFError
+        buffered += chunk
+    out, buffered = buffered[:n], buffered[n:]
+    return out
+
+
+# messageSync, syncStep1, an empty state vector — masked, as a client frame must be.
+payload = bytes([0, 0, 1, 0])
+mask = os.urandom(4)
+sock.sendall(
+    bytes([0x82, 0x80 | len(payload)])
+    + mask
+    + bytes(b ^ mask[i % 4] for i, b in enumerate(payload))
+)
+
+try:
+    first, second = take(2)
+    length = second & 0x7F
+    if length == 126:
+        length = int.from_bytes(take(2), "big")
+    elif length == 127:
+        length = int.from_bytes(take(8), "big")
+    body = take(length) if length else b""
+    opcode = first & 0x0F
+    print("closed %d" % int.from_bytes(body[:2], "big") if opcode == 8 else "frame %d" % opcode)
+except (EOFError, socket.timeout):
+    print("silent")
+WSPROBE
+
+    farma_ws=$(python3 "$jar_dir/ws_probe.py" "$PP" "$jar_dir/$INSURER.jar" "$farma_room")
+    zn_ws=$(python3 "$jar_dir/ws_probe.py" "$PP" "$jar_dir/$INSURER.jar" "$zn_room")
+
+    if [ "$farma_ws" = "closed 1008" ]; then
+        echo "✓ $INSURER — the farma room refuses their socket ($farma_ws)"
+    else
+        echo "✗ $INSURER — the farma room answered '$farma_ws', expected 'closed 1008'"
+        failures=$((failures + 1))
+    fi
+
+    # The control: the same persona, the same probe, a room they do belong in.
+    if [ "$zn_ws" = "frame 2" ]; then
+        echo "✓ $INSURER — their own zn room syncs ($zn_ws)"
+    else
+        echo "✗ $INSURER — the zn room answered '$zn_ws', expected a binary frame"
+        failures=$((failures + 1))
+    fi
+
     # Two different refusals on purpose, and the difference is the contract.
     #
     #   /cases/{id}           404 — the neutral answer, so the portal never confirms that a case

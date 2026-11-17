@@ -19,6 +19,7 @@ import * as Y from 'yjs'
 import type {FormVeldDto} from '@/api/generated/models/formVeldDto'
 import {FieldPresence} from '@/pages/case-detail/FieldPresence'
 import type {FormPresentUser} from '@/pages/case-detail/useCollaborativeForm'
+import {mergeInto} from '@/pages/case-detail/yText'
 
 interface FormFieldProps {
     veld: FormVeldDto
@@ -87,31 +88,4 @@ function read(values: Y.Map<unknown>, key: string): string {
     const entry = values.get(key)
     if (entry instanceof Y.Text) return entry.toString()
     return typeof entry === 'string' ? entry : ''
-}
-
-// The smallest edit that produces what was typed: the unchanged head and tail are left alone, so
-// a remote edit elsewhere in the same paragraph survives rather than being replaced by this
-// browser's whole copy of the text.
-function mergeInto(text: Y.Text, next: string) {
-    const previous = text.toString()
-    if (previous === next) return
-
-    let head = 0
-    while (head < previous.length && head < next.length && previous[head] === next[head]) head += 1
-
-    let tail = 0
-    while (
-        tail < previous.length - head &&
-        tail < next.length - head &&
-        previous[previous.length - 1 - tail] === next[next.length - 1 - tail]
-    ) {
-        tail += 1
-    }
-
-    text.doc?.transact(() => {
-        const removed = previous.length - head - tail
-        if (removed > 0) text.delete(head, removed)
-        const inserted = next.slice(head, next.length - tail)
-        if (inserted) text.insert(head, inserted)
-    })
 }

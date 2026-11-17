@@ -16,7 +16,7 @@
 
 package com.ritense.partnerportal.collab
 
-import com.ritense.partnerportal.documents.DocumentSessionService
+import com.ritense.partnerportal.forms.RoomAccessService
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
@@ -37,7 +37,7 @@ import org.springframework.web.socket.server.standard.ServletServerContainerFact
 @EnableWebSocket
 class CollabWebSocketConfig(
     private val relay: YRelayHandler,
-    private val sessions: DocumentSessionService,
+    private val access: RoomAccessService,
     private val authorizedClients: OAuth2AuthorizedClientRepository,
     @param:Value("\${partnerportal.public-url}") private val publicUrl: String,
     @param:Value("\${partnerportal.collab.max-frame-bytes:$DEFAULT_MAX_FRAME_BYTES}")
@@ -46,7 +46,7 @@ class CollabWebSocketConfig(
     override fun registerWebSocketHandlers(registry: WebSocketHandlerRegistry) {
         registry
             .addHandler(relay, "$DOCUMENTS_PATH/*")
-            .addInterceptors(CollabHandshakeInterceptor(sessions, authorizedClients, publicUrl))
+            .addInterceptors(CollabHandshakeInterceptor(access, authorizedClients, publicUrl))
     }
 
     /**

@@ -17,7 +17,7 @@
 package com.ritense.partnerportal.collab
 
 import com.ritense.partnerportal.config.ValtimoClientConfig
-import com.ritense.partnerportal.documents.DocumentSessionService
+import com.ritense.partnerportal.forms.RoomAccessService
 import io.github.oshai.kotlinlogging.KotlinLogging
 import org.springframework.http.HttpStatus
 import org.springframework.http.server.ServerHttpRequest
@@ -41,7 +41,7 @@ import java.util.UUID
  * session cookie is `SameSite=Lax`.
  */
 class CollabHandshakeInterceptor(
-    private val sessions: DocumentSessionService,
+    private val access: RoomAccessService,
     private val authorizedClients: OAuth2AuthorizedClientRepository,
     /** `partnerportal.public-url` — the one origin the SPA is ever served from. */
     private val allowedOrigin: String,
@@ -71,7 +71,7 @@ class CollabHandshakeInterceptor(
         attributes[ATTR_USERNAME] = request.principal?.name.orEmpty()
         // Recorded rather than enforced here: a refused handshake is an opaque failed upgrade, so
         // YRelayHandler closes with 1008 instead, which the browser can act on.
-        attributes[ATTR_AUTHORIZED] = sessions.mayEdit(documentId)
+        attributes[ATTR_ACCESS] = access.forRoom(documentId)
         identityOf(request)?.let { attributes[ATTR_IDENTITY] = it }
         return true
     }
@@ -112,7 +112,7 @@ class CollabHandshakeInterceptor(
 
         /** Kept beside [ATTR_IDENTITY] so a socket with no usable credential can still be named. */
         const val ATTR_USERNAME = "pp.username"
-        const val ATTR_AUTHORIZED = "pp.authorized"
+        const val ATTR_ACCESS = "pp.access"
         const val ATTR_IDENTITY = "pp.identity"
 
         private val logger = KotlinLogging.logger {}

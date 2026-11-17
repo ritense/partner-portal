@@ -11,6 +11,7 @@ export interface FormCompartmentDto {
     titel: string
     roomId: string
     access: string
+    eigenaar?: string
     seeded: boolean
     velden: FormVeldDto[]
     waarden: string

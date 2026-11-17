@@ -21,6 +21,7 @@ import {useCaseForm} from '@/api/forms'
 import {EmptyState} from '@/components/EmptyState'
 import {ErrorState} from '@/components/ErrorState'
 import {FormCompartment} from '@/pages/case-detail/FormCompartment'
+import {LockedCompartment} from '@/pages/case-detail/LockedCompartment'
 import {presenceColour} from '@/pages/case-detail/presenceColour'
 import type {CollabUser} from '@/pages/case-detail/useCollaborativeDoc'
 
@@ -72,9 +73,15 @@ export function FormTabPanel({caseId}: FormTabPanelProps) {
                 <h2>{t('caseDetail.risicoduiding.title')}</h2>
             </div>
 
-            {form.data.compartments.map((compartment) => (
-                <FormCompartment key={compartment.roomId} compartment={compartment} me={me} />
-            ))}
+            {form.data.compartments.map((compartment) =>
+                // Two components rather than one branching inside: a hook cannot be skipped, and
+                // the whole claim rests on this browser never opening that compartment's socket.
+                compartment.access === 'none' ? (
+                    <LockedCompartment key={compartment.roomId} compartment={compartment} />
+                ) : (
+                    <FormCompartment key={compartment.roomId} compartment={compartment} me={me} />
+                ),
+            )}
 
             <p className="form-tab__note">{t('caseDetail.risicoduiding.note')}</p>
         </div>

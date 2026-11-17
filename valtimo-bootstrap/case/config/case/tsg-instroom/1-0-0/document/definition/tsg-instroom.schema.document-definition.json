@@ -103,6 +103,15 @@
           "properties": {
             "behandelaar": {
               "type": "string"
+            },
+            "plaatsbepaling": {
+              "type": "string"
+            },
+            "ervaring": {
+              "type": "string"
+            },
+            "aandachtspunten": {
+              "type": "string"
             }
           }
         },
@@ -110,6 +119,15 @@
           "type": "object",
           "properties": {
             "behandelaar": {
+              "type": "string"
+            },
+            "plaatsbepaling": {
+              "type": "string"
+            },
+            "uitvoerbaarheid": {
+              "type": "string"
+            },
+            "aandachtspunten": {
               "type": "string"
             }
           }
@@ -119,6 +137,15 @@
           "properties": {
             "behandelaar": {
               "type": "string"
+            },
+            "plaatsbepaling": {
+              "type": "string"
+            },
+            "levering": {
+              "type": "string"
+            },
+            "aandachtspunten": {
+              "type": "string"
             }
           }
         },
@@ -126,6 +153,15 @@
           "type": "object",
           "properties": {
             "behandelaar": {
+              "type": "string"
+            },
+            "plaatsbepaling": {
+              "type": "string"
+            },
+            "ervaring": {
+              "type": "string"
+            },
+            "aandachtspunten": {
               "type": "string"
             }
           }
@@ -143,6 +179,28 @@
       "additionalProperties": false
     },
     "controlActions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "actie": {
+            "type": "string"
+          },
+          "eigenaar": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "deadline": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "controlActionsIntern": {
       "type": "array",
       "items": {
         "type": "object",

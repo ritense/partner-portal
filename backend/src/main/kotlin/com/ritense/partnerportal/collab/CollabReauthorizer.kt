@@ -57,13 +57,8 @@ class CollabReauthorizer(
         documentId: UUID,
         sessions: Set<WebSocketSession>,
     ) {
-        val caseId =
-            documents
-                .findById(documentId)
-                .orElse(null)
-                ?.caseId
-                ?.toString()
-        if (caseId == null) {
+        val room = documents.findById(documentId).orElse(null)
+        if (room == null) {
             // The document row is gone (the demo reset truncates these), so there is no case to
             // ask about.
             close(sessions, YRelayHandler.DENIED, "document $documentId no longer exists")
@@ -79,10 +74,10 @@ class CollabReauthorizer(
                 return@forEach
             }
 
-            when (authorization.check(identity, caseId)) {
+            when (authorization.check(identity, room)) {
                 SocketVerdict.ALLOWED -> Unit
                 SocketVerdict.DENIED ->
-                    close(theirSockets, YRelayHandler.DENIED, "${identity.username} may no longer see case $caseId")
+                    close(theirSockets, YRelayHandler.DENIED, "${identity.username} may no longer be in room $documentId")
                 SocketVerdict.UNPROVABLE ->
                     close(theirSockets, YRelayHandler.EXPIRED, "${identity.username}'s authorization has lapsed")
             }

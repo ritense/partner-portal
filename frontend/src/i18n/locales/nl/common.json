@@ -80,6 +80,10 @@
       "empty": "Er is voor dit dossier geen formulier ingericht.",
       "errorTitle": "Het formulier kon niet worden opgehaald.",
       "editing": "{{naam}} werkt in dit veld",
+      "readOnly": "Alleen lezen — deze sectie is van een andere partij",
+      "locked": "Voorbehouden aan {{eigenaar}}. De inhoud van deze sectie wordt niet naar u verstuurd.",
+      "lockedUnknown": "Voorbehouden aan een andere partij. De inhoud van deze sectie wordt niet naar u verstuurd.",
+      "rows": { "add": "Regel toevoegen", "remove": "Regel verwijderen" },
       "note": "Wat u typt wordt meteen opgeslagen en is direct zichtbaar voor de andere betrokkenen die deze sectie mogen zien.",
       "connection": {
         "connecting": "Verbinden met deze sectie…",

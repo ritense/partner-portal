@@ -16,6 +16,7 @@
 
 package com.ritense.partnerportal.collab
 
+import com.ritense.partnerportal.forms.FormAccess
 import io.github.oshai.kotlinlogging.KotlinLogging
 import org.springframework.stereotype.Component
 import org.springframework.web.socket.BinaryMessage
@@ -41,7 +42,7 @@ class YRelayHandler(
 ) : BinaryWebSocketHandler() {
     override fun afterConnectionEstablished(session: WebSocketSession) {
         val documentId = session.documentId()
-        if (documentId == null || session.attributes[CollabHandshakeInterceptor.ATTR_AUTHORIZED] != true) {
+        if (documentId == null || session.access() == FormAccess.NONE) {
             // A close code rather than a refused handshake, which is opaque to a browser.
             session.close(DENIED)
             return
@@ -69,10 +70,16 @@ class YRelayHandler(
             is YFrames.Frame.Sync ->
                 when (frame.syncType) {
                     YFrames.SYNC_STEP_1 -> replay(sender, documentId)
-                    YFrames.SYNC_STEP_2, YFrames.SYNC_UPDATE -> {
-                        updates.append(documentId, frame.payload)
-                        rooms.broadcast(documentId, YFrames.updateFrame(frame.payload), except = sender)
-                    }
+                    // A read-only member still receives everything and still has presence; what
+                    // they cannot do is change what anyone else sees, so the update is dropped
+                    // here rather than reconciled later.
+                    YFrames.SYNC_STEP_2, YFrames.SYNC_UPDATE ->
+                        if (session.access() == FormAccess.READ) {
+                            logger.debug { "Dropping an update from read-only socket ${session.id}" }
+                        } else {
+                            updates.append(documentId, frame.payload)
+                            rooms.broadcast(documentId, YFrames.updateFrame(frame.payload), except = sender)
+                        }
                     else -> logger.debug { "Ignoring sync type ${frame.syncType} on ${session.id}" }
                 }
 
@@ -107,6 +114,9 @@ class YRelayHandler(
     }
 
     private fun WebSocketSession.documentId(): UUID? = attributes[CollabHandshakeInterceptor.ATTR_DOCUMENT_ID] as? UUID
+
+    /** An unrecorded verdict is no verdict, which is the same as having been refused one. */
+    private fun WebSocketSession.access(): FormAccess = attributes[CollabHandshakeInterceptor.ATTR_ACCESS] as? FormAccess ?: FormAccess.NONE
 
     /** The serialising wrapper put in place at connect; the raw session itself if it is missing. */
     private fun WebSocketSession.sender(): WebSocketSession = attributes[ATTR_SENDER] as? WebSocketSession ?: this

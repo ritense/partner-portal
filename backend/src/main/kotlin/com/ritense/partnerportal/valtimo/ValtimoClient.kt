@@ -108,16 +108,51 @@ class ValtimoClient(
      * `POST /api/v1/document-search` is the same. Widget data is the one REST path that reaches
      * inside a document, and it reaches only where a `doc:` path was deployed to point.
      */
-    fun formValues(caseId: String): JsonNode =
-        rest
+    fun formValues(caseId: String): JsonNode = formValues(rest, caseId, bearer = null)
+
+    /** The same answer off a request thread, for the socket re-check — see [searchCasesAs]. */
+    fun formValuesAs(
+        caseId: String,
+        accessToken: String,
+    ): JsonNode = formValues(background, caseId, bearer = accessToken)
+
+    private fun formValues(
+        client: RestClient,
+        caseId: String,
+        bearer: String?,
+    ): JsonNode =
+        client
             .get()
             .uri(
                 "/api/v1/document/{id}/widget-tab/{tab}/widget/{widget}",
                 caseId,
                 props.case.formWidget.tabKey,
                 props.case.formWidget.widgetKey,
-            ).retrieve()
+            ).apply { bearer?.let { token -> headers { headers -> headers.setBearerAuth(token) } } }
+            .retrieve()
             .body(JsonNode::class.java)!!
+
+    /**
+     * One repeating field's rows, from a `table` widget of its own: a `fields` widget flattens
+     * what it resolves and could not carry an array of objects. `size` is explicit because the
+     * endpoint's own default is five rows, and a form must show all of them.
+     */
+    fun formRows(
+        caseId: String,
+        widgetKey: String,
+    ): JsonNode =
+        rest
+            .get()
+            .uri {
+                it
+                    .path("/api/v1/document/{id}/widget-tab/{tab}/widget/{widget}")
+                    .queryParam("page", 0)
+                    .queryParam("size", props.valtimo.pageSize)
+                    .build(caseId, props.case.formWidget.tabKey, widgetKey)
+            }.retrieve()
+            .body(JsonNode::class.java)
+            ?.path("content")
+            ?: error("Valtimo returned no rows for widget $widgetKey on case $caseId")
 
     /**
      * The bytes of one registered file, in two hops: `/api/v1/resource/{id}/download` is absent

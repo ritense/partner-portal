@@ -18,7 +18,9 @@ import {useTranslation} from 'react-i18next'
 import * as Y from 'yjs'
 import {claimDocumentImport} from '@/api/documentSession'
 import type {FormCompartmentDto} from '@/api/generated/models/formCompartmentDto'
+import type {FormVeldDto} from '@/api/generated/models/formVeldDto'
 import {FormField} from '@/pages/case-detail/FormField'
+import {RowsField} from '@/pages/case-detail/RowsField'
 import type {CollabUser} from '@/pages/case-detail/useCollaborativeDoc'
 import {useCollaborativeForm} from '@/pages/case-detail/useCollaborativeForm'
 
@@ -45,22 +47,33 @@ export function FormCompartment({compartment, me}: FormCompartmentProps) {
             <header className="form-compartment__header">
                 <h3>{compartment.titel}</h3>
                 <span className="form-compartment__status" role="status">
-                    {t(`caseDetail.risicoduiding.connection.${connectionKey(status, synced)}`)}
+                    {compartment.access === 'read'
+                        ? t('caseDetail.risicoduiding.readOnly')
+                        : t(`caseDetail.risicoduiding.connection.${connectionKey(status, synced)}`)}
                 </span>
             </header>
 
             <div className="form-compartment__fields">
                 {values &&
-                    compartment.velden.map((veld) => (
-                        <FormField
-                            key={veld.key}
-                            veld={veld}
-                            values={values}
-                            readOnly={!writable}
-                            peers={peers}
-                            onFocus={focus}
-                        />
-                    ))}
+                    compartment.velden.map((veld) =>
+                        veld.veldType === 'rijen' ? (
+                            <RowsField
+                                key={veld.key}
+                                veld={veld}
+                                values={values}
+                                readOnly={!writable}
+                            />
+                        ) : (
+                            <FormField
+                                key={veld.key}
+                                veld={veld}
+                                values={values}
+                                readOnly={!writable}
+                                peers={peers}
+                                onFocus={focus}
+                            />
+                        ),
+                    )}
             </div>
         </section>
     )
@@ -92,11 +105,10 @@ function useSeed(
             if (!(await claimDocumentImport(compartment.roomId))) return
             if (cancelled || values.size > 0) return
 
-            const waarden = JSON.parse(compartment.waarden) as Record<string, string>
+            const waarden = JSON.parse(compartment.waarden) as Record<string, unknown>
             values.doc?.transact(() => {
                 compartment.velden.forEach((veld) => {
-                    const value = waarden[veld.key] ?? ''
-                    values.set(veld.key, veld.veldType === 'textarea' ? new Y.Text(value) : value)
+                    values.set(veld.key, seedValue(veld, waarden[veld.key]))
                 })
             })
         })()
@@ -105,6 +117,28 @@ function useSeed(
             cancelled = true
         }
     }, [compartment, values, synced])
+}
+
+/**
+ * A field's starting value as the shared type it is edited through: `Y.Text` for prose so two
+ * people in one paragraph merge, a `Y.Array` of `Y.Map` for a repeating table, and a plain string
+ * for a one-liner, where last-write-wins is the honest behaviour.
+ */
+function seedValue(veld: FormVeldDto, value: unknown): unknown {
+    if (veld.veldType === 'rijen') {
+        const rows = new Y.Array<Y.Map<unknown>>()
+        rows.push(
+            (Array.isArray(value) ? (value as Record<string, unknown>[]) : []).map((row) => {
+                const entry = new Y.Map<unknown>()
+                veld.kolommen.forEach((kolom) => entry.set(kolom.key, new Y.Text(String(row[kolom.key] ?? ''))))
+                return entry
+            }),
+        )
+        return rows
+    }
+
+    const text = typeof value === 'string' ? value : ''
+    return veld.veldType === 'textarea' ? new Y.Text(text) : text
 }
 
 // `connecting` and connected-but-not-synced read the same to a user: not ready.

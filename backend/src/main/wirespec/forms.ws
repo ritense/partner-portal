@@ -9,16 +9,27 @@
  Two field notes, because Wirespec has no per-field comment syntax:
    veldType  `type` is a Wirespec keyword and cannot be a field name, so this is spelled the way
              CaseTabDto says `tabType` and CaseWidgetDto `widgetType`
-   waarden   a JSON object of field key -> string, serialised as text. A String for the reason
+   waarden   a JSON object of field key -> value, serialised as text: a string per scalar field
+             and an array of row objects per `rijen` field. A String for the reason
              CaseWidgetDto.data is one: Wirespec has no map type, and the backend has no reason
              to model the shape
+   access    `write`, `read` or `none`. A `none` compartment arrives with no velden and empty
+             waarden — it is named and nothing more, and its room is refused at the handshake
+   eigenaar  the organisation behind the section's behandelaar, so a compartment nobody here may
+             enter still says whose it is
 */
+
+type FormKolomDto {
+    key: String,
+    label: String
+}
 
 type FormVeldDto {
     key: String,
     label: String,
     veldType: String,
-    pointer: String
+    pointer: String,
+    kolommen: FormKolomDto[]
 }
 
 type FormCompartmentDto {
@@ -26,6 +37,7 @@ type FormCompartmentDto {
     titel: String,
     roomId: String,
     access: String,
+    eigenaar: String?,
     seeded: Boolean,
     velden: FormVeldDto[],
     waarden: String

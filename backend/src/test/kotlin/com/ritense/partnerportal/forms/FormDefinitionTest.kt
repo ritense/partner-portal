@@ -19,6 +19,7 @@ package com.ritense.partnerportal.forms
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import org.junit.jupiter.api.Test
 import tools.jackson.databind.JsonNode
 import tools.jackson.module.kotlin.jacksonObjectMapper
@@ -81,13 +82,13 @@ class FormDefinitionTest {
      * the browser with no error anywhere.
      */
     @Test
-    fun `every field has a column in the deployed widget tab, pointing at the same path`() {
+    fun `every scalar field has a column in the deployed widget tab, pointing at the same path`() {
         val columns = scalarColumns()
 
         shipped.compartments.forEach { compartment ->
-            compartment.velden.forEach { veld ->
+            compartment.velden.filterNot { it.rijen }.forEach { veld ->
                 val column = columnKey(compartment, veld)
-                withClue("$column is missing from the ${FORM_WIDGET_TAB} widget tab") {
+                withClue("$column is missing from the $FORM_WIDGET_TAB widget tab") {
                     columns.containsKey(column) shouldBe true
                 }
                 withClue("$column resolves the wrong path") {
@@ -97,13 +98,49 @@ class FormDefinitionTest {
         }
     }
 
+    /**
+     * The access data rides the same widget as the values, so it drifts the same way: without
+     * these columns every audience resolves against an empty context, which reads as "nobody owns
+     * anything" rather than as an error.
+     */
+    @Test
+    fun `the widget tab carries the sections and behandelaar columns the audiences resolve against`() {
+        val columns = scalarColumns()
+
+        columns[SECTIONS_COLUMN] shouldBe "doc:/formConfig/sections"
+        shipped.compartments.mapNotNull { it.sectie }.forEach { sectie ->
+            withClue("${behandelaarColumn(sectie)} is missing from the $FORM_WIDGET_TAB widget tab") {
+                columns[behandelaarColumn(sectie)] shouldBe "doc:/secties/$sectie/behandelaar"
+            }
+        }
+    }
+
+    @Test
+    fun `every rijen field has a table widget over the same collection, with its columns`() {
+        shipped.compartments.forEach { compartment ->
+            compartment.velden.filter { it.rijen }.forEach { veld ->
+                val widget = tableWidget(rowsWidgetKey(compartment, veld))
+                withClue("${rowsWidgetKey(compartment, veld)} is missing from the $FORM_WIDGET_TAB widget tab") {
+                    widget shouldNotBe null
+                }
+                val properties = checkNotNull(widget).path("properties")
+                // `toList()` first: Jackson 3's JsonNode has a `map(Function)` of its own, which
+                // silently wins over the stdlib one and applies the lambda to the array itself.
+                val columns = properties.path("columns").toList().map { it.path("key").asString() }
+
+                properties.path("collection").asString() shouldBe "doc:${veld.pointer}"
+                columns shouldBe veld.kolommen.map { it.key }
+            }
+        }
+    }
+
     @Test
     fun `a duplicate compartment key fails loading`() {
         val json =
             """
             {"caseDefinitionKey": "tsg-instroom", "compartments": [
-              {"key": "profiel", "titel": "Een", "velden": []},
-              {"key": "profiel", "titel": "Twee", "velden": []}
+              {"key": "profiel", "titel": "Een", "audience": {"read": ["participants"]}, "velden": []},
+              {"key": "profiel", "titel": "Twee", "audience": {"read": ["participants"]}, "velden": []}
             ]}
             """.trimIndent()
 
@@ -113,13 +150,41 @@ class FormDefinitionTest {
     }
 
     @Test
+    fun `an audience clause nobody could ever resolve fails loading`() {
+        val json =
+            """
+            {"caseDefinitionKey": "tsg-instroom", "compartments": [
+              {"key": "profiel", "titel": "Een", "audience": {"write": ["iedereen"]}, "velden": []}
+            ]}
+            """.trimIndent()
+
+        shouldThrow<IllegalStateException> {
+            FormDefinitionLoader.parse(mapper, "unknown-clause.form.json", json.toByteArray())
+        }
+    }
+
+    @Test
+    fun `an owner clause without a sectie to read a behandelaar from fails loading`() {
+        val json =
+            """
+            {"caseDefinitionKey": "tsg-instroom", "compartments": [
+              {"key": "profiel", "titel": "Een", "audience": {"write": ["owner"]}, "velden": []}
+            ]}
+            """.trimIndent()
+
+        shouldThrow<IllegalStateException> {
+            FormDefinitionLoader.parse(mapper, "ownerless.form.json", json.toByteArray())
+        }
+    }
+
+    @Test
     fun `a pointer that addresses nothing in the schema is detectable`() {
         // The guard the first test leans on: a wrong pointer has to fail it, or it proves nothing.
         declares("/rapidReview/ditBestaatNiet") shouldBe false
     }
 
-    // Each segment is a key under its parent's `properties`, which is the whole of the shape these
-    // pointers address — no compartment holds an array, by the rule that none may span them.
+    // Each segment is a key under its parent's `properties`. An array is addressed whole or not at
+    // all, by the rule that no array may span two compartments, so no segment ever indexes into one.
     private fun declares(pointer: String): Boolean {
         var node: JsonNode = schema
         pointer.trim('/').split('/').forEach { segment ->
@@ -130,13 +195,20 @@ class FormDefinitionTest {
     }
 
     private fun scalarColumns(): Map<String, String> =
-        widgetTabs
-            .first { it.path("key").asString() == FORM_WIDGET_TAB }
-            .path("widgets")
+        formWidgets()
             .filter { it.path("type").asString() == "fields" }
             .flatMap { it.path("properties").path("columns") }
             .flatten()
             .associate { it.path("key").asString() to it.path("value").asString() }
+
+    private fun tableWidget(key: String): JsonNode? =
+        formWidgets().firstOrNull { it.path("type").asString() == "table" && it.path("key").asString() == key }
+
+    private fun formWidgets(): List<JsonNode> =
+        widgetTabs
+            .first { it.path("key").asString() == FORM_WIDGET_TAB }
+            .path("widgets")
+            .toList()
 
     private companion object {
         // The `custom` case tab the portal draws the form on, not a tab of its own:

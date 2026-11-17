@@ -18,6 +18,7 @@ package com.ritense.partnerportal.collab
 
 import com.ritense.partnerportal.documents.persistence.PpRoom
 import com.ritense.partnerportal.documents.persistence.PpRoomRepository
+import com.ritense.partnerportal.forms.FormAccess
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
@@ -43,6 +44,7 @@ import java.util.UUID
  */
 class CollabReauthorizerTest {
     private val documentId: UUID = UUID.fromString("7dd2f1cd-0f37-4fa3-9d6e-8a1c0b4b2f10")
+    private val compartmentId: UUID = UUID.fromString("1b0a4c9e-5f3d-4a27-8f61-2c9d7e0a6b53")
     private val caseId: UUID = UUID.fromString("f4e7dbb1-9b60-4b4b-8a01-9f0f2a2d3c44")
 
     private val documents: PpRoomRepository = mock()
@@ -116,6 +118,30 @@ class CollabReauthorizerTest {
     }
 
     @Test
+    fun `losing a section costs that compartment's sockets and no others`() {
+        givenTheDocumentExists()
+        whenever(documents.findById(compartmentId)).thenReturn(Optional.of(compartmentRoom))
+
+        // One person, two rooms: the case document they still work on, and the section whose
+        // behandelaar has just been changed to somebody else.
+        val stillOnTheFile = socketOf("j.jansen@farmabv.nl")
+        val offTheSection = socketOf("j.jansen@farmabv.nl", roomId = compartmentId)
+
+        whenever(authorization.check(any(), any())).thenAnswer { invocation ->
+            if ((invocation.arguments[1] as PpRoom).compartmentKey == "fms") {
+                SocketVerdict.DENIED
+            } else {
+                SocketVerdict.ALLOWED
+            }
+        }
+
+        reauthorizer.reauthorizeOpenSockets()
+
+        verify(offTheSection).close(YRelayHandler.DENIED)
+        verify(stillOnTheFile, never()).close(any())
+    }
+
+    @Test
     fun `a room whose document has been deleted is closed, not left open`() {
         whenever(documents.findById(documentId)).thenReturn(Optional.empty())
         val orphan = socketOf("j.jansen@farmabv.nl")
@@ -127,38 +153,48 @@ class CollabReauthorizerTest {
     }
 
     private fun givenTheDocumentExists() {
-        whenever(documents.findById(documentId)).thenReturn(
-            Optional.of(
-                PpRoom(
-                    id = documentId,
-                    caseId = caseId,
-                    kind = PpRoom.KIND_DOCUMENT,
-                    valtimoResourceId = "b629bd8b-6696-4dc8-b749-01d76f174424",
-                    createdBy = "j.jansen@farmabv.nl",
-                    createdOn = Instant.parse("2026-11-16T10:00:00Z"),
-                ),
-            ),
-        )
+        whenever(documents.findById(documentId)).thenReturn(Optional.of(documentRoom))
     }
+
+    private val documentRoom =
+        PpRoom(
+            id = documentId,
+            caseId = caseId,
+            kind = PpRoom.KIND_DOCUMENT,
+            valtimoResourceId = "b629bd8b-6696-4dc8-b749-01d76f174424",
+            createdBy = "j.jansen@farmabv.nl",
+            createdOn = Instant.parse("2026-11-16T10:00:00Z"),
+        )
+
+    private val compartmentRoom =
+        PpRoom(
+            id = compartmentId,
+            caseId = caseId,
+            kind = PpRoom.KIND_COMPARTMENT,
+            compartmentKey = "fms",
+            createdBy = "j.jansen@farmabv.nl",
+            createdOn = Instant.parse("2026-11-16T10:00:00Z"),
+        )
 
     /** A socket as the handshake leaves it: an identity in the attributes, and nothing else. */
     private fun socketOf(
         username: String,
         withCredential: Boolean = true,
+        roomId: UUID = documentId,
     ): WebSocketSession {
         val session: WebSocketSession = mock()
         val attributes =
             mutableMapOf<String, Any>(
-                CollabHandshakeInterceptor.ATTR_DOCUMENT_ID to documentId,
+                CollabHandshakeInterceptor.ATTR_DOCUMENT_ID to roomId,
                 CollabHandshakeInterceptor.ATTR_USERNAME to username,
-                CollabHandshakeInterceptor.ATTR_AUTHORIZED to true,
+                CollabHandshakeInterceptor.ATTR_ACCESS to FormAccess.WRITE,
             )
         if (withCredential) {
             attributes[CollabHandshakeInterceptor.ATTR_IDENTITY] = identityOf(username)
         }
         whenever(session.attributes).thenReturn(attributes)
         whenever(session.id).thenReturn(UUID.randomUUID().toString())
-        rooms.join(documentId, session)
+        rooms.join(roomId, session)
         return session
     }
 
