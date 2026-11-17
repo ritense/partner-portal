@@ -19,6 +19,7 @@ package com.ritense.partnerportal.config
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
+import org.springframework.http.client.JdkClientHttpRequestFactory
 import org.springframework.security.oauth2.client.OAuth2AuthorizedClientManager
 import org.springframework.security.oauth2.client.OAuth2AuthorizedClientProviderBuilder
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository
@@ -26,6 +27,9 @@ import org.springframework.security.oauth2.client.web.DefaultOAuth2AuthorizedCli
 import org.springframework.security.oauth2.client.web.OAuth2AuthorizedClientRepository
 import org.springframework.security.oauth2.client.web.client.OAuth2ClientHttpRequestInterceptor
 import org.springframework.web.client.RestClient
+import java.net.InetSocketAddress
+import java.net.ProxySelector
+import java.net.http.HttpClient
 
 @Configuration
 class ValtimoClientConfig {
@@ -84,12 +88,21 @@ class ValtimoClientConfig {
      *
      * One operational note: the URL names the object store by its compose service name, because
      * the signature covers the Host header and so the URL cannot be re-pointed. Inside the
-     * network that resolves. Running the backend on the host (the dev loop) it does not, and the
-     * fix is a hosts entry — the JVM equivalent of the `curl --resolve` the bootstrap and check
-     * scripts already use.
+     * network that resolves. On the host (the dev loop) it does not, so `connect-to` sends the
+     * request to the published port as if that were an HTTP proxy: the URL and its Host stay
+     * untouched, only the TCP connection moves — the JVM equivalent of the scripts' `curl
+     * --resolve`.
      */
     @Bean
-    fun objectStoreRestClient(builder: RestClient.Builder): RestClient = builder.build()
+    fun objectStoreRestClient(
+        builder: RestClient.Builder,
+        @Value("\${partnerportal.object-store.connect-to:}") connectTo: String,
+    ): RestClient {
+        if (connectTo.isBlank()) return builder.build()
+        val (host, port) = connectTo.split(":", limit = 2)
+        val http = HttpClient.newBuilder().proxy(ProxySelector.of(InetSocketAddress(host, port.toInt()))).build()
+        return builder.requestFactory(JdkClientHttpRequestFactory(http)).build()
+    }
 
     @Bean
     fun authorizedClientManager(

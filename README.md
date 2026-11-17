@@ -1,7 +1,6 @@
 # Partnerportaal (POC)
 
-> No `/etc/hosts` entry is needed to run the demo (the dev loop wants one, for an unrelated
-> reason — see *Two loops*). Keycloak runs in dynamic-hostname mode throughout: containers
+> No `/etc/hosts` entry is needed, for the demo or the dev loop. Keycloak runs in dynamic-hostname mode throughout: containers
 > reach it at `http://keycloak:8081/auth`, your browser and anything on the host at
 > `http://localhost:8081/auth`. It mints every token's `iss` from the host of the request it is
 > answering, and then refuses any token whose `iss` is not the issuer it resolves for the request
@@ -64,17 +63,12 @@ docker compose up -d                 # infra only; run backend with ./gradlew bo
 docker compose --profile demo up -d  # everything, including both PP containers
 ```
 
-One wrinkle in the infra-only loop, and only there: a pre-signed URL names the object store as
+One wrinkle in the infra-only loop: a pre-signed URL names the object store as
 `object-store:9000` and cannot be re-pointed, because the signature covers the `Host` header. A
-backend running on the host cannot resolve that name, so downloading and uploading a file needs
-
-```
-127.0.0.1 object-store
-```
-
-in `/etc/hosts` — the JVM equivalent of the `curl --resolve` the bootstrap and check scripts
-already do for themselves. Nothing else in the dev loop needs it, and the demo profile needs none
-of it.
+backend running on the host cannot resolve that name, so it connects to the published port
+instead (`partnerportal.object-store.connect-to`, default `127.0.0.1:9000`) and sends the URL
+unchanged — the JVM equivalent of the `curl --resolve` the bootstrap and check scripts already do
+for themselves. The demo profile sets it empty.
 
 Either way, run the bootstrap once the world is up:
 

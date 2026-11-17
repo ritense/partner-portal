@@ -91,6 +91,9 @@ partnerportal:
             # only way to get at it: a document's content is absent from every other Valtimo
             # REST representation, and the column really does come back as a JSON array.
             participants: participants
+    object-store:
+        # Where file transfers to the object store connect; empty = straight to the URL's host.
+        connect-to: ${PP_OBJECT_STORE_CONNECT_TO:127.0.0.1:9000}
     documents:
         # Lowercase, no dot. Anything else is listed as `Alleen lezen` and downloads only.
         editable-extensions: [docx, doc, odt, html, htm, md, txt, rtf]
