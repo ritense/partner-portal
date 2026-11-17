@@ -6,7 +6,7 @@
  */
 
 export interface CurrentUserDto {
-    username: string;
-    displayName: string;
-    organisation?: string;
+    username: string
+    displayName: string
+    organisation?: string
 }

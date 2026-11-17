@@ -64,6 +64,82 @@ data class ValtimoInternalStatus(
 )
 
 /**
+ * `GET /api/v1/document/{id}`. Only `relatedFiles` is read: `content` is absent from this
+ * representation as it is from every other, which is why the case list goes through search.
+ */
+@JsonIgnoreProperties(ignoreUnknown = true)
+data class ValtimoCaseDocument(
+    val relatedFiles: List<ValtimoRelatedFile> = emptyList(),
+)
+
+/**
+ * One entry of `relatedFiles`, verbatim — there is no `modifiedBy` or `modifiedOn` here, so the
+ * Documenten tab's "Laatst gewijzigd door" and "Datum" columns read the `created*` pair.
+ * `createdBy` is the uploading user's own username, not a service account.
+ */
+@JsonIgnoreProperties(ignoreUnknown = true)
+data class ValtimoRelatedFile(
+    val fileId: String,
+    val fileName: String,
+    val sizeInBytes: Long = 0,
+    val createdOn: String? = null,
+    val createdBy: String? = null,
+)
+
+/**
+ * `GET /api/v1/resource/pre-signed-url/{name}` → where the bytes go, and under which key.
+ *
+ * Valtimo answers with the signed URL alone; [key] is read back out of its path rather than
+ * computed, because the key layout is Valtimo's implementation detail and deriving it is how an
+ * upgrade breaks the portal silently.
+ */
+data class ValtimoSignedUpload(
+    val url: String,
+    val key: String,
+)
+
+/** The body `PUT /api/v1/resource` registers an object that is already in the bucket. */
+data class ValtimoResourceRegistration(
+    val key: String,
+    val name: String,
+    val sizeInBytes: Long,
+)
+
+/** Its answer: the resource id the case is then given. */
+@JsonIgnoreProperties(ignoreUnknown = true)
+data class ValtimoRegisteredResource(
+    val id: String,
+)
+
+/** `GET /api/v1/resource/{id}` → a freshly signed URL plus the resource's own metadata. */
+@JsonIgnoreProperties(ignoreUnknown = true)
+data class ValtimoResourceUrl(
+    val url: String,
+    val resource: ValtimoResource,
+)
+
+@JsonIgnoreProperties(ignoreUnknown = true)
+data class ValtimoResource(
+    val name: String,
+    val extension: String? = null,
+    val sizeInBytes: Long = 0,
+)
+
+/** What the portal streams back to the browser: the original filename and the bytes. */
+data class ValtimoResourceContent(
+    val fileName: String,
+    val bytes: ByteArray,
+) {
+    // ByteArray in a data class: equals/hashCode are identity by default, which is wrong for a
+    // value carrying bytes and is the standard Kotlin footgun. Spelled out rather than left.
+    override fun equals(other: Any?): Boolean =
+        this === other ||
+            (other is ValtimoResourceContent && fileName == other.fileName && bytes.contentEquals(other.bytes))
+
+    override fun hashCode(): Int = 31 * fileName.hashCode() + bytes.contentHashCode()
+}
+
+/**
  * One configured tab from `GET /api/v1/document/{id}/tab`, filtered by the user's `CaseTab` view
  * permission. `type` is `standard`, `widgets`, `formio` or `custom`; `contentKey` links a widgets
  * tab to its widget-tab config.

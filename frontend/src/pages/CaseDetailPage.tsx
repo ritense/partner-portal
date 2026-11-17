@@ -13,107 +13,142 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import {Link, useLocation, useParams, useSearchParams} from 'react-router-dom'
+import {useLocation, useParams, useSearchParams} from 'react-router-dom'
 import {useTranslation} from 'react-i18next'
-import {
-    Breadcrumb,
-    BreadcrumbItem,
-    SkeletonText,
-    Tab,
-    TabList,
-    TabPanel,
-    TabPanels,
-    Tabs,
-    Tag,
-} from '@carbon/react'
+import {SkeletonText, Tab, TabList, TabPanel, TabPanels, Tabs, Tag} from '@carbon/react'
 import {useCaseDetail} from '@/api/cases'
-import {carbonTagType} from '@/pages/dossiers/statusTag'
+import {Breadcrumbs} from '@/components/Breadcrumbs'
 import {EmptyState} from '@/components/EmptyState'
+import {carbonTagType} from '@/pages/dossiers/statusTag'
 import {CaseTabPanel} from '@/pages/case-detail/CaseTabPanel'
 
+/**
+ * The case detail screen: breadcrumb, header, and a tab bar that is Valtimo's.
+ *
+ * The tabs are not declared here. `CaseDetailDto.tabs` is the case-tab configuration Valtimo
+ * holds for this case definition, which it filters by the caller's `CaseTab` view permission —
+ * so what a partner sees is governed by PBAC rather than by a list in the frontend. Each tab is
+ * dispatched on its `tabType`/`contentKey` by `CaseTabPanel`; a type the portal has no renderer
+ * for says so rather than rendering an empty frame.
+ *
+ * Which tab is open lives in `?tab=<key>`, so a tab is a link somebody can send. The document
+ * editor is *not* a tab — it is a sibling route, so no tab bar sits above a document somebody is
+ * writing.
+ */
 export function CaseDetailPage() {
     const {t} = useTranslation()
-    const {id} = useParams<{id: string}>()
+    const {caseId = ''} = useParams()
     const location = useLocation()
     const [params, setParams] = useSearchParams()
-    const {data, isLoading, notFound} = useCaseDetail(id ?? '')
+    const {data, isLoading, notFound} = useCaseDetail(caseId)
 
     // The row that opened this page passes its list URL as `from`, so the Dossiers crumb keeps the
     // filters; a deep-linked visitor has no such state and falls back to the unfiltered list.
     const dossiersTo = (location.state as {from?: string} | null)?.from ?? '/dossiers'
-    const crumbs = (name?: string) => (
-        <Breadcrumb noTrailingSlash className="case-detail-page__breadcrumb">
-            <BreadcrumbItem>
-                <Link to="/">{t('nav.home')}</Link>
-            </BreadcrumbItem>
-            <BreadcrumbItem isCurrentPage={!name}>
-                <Link to={dossiersTo}>{t('nav.dossiers')}</Link>
-            </BreadcrumbItem>
-            {name && <BreadcrumbItem isCurrentPage>{name}</BreadcrumbItem>}
-        </Breadcrumb>
+    const crumbs = (naam?: string) => (
+        <Breadcrumbs
+            crumbs={[
+                {label: t('nav.home'), to: '/'},
+                {label: t('nav.dossiers'), to: dossiersTo, state: location.state},
+                ...(naam ? [{label: naam}] : []),
+            ]}
+        />
     )
 
     if (isLoading) {
         return (
-            <div className="case-detail-page">
+            <div className="case-detail">
                 {crumbs()}
-                <SkeletonText heading width="40%" />
-                <SkeletonText width="20%" />
+                <SkeletonText heading width="60%" />
+                <SkeletonText width="45%" />
             </div>
         )
     }
 
+    // A case this partner may not see and a case that does not exist are the same 404, on
+    // purpose: the portal never confirms a case's existence to somebody who is not on it.
     if (notFound) {
         return (
-            <div className="case-detail-page">
+            <div className="case-detail">
                 {crumbs()}
-                <EmptyState title={t('detail.notFound')} />
+                <EmptyState title={t('caseDetail.errors.notFound')} />
             </div>
         )
     }
 
     if (!data) {
         return (
-            <div className="case-detail-page">
+            <div className="case-detail">
                 {crumbs()}
-                <EmptyState title={t('detail.error')} />
+                <EmptyState title={t('caseDetail.errors.loadTitle')} />
             </div>
         )
     }
 
     const tabs = data.tabs
-    const activeIndex = Math.max(0, tabs.findIndex((tab) => tab.key === params.get('tab')))
+    const activeIndex = Math.max(
+        0,
+        tabs.findIndex((tab) => tab.key === params.get('tab')),
+    )
     // Replace, not push, so browser Back still leaves detail in one step; carry the state so the
     // Dossiers crumb keeps the list's filters.
     const selectTab = (index: number) =>
         setParams({tab: tabs[index].key}, {replace: true, state: location.state})
 
     return (
-        <div className="case-detail-page">
+        <div className="case-detail">
             {crumbs(data.naam)}
-            <h1>{data.naam}</h1>
-            <div className="case-detail-page__meta">
-                <span>{t('detail.zaaknummer', {zaaknummer: data.zaaknummer})}</span>
-                {data.status && (
-                    <Tag type={carbonTagType(data.status.color)} size="sm">
-                        {data.status.title}
-                    </Tag>
-                )}
-            </div>
-            <div className="case-detail-page__body">
+
+            <header className="case-detail__header">
+                <h1 className="case-detail__title">{data.naam}</h1>
+                <p className="case-detail__meta">
+                    <span>{t('caseDetail.zaaknummer', {zaaknummer: data.zaaknummer})}</span>
+                    {data.status && (
+                        <Tag type={carbonTagType(data.status.color)} size="sm">
+                            {data.status.title}
+                        </Tag>
+                    )}
+                </p>
+                <p className="case-detail__participants">
+                    <span className="case-detail__participants-label">{t('caseDetail.betrokken')}</span>{' '}
+                    {data.participants.length === 0
+                        ? t('caseDetail.betrokkenEmpty')
+                        : data.participants.map((participant, index) => (
+                            <span key={participant.username} className="case-detail__participant">
+                                {index > 0 && ', '}
+                                {participant.organisation}
+                                {participant.role && (
+                                    <span className="case-detail__participant-role">
+                                        {` (${participant.role})`}
+                                    </span>
+                                )}
+                            </span>
+                        ))}
+                </p>
+            </header>
+
+            <div className="case-detail__body">
                 {tabs.length === 0 ? (
-                    <EmptyState title={t('detail.tabs.empty')} />
+                    <EmptyState title={t('caseDetail.tabs.empty')} />
                 ) : (
-                    <Tabs selectedIndex={activeIndex} onChange={({selectedIndex}) => selectTab(selectedIndex)}>
-                        <TabList aria-label={t('detail.tabs.label')}>
+                    <Tabs
+                        selectedIndex={activeIndex}
+                        onChange={({selectedIndex}) => selectTab(selectedIndex)}
+                    >
+                        <TabList aria-label={t('caseDetail.tabsLabel')}>
                             {tabs.map((tab) => (
                                 <Tab key={tab.key}>{tab.name || tab.key}</Tab>
                             ))}
                         </TabList>
                         <TabPanels>
                             {tabs.map((tab, index) => (
+                                // Carbon renders every panel and merely marks the inactive ones
+                                // `hidden`, so a panel only mounts its content when it is the
+                                // selected one — otherwise every tab's queries fire at once.
                                 <TabPanel key={tab.key}>
-                                    <CaseTabPanel caseId={data.id} tab={tab} active={index === activeIndex} />
+                                    {index === activeIndex ? (
+                                        <CaseTabPanel caseId={data.id} tab={tab} active />
+                                    ) : null}
                                 </TabPanel>
                             ))}
                         </TabPanels>

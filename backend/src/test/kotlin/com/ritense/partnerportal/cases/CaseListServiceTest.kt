@@ -36,33 +36,7 @@ class CaseListServiceTest {
     private val valtimo: ValtimoClient = mock()
     private lateinit var service: CaseListService
 
-    private val columns =
-        PartnerPortalProperties.Columns(
-            naam = "naam",
-            sequence = "sequence",
-            soort = "soort",
-            status = "status",
-            createdOn = "createdOn",
-            modifiedOn = "modifiedOn",
-        )
-    private val props =
-        PartnerPortalProperties(
-            publicUrl = "http://localhost:3000",
-            valtimo =
-                PartnerPortalProperties.Valtimo(
-                    baseUrl = "http://localhost:8080",
-                    pageSize = 200,
-                    taskFilter = "MINE",
-                ),
-            case =
-                PartnerPortalProperties.Case(
-                    definitionKey = "tsg-instroom",
-                    documentDefinitionName = "tsg-instroom",
-                    zaaknummerPrefix = "ZAAK",
-                    columns = columns,
-                ),
-            tasks = PartnerPortalProperties.Tasks(sectionTaskPrefix = "sectie-"),
-        )
+    private val props = testProperties()
 
     @BeforeEach
     fun setUp() {

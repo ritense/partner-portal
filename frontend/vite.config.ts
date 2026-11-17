@@ -22,6 +22,9 @@ export default defineConfig({
       '/login': { target: 'http://localhost:8090' },
       '/oauth2': { target: 'http://localhost:8090' },
       '/logout': { target: 'http://localhost:8090' },
+      // The Yjs relay. Without `ws: true` Vite proxies the handshake as an ordinary GET, the
+      // upgrade never completes, and the editor sits "connecting" with nothing in either log.
+      '/ws': { target: 'ws://localhost:8090', ws: true },
     },
   },
   css: {

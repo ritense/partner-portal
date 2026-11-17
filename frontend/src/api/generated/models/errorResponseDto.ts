@@ -6,5 +6,5 @@
  */
 
 export interface ErrorResponseDto {
-    message: string;
+    message: string
 }

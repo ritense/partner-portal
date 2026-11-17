@@ -6,9 +6,9 @@
  */
 
 export interface CaseTabDto {
-    key: string;
-    name: string;
-    tabType: string;
-    contentKey: string;
-    showTasks: boolean;
+    key: string
+    name: string
+    tabType: string
+    contentKey: string
+    showTasks: boolean
 }

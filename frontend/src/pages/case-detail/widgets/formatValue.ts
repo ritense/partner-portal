@@ -75,14 +75,14 @@ function formatBoolean(value: unknown, props: DisplayProperties): string {
     if (value === null || value === undefined) return EMPTY
     const labels = props.enum
     if (Array.isArray(labels) && labels.length > 1) {
-        return value ? labels[0] || i18n.t('detail.widgets.yes') : labels[1] || i18n.t('detail.widgets.no')
+        return value ? labels[0] || i18n.t('caseDetail.widgets.yes') : labels[1] || i18n.t('caseDetail.widgets.no')
     }
     if (labels && typeof labels === 'object' && !Array.isArray(labels)) {
         const first = Object.keys(labels)[0]
-        return value ? first || i18n.t('detail.widgets.yes') : labels[first] || i18n.t('detail.widgets.no')
+        return value ? first || i18n.t('caseDetail.widgets.yes') : labels[first] || i18n.t('caseDetail.widgets.no')
     }
-    if (typeof value !== 'boolean') return i18n.t('detail.widgets.invalidValue')
-    return value ? i18n.t('detail.widgets.yes') : i18n.t('detail.widgets.no')
+    if (typeof value !== 'boolean') return i18n.t('caseDetail.widgets.invalidValue')
+    return value ? i18n.t('caseDetail.widgets.yes') : i18n.t('caseDetail.widgets.no')
 }
 
 function formatLink(value: unknown, props: DisplayProperties): FormattedValue {
@@ -125,7 +125,7 @@ export function formatValue(value: unknown, props: DisplayProperties = {}): Form
                 return formatText(value)
         }
     } catch {
-        return i18n.t('detail.widgets.invalidValue')
+        return i18n.t('caseDetail.widgets.invalidValue')
     }
 }
 

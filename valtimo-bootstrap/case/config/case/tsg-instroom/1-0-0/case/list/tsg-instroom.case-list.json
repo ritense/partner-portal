@@ -75,5 +75,17 @@
         "defaultSort": "DESC",
         "order": 5,
         "exportable": true
+    },
+    {
+        "key": "participants",
+        "title": "Betrokken",
+        "path": "doc:participants",
+        "displayType": {
+            "type": "text",
+            "displayTypeParameters": {}
+        },
+        "sortable": false,
+        "order": 6,
+        "exportable": false
     }
 ]

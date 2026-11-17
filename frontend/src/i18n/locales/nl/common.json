@@ -21,14 +21,17 @@
     "count_other": "{{count}} dossiers",
     "empty": "Er zijn geen dossiers die aan uw selectie voldoen."
   },
-  "detail": {
+  "caseDetail": {
     "zaaknummer": "Zaaknummer {{zaaknummer}}",
-    "notFound": "Dit dossier is niet gevonden.",
-    "error": "Er ging iets mis bij het laden van dit dossier.",
+    "betrokken": "Betrokken:",
+    "betrokkenEmpty": "geen organisaties vastgelegd",
+    "tabsLabel": "Onderdelen van dit dossier",
     "tabs": {
       "label": "Dossieronderdelen",
       "empty": "Er zijn voor dit dossier geen onderdelen beschikbaar.",
-      "unsupported": "Dit onderdeel is niet beschikbaar in het Partnerportaal."
+      "unsupported": "Dit onderdeel is niet beschikbaar in het Partnerportaal.",
+      "gegevens": "Gegevens", "voortgang": "Voortgang", "formulieren": "Formulieren",
+      "documenten": "Documenten", "taken": "Taken", "gesprek": "Gesprek"
     },
     "widgets": {
       "notFound": "Dit onderdeel is niet beschikbaar.",
@@ -41,6 +44,102 @@
       "invalidValue": "Ongeldige waarde",
       "noResults": "Geen gegevens om te tonen.",
       "partial": "{{shown}} van {{total}} getoond"
+    },
+    "documenten": {
+      "title": "Documenten",
+      "add": "Document toevoegen",
+      "upload": {
+        "title": "Document toevoegen",
+        "intro": "Het bestand wordt toegevoegd aan dit dossier en is zichtbaar voor alle betrokkenen.",
+        "label": "Bestand",
+        "hint": "Eén bestand, maximaal {{max}} MB.",
+        "button": "Bestand kiezen",
+        "remove": "Bestand verwijderen",
+        "submit": "Toevoegen",
+        "cancel": "Annuleren",
+        "tooLarge": "Dit bestand is groter dan {{max}} MB en kan niet worden toegevoegd.",
+        "failed": "Het bestand kon niet worden toegevoegd.",
+        "succeeded": "{{naam}} is toegevoegd aan dit dossier."
+      },
+      "columns": {
+        "naam": "Naam", "status": "Status", "versie": "Versie",
+        "gewijzigdDoor": "Laatst gewijzigd door", "datum": "Datum", "acties": "Acties"
+      },
+      "status": { "editable": "Bewerkbaar", "readonly": "Alleen lezen" },
+      "conceptVersion": "concept",
+      "empty": "Er zijn nog geen documenten bij dit dossier.",
+      "note": "U ziet de documenten die bij dit dossier horen. Bij een bewerkbaar document downloadt u het opgeslagen bestand; lopende bewerkingen staan daar pas in nadat iemand een versie heeft vastgelegd.",
+      "errorTitle": "De documenten konden niet worden opgehaald.",
+      "download": "{{naam}} downloaden",
+      "downloadStored": "Opgeslagen bestand downloaden",
+      "downloadError": "Het bestand kon niet worden gedownload."
+    },
+    "editor": {
+      "untitled": "Document",
+      "close": "Sluiten",
+      "versions": {
+        "current": "Huidige versie",
+        "currentConcept": "Huidige versie (concept)",
+        "item": "Versie {{versie}}, vastgelegd",
+        "itemLatest": "Versie {{versie}}, vastgelegd (huidig)",
+        "commit": "Versie vastleggen",
+        "commitTitle": "Versie vastleggen",
+        "commitIntro": "Hiermee legt u de huidige tekst vast als versie {{versie}}. De vastgelegde versie wordt als bestand aan dit dossier toegevoegd, is zichtbaar voor alle betrokkenen en verandert daarna niet meer. U kunt daarna gewoon verder werken aan het document.",
+        "commitSubmit": "Vastleggen",
+        "cancel": "Annuleren",
+        "committed": "Versie {{versie}} is vastgelegd.",
+        "failed": "De versie kon niet worden vastgelegd.",
+        "loadFailed": "Deze versie kon niet worden geladen.",
+        "viewing": "U bekijkt versie {{versie}}, vastgelegd door {{naam}}. Deze tekst verandert niet meer.",
+        "backToCurrent": "Terug naar huidige versie"
+      },
+      "toolbarLabel": "Opmaak",
+      "linkPrompt": "Naar welk adres moet deze link verwijzen?",
+      "bold": "Vet",
+      "italic": "Cursief",
+      "underline": "Onderstreept",
+      "bulletList": "Opsomming",
+      "orderedList": "Genummerde lijst",
+      "link": "Link",
+      "clearFormatting": "Opmaak wissen",
+      "styles": {
+        "paragraph": "Normale tekst",
+        "heading1": "Kop 1",
+        "heading2": "Kop 2",
+        "heading3": "Kop 3"
+      },
+      "connection": {
+        "connecting": "Verbinden met het document…",
+        "saved": "Alle wijzigingen opgeslagen",
+        "disconnected": "Geen verbinding — wijzigingen worden niet opgeslagen",
+        "denied": "U heeft geen toegang meer tot dit document.",
+        "rejected": "Niet opgeslagen — de laatste wijziging is geweigerd",
+        "rejectedBody": "De laatste wijziging kon niet worden opgeslagen: deze was te groot om te versturen. Wat u nu op het scherm ziet, staat niet in het dossier. Bewaar de tekst elders voordat u dit document sluit."
+      },
+      "presence_one": "{{count}} persoon aan het werk",
+      "presence_other": "{{count}} mensen aan het werk",
+      "backToDocuments": "Terug naar de documenten van dit dossier",
+      "note": "Wat u typt wordt meteen opgeslagen en is direct zichtbaar voor de andere betrokkenen. Een Word-bestand wordt bij het openen ingelezen met behoud van structuur — koppen, lijsten en vet — maar niet van de opmaak van Word.",
+      "importFailed": "Het bestand kon niet worden ingelezen.",
+      "errorTitle": "Dit document kon niet worden geopend."
+    },
+    "opmerkingen": {
+      "title": "Opmerkingen",
+      "collapse": "Opmerkingen inklappen",
+      "expand": "Opmerkingen uitklappen",
+      "atVersion": "Bij versie {{versie}}:",
+      "reply": "Reageren",
+      "post": "Plaatsen",
+      "mentionHint": "Typ @ om een organisatie te noemen",
+      "empty": "Er zijn nog geen opmerkingen bij dit document.",
+      "failed": "De opmerking kon niet worden geplaatst."
+    },
+    "errors": {
+      "notFound": "Dit dossier is niet gevonden.",
+      "deniedTitle": "U heeft geen toegang tot dit dossier.",
+      "deniedBody": "U bent geen betrokkene bij dit dossier. Neem contact op met Zorginstituut Nederland als dit niet klopt.",
+      "loadTitle": "Er ging iets mis bij het laden van dit dossier.",
+      "loadBody": "Probeer het later opnieuw."
     }
   },
   "placeholder": { "title": "Nog niet beschikbaar", "body": "Dit onderdeel is nog niet gebouwd." }

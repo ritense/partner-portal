@@ -16,10 +16,20 @@
 
 package com.ritense.partnerportal.config
 
+import com.ritense.partnerportal.api.generated.endpoint.ClaimDocumentSeed
+import com.ritense.partnerportal.api.generated.endpoint.CommitDocumentVersion
 import com.ritense.partnerportal.api.generated.endpoint.GetCase
+import com.ritense.partnerportal.api.generated.endpoint.GetCaseDocuments
 import com.ritense.partnerportal.api.generated.endpoint.GetCaseWidgetTab
 import com.ritense.partnerportal.api.generated.endpoint.GetCases
 import com.ritense.partnerportal.api.generated.endpoint.GetCurrentUser
+import com.ritense.partnerportal.api.generated.endpoint.ListDocumentComments
+import com.ritense.partnerportal.api.generated.endpoint.ListDocumentVersions
+import com.ritense.partnerportal.api.generated.endpoint.MarkDocumentCommentsRead
+import com.ritense.partnerportal.api.generated.endpoint.OpenDocumentSession
+import com.ritense.partnerportal.api.generated.endpoint.PostDocumentComment
+import com.ritense.partnerportal.collab.CollabWebSocketConfig
+import com.ritense.partnerportal.documents.DocumentBinaryController
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
@@ -31,6 +41,9 @@ import org.springframework.security.oauth2.client.oidc.web.logout.OidcClientInit
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository
 import org.springframework.security.web.SecurityFilterChain
 import org.springframework.security.web.authentication.HttpStatusEntryPoint
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository
+import org.springframework.security.web.csrf.CsrfFilter
+import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher
 
 /**
@@ -49,8 +62,27 @@ class SecurityConfig(
             // No browser ever calls this API cross-origin: nginx (demo) and Vite (dev) proxy
             // /api, /login and /oauth2 from the SPA's own origin. No CORS anywhere in the PP.
             .cors { it.disable() }
-            // The slice is read-only. CSRF goes back on with the first write endpoint — note it.
-            .csrf { it.disable() }
+            // Documents are the first write path, which is the condition the previous note here
+            // named. The SPA reads the XSRF-TOKEN cookie and echoes it on every non-GET.
+            //
+            // The plain CsrfTokenRequestAttributeHandler, not Spring Security 7's `spa()`: that
+            // preset masks the token per request (BREACH) and accepts the raw cookie value only
+            // from the header. Logout cannot send a header — RP-initiated logout has to be a
+            // top-level form POST so the browser can follow the 302 to Keycloak — so it arrives
+            // as the `_csrf` parameter, which the masking handler would reject.
+            .csrf { csrf ->
+                csrf
+                    .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
+                    .csrfTokenRequestHandler(CsrfTokenRequestAttributeHandler())
+                    // The demo reset is an operator's curl from a terminal: no session, no
+                    // cookie, nothing to forge. @Profile("demo") is what gates it — see
+                    // DemoResetController — and CSRF would only break the documented command.
+                    .ignoringRequestMatchers(
+                        PathPatternRequestMatcher.pathPattern(HttpMethod.POST, "/api/demo/reset"),
+                    )
+            }
+            // Writes the cookie that csrf() above would otherwise only produce lazily.
+            .addFilterAfter(CsrfCookieFilter(), CsrfFilter::class.java)
             .authorizeHttpRequests { auth ->
                 auth
                     .requestMatchers("/actuator/health", "/actuator/info")
@@ -64,7 +96,51 @@ class SecurityConfig(
                     .authenticated()
                     .requestMatchers(HttpMethod.GET, GetCase.Handler.pathTemplate)
                     .authenticated()
+                    // The tabs' own payload. Its case-scoped refusal is Valtimo's, asked in
+                    // CaseWidgetService; this chain only establishes there is a session.
                     .requestMatchers(HttpMethod.GET, GetCaseWidgetTab.Handler.pathTemplate)
+                    .authenticated()
+                    .requestMatchers(HttpMethod.GET, GetCaseDocuments.Handler.pathTemplate)
+                    .authenticated()
+                    // The download has no generated handler to take a path template from —
+                    // Wirespec cannot express a binary response — so the constant lives on the
+                    // controller and is referenced here rather than written twice.
+                    .requestMatchers(HttpMethod.GET, DocumentBinaryController.DOWNLOAD_PATH)
+                    .authenticated()
+                    // The first write. Authenticated is all this chain checks; whether this user
+                    // may write to *this* case is Valtimo's answer, asked in DocumentUploadService.
+                    .requestMatchers(HttpMethod.POST, DocumentBinaryController.UPLOAD_PATH)
+                    .authenticated()
+                    // Opening a document for editing, and the claim on importing its Valtimo file
+                    // into an empty CRDT. Both are POSTs, so both carry the CSRF token.
+                    .requestMatchers(HttpMethod.POST, OpenDocumentSession.Handler.pathTemplate)
+                    .authenticated()
+                    .requestMatchers(HttpMethod.POST, ClaimDocumentSeed.Handler.pathTemplate)
+                    .authenticated()
+                    // Versions. The commit is the only write in the app that reaches Valtimo with
+                    // content the browser composed — and the only one whose refusal there is the
+                    // point: a user taken off the case types into a room that has not been
+                    // re-checked yet, and their commit dies at Valtimo's PBAC.
+                    .requestMatchers(HttpMethod.GET, ListDocumentVersions.Handler.pathTemplate)
+                    .authenticated()
+                    .requestMatchers(HttpMethod.POST, CommitDocumentVersion.Handler.pathTemplate)
+                    .authenticated()
+                    // Opmerkingen. Three calls against one document's thread, and `authenticated()`
+                    // is again all this chain decides — whether this user may see *this* case is
+                    // CommentService asking the one predicate, the same way every other endpoint
+                    // here does. The two POSTs carry the CSRF token like every other write.
+                    .requestMatchers(HttpMethod.GET, ListDocumentComments.Handler.pathTemplate)
+                    .authenticated()
+                    .requestMatchers(HttpMethod.POST, PostDocumentComment.Handler.pathTemplate)
+                    .authenticated()
+                    .requestMatchers(HttpMethod.POST, MarkDocumentCommentsRead.Handler.pathTemplate)
+                    .authenticated()
+                    // The Yjs relay. `authenticated()` is as far as this chain goes: whether this
+                    // user may see *this* document's case is asked once at the handshake, inside
+                    // the filter chain, where there is still a security context to ask Valtimo
+                    // with — see CollabHandshakeInterceptor. The upgrade is a GET, so CSRF does
+                    // not cover it and the interceptor's Origin check is what does.
+                    .requestMatchers("${CollabWebSocketConfig.DOCUMENTS_PATH}/**")
                     .authenticated()
                     .requestMatchers(HttpMethod.GET, GetCurrentUser.Handler.pathTemplate)
                     .authenticated()

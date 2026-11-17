@@ -53,7 +53,7 @@ export function CaseWidget({widget}: {widget: CaseWidgetDto}) {
     if (!SUPPORTED.has(widget.widgetType)) {
         return (
             <WidgetCard widget={widget}>
-                <p className="widget-card__notice">{t('detail.widgets.unsupported')}</p>
+                <p className="widget-card__notice">{t('caseDetail.widgets.unsupported')}</p>
             </WidgetCard>
         )
     }
@@ -63,7 +63,7 @@ export function CaseWidget({widget}: {widget: CaseWidgetDto}) {
     if (body === null) {
         return (
             <WidgetCard widget={widget}>
-                <p className="widget-card__notice">{t('detail.widgets.unreadable')}</p>
+                <p className="widget-card__notice">{t('caseDetail.widgets.unreadable')}</p>
             </WidgetCard>
         )
     }

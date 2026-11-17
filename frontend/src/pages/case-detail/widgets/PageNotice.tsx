@@ -20,12 +20,12 @@ import type {WidgetPage} from '@/pages/case-detail/widgets/page'
 export function PageNotice({page}: {page: WidgetPage}) {
     const {t} = useTranslation()
     if (page.content.length === 0) {
-        return <p className="widget-card__notice">{t('detail.widgets.noResults')}</p>
+        return <p className="widget-card__notice">{t('caseDetail.widgets.noResults')}</p>
     }
     if (page.totalElements > page.content.length) {
         return (
             <p className="widget-card__notice">
-                {t('detail.widgets.partial', {shown: page.content.length, total: page.totalElements})}
+                {t('caseDetail.widgets.partial', {shown: page.content.length, total: page.totalElements})}
             </p>
         )
     }

@@ -4,13 +4,13 @@
  * Wirespec
  * OpenAPI spec version: 0.0.0
  */
-import type { CaseRowDto } from "./caseRowDto";
-import type { CaseStatusDto } from "./caseStatusDto";
+import type {CaseRowDto} from './caseRowDto'
+import type {CaseStatusDto} from './caseStatusDto'
 
 export interface CaseListDto {
-    rows: CaseRowDto[];
-    soortOptions: string[];
-    statusOptions: CaseStatusDto[];
-    openTaskTotal: number;
-    totalCount: number;
+    rows: CaseRowDto[]
+    soortOptions: string[]
+    statusOptions: CaseStatusDto[]
+    openTaskTotal: number
+    totalCount: number
 }

@@ -4,7 +4,8 @@
 #
 # Logs in as each persona through the real browser-facing origin — the full
 # authorization-code flow, with a cookie jar standing in for the browser — and asserts that
-# each one sees exactly their own cases. One URL, four tokens, four different answers.
+# each one sees exactly their own cases, can open one of them, sees the files on it, and can
+# add one that the next participant sees. One URL, four tokens, four different answers.
 #
 # Nothing here knows *why* the lists differ. The portal doesn't either: Valtimo's PBAC
 # compiled the participants rule into the search SQL. If this script passes, the thing the
@@ -28,6 +29,32 @@ PASSWORD=demo
 jar_dir=$(mktemp -d)
 trap 'rm -rf "$jar_dir"' EXIT
 failures=0
+
+# The case every detail assertion runs against, and who is and is not on it.
+# seed/01-velatrimab-nsclc.json lists jansen, de Vries and Bakker — Willems is on the other two.
+CASE_NAME="Velatrimab"
+MEMBER=j.jansen@farmabv.nl
+OTHER_MEMBER=m.devries@neurologie.nl
+OUTSIDER=p.willems@hoofdpijnvereniging.nl
+
+# as <persona> <curl args...>  — a request with that persona's session cookie, body on stdout.
+as() { local user=$1; shift; curl -fsS -b "$jar_dir/$user.jar" "$@"; }
+# status <persona> <path>  — HTTP status on stdout, body discarded.
+status() {
+    curl -sS -o /dev/null -w '%{http_code}' -b "$jar_dir/$1.jar" "$PP$2"
+}
+
+# csrf <persona>  — that persona's current CSRF token, for the X-XSRF-TOKEN header.
+#
+# The backend writes XSRF-TOKEN on every response (it is readable by design — the SPA echoes it),
+# but curl only records a cookie when the jar is being written, and `as` above only reads. So
+# refresh the jar with one GET first, then read the token out of it. Columns 6 and 7 of the
+# Netscape cookie format are the name and the value.
+csrf() {
+    local jar="$jar_dir/$1.jar"
+    curl -fsS -b "$jar" -c "$jar" -o /dev/null "$PP/api/v1/cases"
+    awk '$6 == "XSRF-TOKEN" {print $7}' "$jar" | tail -1
+}
 
 # Logs a persona in and prints their case list as JSON.
 fetch_cases() {
@@ -192,6 +219,30 @@ else
         failures=$((failures + 1))
     fi
 
+    # …and the Documenten tab, which is a `custom` tab in the same Valtimo configuration rather
+    # than something the frontend hardcodes. If this fails, the portal has silently gone back to
+    # deciding its own tabs and PBAC no longer governs which ones a partner gets.
+    if python3 -c 'import sys, json
+tabs = {t["key"]: t for t in json.load(open(sys.argv[1]))["tabs"]}
+tab = tabs.get("documenten")
+sys.exit(0 if tab and tab["tabType"] == "custom" and tab["contentKey"] == "documenten" else 1)' \
+        "$jar_dir/last.json"; then
+        echo "✓ case detail lists the documenten tab, as a Valtimo custom tab"
+    else
+        echo "✗ case detail does not list a custom documenten tab"
+        failures=$((failures + 1))
+    fi
+
+    # The participants the Betrokken line names ride along on the same call, so the detail screen
+    # makes one request rather than two.
+    if python3 -c 'import sys, json; sys.exit(0 if json.load(open(sys.argv[1]))["participants"] else 1)' \
+        "$jar_dir/last.json"; then
+        echo "✓ case detail carries its participants"
+    else
+        echo "✗ case detail carries no participants"
+        failures=$((failures + 1))
+    fi
+
     # The widgets tab is guarded the same way: Valtimo resolves it for the owner, refuses the other.
     widget_path="/api/v1/cases/$foreign_id/widget-tabs/gegevens"
     owner_widget_status=$(fetch_status "$detail_owner" "$widget_path")
@@ -216,6 +267,452 @@ else
         echo "✓ an unknown tab is a neutral 404"
     else
         echo "✗ an unknown tab returned $unknown_tab_status, expected 404"
+        failures=$((failures + 1))
+    fi
+fi
+
+echo
+
+# ---------------------------------------------------------------------------------------------
+# Case detail and its Documenten tab.
+#
+# The list proves PBAC filters; this proves the two reads behind the detail screen say the same
+# thing about one named case — and, crucially, that *opening* a case is governed too. A list
+# denial in Valtimo is silent, so a case that is simply absent from one persona's search result
+# has to become a refusal when they ask for it by id. That translation is the portal's own, and
+# it is the only authorization decision this app makes.
+# ---------------------------------------------------------------------------------------------
+
+CASE_ID=$(as "$MEMBER" "$PP/api/v1/cases" | python3 -c '
+import sys, json
+rows = json.load(sys.stdin)["rows"]
+print(next((r["id"] for r in rows if sys.argv[1] in r["naam"]), ""))' "$CASE_NAME")
+
+if [ -z "$CASE_ID" ]; then
+    echo "✗ $MEMBER sees no case matching '$CASE_NAME' — run ./valtimo-bootstrap/bootstrap.sh"
+    failures=$((failures + 1))
+else
+    read -r naam participants <<<"$(as "$MEMBER" "$PP/api/v1/cases/$CASE_ID" | python3 -c '
+import sys, json
+d = json.load(sys.stdin)
+print(d["naam"].split()[0], ",".join(p["organisation"] for p in d["participants"]))' || true)"
+    if [ -n "${participants:-}" ]; then
+        echo "✓ $MEMBER — opens $naam, betrokken: $participants"
+    else
+        echo "✗ $MEMBER — case detail carried no participants; is the list column seeded?"
+        failures=$((failures + 1))
+    fi
+
+    read -r doc_count first_id first_name <<<"$(as "$MEMBER" "$PP/api/v1/cases/$CASE_ID/documents" \
+        | python3 -c '
+import sys, json
+docs = json.load(sys.stdin)["documents"]
+print(len(docs), docs[0]["resourceId"] if docs else "", docs[0]["naam"] if docs else "")' || echo 0)"
+    if [ "${doc_count:-0}" -gt 0 ]; then
+        echo "✓ $MEMBER — $doc_count documenten on the case, first: $first_name"
+    else
+        echo "✗ $MEMBER — the Documenten tab is empty; the bootstrap should have seeded files"
+        failures=$((failures + 1))
+    fi
+
+    # The download is the portal's own bytes path: Valtimo serves none, so the BFF resolves a
+    # pre-signed URL and streams the object itself. An empty body would still be a 200.
+    if [ -n "${first_id:-}" ]; then
+        bytes=$(as "$MEMBER" "$PP/api/v1/cases/$CASE_ID/documents/$first_id/download" | wc -c | tr -d ' ')
+        if [ "$bytes" -gt 0 ]; then
+            echo "✓ $MEMBER — downloads $first_name ($bytes bytes)"
+        else
+            echo "✗ $MEMBER — the download returned no bytes"
+            failures=$((failures + 1))
+        fi
+
+        # The resource id is real and the case id is real; the pairing is what must be refused,
+        # because Valtimo's own resource lookup applies no PBAC at all.
+        other_case=$(as "$OUTSIDER" "$PP/api/v1/cases" \
+            | python3 -c 'import sys,json;rows=json.load(sys.stdin)["rows"];print(rows[0]["id"] if rows else "")')
+        cross=$(status "$OUTSIDER" "/api/v1/cases/$other_case/documents/$first_id/download")
+        if [ "$cross" = "403" ]; then
+            echo "✓ a file is not downloadable through a case it is not attached to ($cross)"
+        else
+            echo "✗ downloading a foreign resource id through one's own case returned $cross, expected 403"
+            failures=$((failures + 1))
+        fi
+    fi
+
+    # -----------------------------------------------------------------------------------------
+    # The first write: upload, and the CSRF header that now guards every non-GET.
+    #
+    # The portal stages the bytes at a URL Valtimo mints, registers the object and attaches it to
+    # the case — so the proof that it worked is not the 201 but another participant seeing the
+    # file in their own list, through their own session, from Valtimo's own registry.
+    # -----------------------------------------------------------------------------------------
+
+    UPLOAD_NAME="smoke upload $(date -u '+%Y-%m-%dT%H:%M:%SZ').txt"
+    printf 'smoke.sh was here\n' > "$jar_dir/upload.txt"
+    MEMBER_CSRF=$(csrf "$MEMBER")
+
+    created=$(curl -sS -o "$jar_dir/upload.json" -w '%{http_code}' \
+        -b "$jar_dir/$MEMBER.jar" -H "X-XSRF-TOKEN: $MEMBER_CSRF" \
+        -F "file=@$jar_dir/upload.txt;filename=$UPLOAD_NAME" \
+        "$PP/api/v1/cases/$CASE_ID/documents")
+
+    if [ "$created" = "201" ]; then
+        read -r new_id new_author <<<"$(python3 -c '
+import sys, json
+d = json.load(open(sys.argv[1]))
+print(d["resourceId"], d["gewijzigdDoor"])' "$jar_dir/upload.json")"
+        echo "✓ $MEMBER — uploads '$UPLOAD_NAME' ($created)"
+
+        # createdBy is the partner's own username, not a service account: the attach happens as
+        # them, which is what keeps per-user attribution in the shared registry.
+        if [ "$new_author" = "$MEMBER" ]; then
+            echo "✓ the new row is attributed to $new_author"
+        else
+            echo "✗ the new row says '$new_author' changed it, expected $MEMBER"
+            failures=$((failures + 1))
+        fi
+
+        # The bytes really reached the bucket, rather than only the metadata reaching Valtimo:
+        # the portal PUT them at a URL Valtimo signed, and this reads them back out through a
+        # second signed URL. `$(...)` eats the trailing newline, hence the bare comparison.
+        if [ "$(as "$MEMBER" "$PP/api/v1/cases/$CASE_ID/documents/$new_id/download")" = "smoke.sh was here" ]; then
+            echo "✓ the uploaded file downloads back byte for byte"
+        else
+            echo "✗ the uploaded file did not come back as it went in"
+            failures=$((failures + 1))
+        fi
+
+        # The other half of "the same files on both sides", through a second session.
+        if as "$OTHER_MEMBER" "$PP/api/v1/cases/$CASE_ID/documents" \
+             | python3 -c 'import sys,json
+docs = json.load(sys.stdin)["documents"]
+sys.exit(0 if any(d["resourceId"] == sys.argv[1] for d in docs) else 1)' "$new_id"; then
+            echo "✓ $OTHER_MEMBER — sees the file $MEMBER just uploaded"
+        else
+            echo "✗ $OTHER_MEMBER — the uploaded file never reached a co-participant's list"
+            failures=$((failures + 1))
+        fi
+    else
+        echo "✗ $MEMBER — upload returned $created, expected 201"
+        failures=$((failures + 1))
+    fi
+
+    # The same request, minus the header. The session cookie is still sent — that is the point:
+    # a cookie alone must no longer be enough to write.
+    no_csrf=$(curl -sS -o /dev/null -w '%{http_code}' \
+        -b "$jar_dir/$MEMBER.jar" \
+        -F "file=@$jar_dir/upload.txt;filename=$UPLOAD_NAME" \
+        "$PP/api/v1/cases/$CASE_ID/documents")
+    if [ "$no_csrf" = "403" ]; then
+        echo "✓ an upload without the X-XSRF-TOKEN header is refused ($no_csrf)"
+    else
+        echo "✗ an upload without the CSRF header returned $no_csrf, expected 403"
+        failures=$((failures + 1))
+    fi
+
+    # A non-participant holding a valid session and a valid CSRF token still cannot write.
+    OUTSIDER_CSRF=$(csrf "$OUTSIDER")
+    outsider_upload=$(curl -sS -o /dev/null -w '%{http_code}' \
+        -b "$jar_dir/$OUTSIDER.jar" -H "X-XSRF-TOKEN: $OUTSIDER_CSRF" \
+        -F "file=@$jar_dir/upload.txt;filename=$UPLOAD_NAME" \
+        "$PP/api/v1/cases/$CASE_ID/documents")
+    if [ "$outsider_upload" = "403" ]; then
+        echo "✓ $OUTSIDER — cannot upload to a case they are not on ($outsider_upload)"
+    else
+        echo "✗ $OUTSIDER — upload returned $outsider_upload, expected 403"
+        failures=$((failures + 1))
+    fi
+
+    # -----------------------------------------------------------------------------------------
+    # Opening a document for editing.
+    #
+    # The WebSocket itself is out of reach for curl, but everything that decides whether it may
+    # open is not: the room is keyed on the document id this endpoint mints, and the handshake
+    # asks the same question this POST does. Two properties matter. Get-or-create has to hold —
+    # two people clicking the same file must land in the same room, or they type past each other
+    # in two documents with one name. And a non-participant has to be refused here, because the
+    # socket's authorization is this same predicate asked once at the upgrade.
+    # -----------------------------------------------------------------------------------------
+
+    # The seeded `.docx` specifically, not merely the first editable row. By this point this
+    # script has uploaded a `.txt` of its own, which is editable too and sorts above it — and
+    # picking that one would mean the seeded Word file, the only document the demo ever opens,
+    # was never exercised and its absence would pass unnoticed.
+    EDITABLE_ID=$(as "$MEMBER" "$PP/api/v1/cases/$CASE_ID/documents" | python3 -c '
+import sys, json
+docs = [d for d in json.load(sys.stdin)["documents"] if d["editable"]]
+print(next((d["resourceId"] for d in docs if d["naam"].lower().endswith(".docx")), ""))')
+
+    if [ -z "$EDITABLE_ID" ]; then
+        echo "✗ $MEMBER — no editable .docx on the case; the bootstrap should have seeded two"
+        failures=$((failures + 1))
+    else
+        session_path="/api/v1/cases/$CASE_ID/documents/$EDITABLE_ID/session"
+        first=$(as "$MEMBER" -X POST -H "X-XSRF-TOKEN: $(csrf "$MEMBER")" "$PP$session_path" \
+            | python3 -c 'import sys,json;print(json.load(sys.stdin)["documentId"])' || true)
+        second=$(as "$MEMBER" -X POST -H "X-XSRF-TOKEN: $(csrf "$MEMBER")" "$PP$session_path" \
+            | python3 -c 'import sys,json;print(json.load(sys.stdin)["documentId"])' || true)
+
+        if [ -n "$first" ] && [ "$first" = "$second" ]; then
+            echo "✓ $MEMBER — opens the document session $first, and again to the same id"
+        else
+            echo "✗ $MEMBER — session ids differed ('$first' then '$second'); get-or-create is broken"
+            failures=$((failures + 1))
+        fi
+
+        # The co-participant has to reach the *same* room, which is the whole point of the row.
+        shared=$(as "$OTHER_MEMBER" -X POST -H "X-XSRF-TOKEN: $(csrf "$OTHER_MEMBER")" "$PP$session_path" \
+            | python3 -c 'import sys,json;print(json.load(sys.stdin)["documentId"])' || true)
+        if [ "$shared" = "$first" ]; then
+            echo "✓ $OTHER_MEMBER — opens the same document as $MEMBER"
+        else
+            echo "✗ $OTHER_MEMBER — got document '$shared', expected '$first'"
+            failures=$((failures + 1))
+        fi
+
+        outsider_session=$(curl -sS -o /dev/null -w '%{http_code}' -X POST \
+            -b "$jar_dir/$OUTSIDER.jar" -H "X-XSRF-TOKEN: $(csrf "$OUTSIDER")" "$PP$session_path")
+        if [ "$outsider_session" = "403" ]; then
+            echo "✓ $OUTSIDER — cannot open a document on a case they are not on ($outsider_session)"
+        else
+            echo "✗ $OUTSIDER — session returned $outsider_session, expected 403"
+            failures=$((failures + 1))
+        fi
+
+        # An unauthenticated upgrade never reaches the relay: SecurityConfig refuses it first.
+        ws_anon=$(curl -sS -o /dev/null -w '%{http_code}' "$PP/ws/documents/$first")
+        if [ "$ws_anon" = "401" ]; then
+            echo "✓ an unauthenticated WebSocket handshake is 401"
+        else
+            echo "✗ an unauthenticated WebSocket handshake returned $ws_anon, expected 401"
+            failures=$((failures + 1))
+        fi
+
+        # A handshake from another origin is refused even with a valid session cookie. This is
+        # the socket's only CSRF-shaped defence: the upgrade is a GET, so the token that guards
+        # every other write does not cover it, and the cookie is SameSite=Lax.
+        ws_origin=$(curl -sS -o /dev/null -w '%{http_code}' \
+            -b "$jar_dir/$MEMBER.jar" \
+            -H "Origin: http://evil.example" \
+            -H "Connection: Upgrade" -H "Upgrade: websocket" \
+            -H "Sec-WebSocket-Version: 13" -H "Sec-WebSocket-Key: c21va2V0ZXN0MTIzNDU2Nw==" \
+            "$PP/ws/documents/$first")
+        if [ "$ws_origin" = "403" ]; then
+            echo "✓ a WebSocket handshake from a foreign origin is refused ($ws_origin)"
+        else
+            echo "✗ a foreign-origin handshake returned $ws_origin, expected 403"
+            failures=$((failures + 1))
+        fi
+
+        # -------------------------------------------------------------------------------------
+        # Versie vastleggen.
+        #
+        # The live document is the portal's and Valtimo knows nothing about it — which is the
+        # price of having collaborative editing at all. A committed version is how the agreed
+        # text leaves that private space: the browser serializes the editor (the server has no
+        # CRDT and cannot), the portal registers that HTML with Valtimo under the committing
+        # partner's own token, and the case gets another file. So the proof is not the 201 but
+        # the snapshot turning up in `relatedFiles` — and the live row's `Versie` column no
+        # longer saying `concept`.
+        #
+        # Written to be re-runnable: a second run of this script commits the next number, so
+        # every assertion below is relative to what the commit returned.
+        # -------------------------------------------------------------------------------------
+
+        committed=$(curl -sS -o "$jar_dir/version.json" -w '%{http_code}' -X POST \
+            -b "$jar_dir/$MEMBER.jar" -H "X-XSRF-TOKEN: $(csrf "$MEMBER")" \
+            -H 'Content-Type: application/json' \
+            --data-binary '{"html":"<h1>Risicoprofiel</h1><p>Vastgelegd door de smoke test.</p>"}' \
+            "$PP/api/v1/documents/$first/versions")
+
+        if [ "$committed" = "201" ]; then
+            read -r version snapshot_id version_author <<<"$(python3 -c '
+import sys, json
+d = json.load(open(sys.argv[1]))
+print(d["version"], d["resourceId"], d["createdBy"])' "$jar_dir/version.json")"
+            echo "✓ $MEMBER — commits version $version.0 of the document"
+
+            # Registered as them, not as a service account: the same property the upload has,
+            # and the reason a partner who has lost access cannot commit at all.
+            if [ "$version_author" != "$MEMBER" ]; then
+                echo "✗ the version says '$version_author' committed it, expected $MEMBER"
+                failures=$((failures + 1))
+            fi
+
+            # The two halves of "it reached Valtimo": the snapshot is a file on the case, and the
+            # live document now reports the version it has reached.
+            read -r snapshot_versie snapshot_editable live_versie <<<"$(
+                as "$MEMBER" "$PP/api/v1/cases/$CASE_ID/documents" | python3 -c '
+import sys, json
+docs = {d["resourceId"]: d for d in json.load(sys.stdin)["documents"]}
+snap = docs.get(sys.argv[1], {})
+live = docs.get(sys.argv[2], {})
+print(snap.get("versie", "-"), snap.get("editable", "-"), live.get("versie", "-"))' \
+                    "$snapshot_id" "$EDITABLE_ID")"
+
+            if [ "$snapshot_versie" = "$version.0" ] && [ "$snapshot_editable" = "False" ]; then
+                echo "✓ the snapshot is on the case as version $version.0, read-only"
+            else
+                echo "✗ the snapshot reads versie '$snapshot_versie' editable '$snapshot_editable'," \
+                     "expected '$version.0' and read-only"
+                failures=$((failures + 1))
+            fi
+
+            if [ "$live_versie" = "$version.0" ]; then
+                echo "✓ the document's Versie column is $live_versie rather than concept"
+            else
+                echo "✗ the document's Versie column reads '$live_versie', expected '$version.0'"
+                failures=$((failures + 1))
+            fi
+
+            # And the bytes are the ones the browser sent, through the ordinary download path —
+            # a committed version is a file like any other, which is what makes it readable
+            # outside the portal at all.
+            if as "$MEMBER" "$PP/api/v1/cases/$CASE_ID/documents/$snapshot_id/download" \
+                 | grep -q 'Vastgelegd door de smoke test'; then
+                echo "✓ the snapshot downloads back as the text that was committed"
+            else
+                echo "✗ the snapshot did not come back as the text that was committed"
+                failures=$((failures + 1))
+            fi
+        else
+            echo "✗ $MEMBER — committing a version returned $committed, expected 201"
+            failures=$((failures + 1))
+        fi
+
+        # A non-participant cannot commit, which is the backstop the socket's periodic re-check
+        # leans on: whatever a lapsed user typed, it dies here.
+        outsider_commit=$(curl -sS -o /dev/null -w '%{http_code}' -X POST \
+            -b "$jar_dir/$OUTSIDER.jar" -H "X-XSRF-TOKEN: $(csrf "$OUTSIDER")" \
+            -H 'Content-Type: application/json' --data-binary '{"html":"<p>nee</p>"}' \
+            "$PP/api/v1/documents/$first/versions")
+        if [ "$outsider_commit" = "403" ]; then
+            echo "✓ $OUTSIDER — cannot commit a version of a document they may not see ($outsider_commit)"
+        else
+            echo "✗ $OUTSIDER — committing returned $outsider_commit, expected 403"
+            failures=$((failures + 1))
+        fi
+
+        # -------------------------------------------------------------------------------------
+        # Opmerkingen.
+        #
+        # The first writer pp_thread / pp_message / pp_read_state have ever had. Three things
+        # are worth asserting below the browser, and all three would be invisible on screen if
+        # they broke: one partner's comment reaches another partner's panel through their own
+        # session, the author is recorded as the username the rest of the stack uses rather than
+        # as Keycloak's subject UUID, and the unread count is a fact about *one reader* — it is
+        # non-zero for the co-participant and zero again once they have marked the thread read.
+        #
+        # What cannot be asserted here is the part that makes it feel live: the one-byte nudge
+        # the server fans out over the editor's own socket. curl holds no WebSocket, so that
+        # stays a two-browser check in the manual list.
+        # -------------------------------------------------------------------------------------
+
+        COMMENT_BODY="smoke.sh zegt hallo tegen @Beroepsvereniging Neurologie"
+        posted=$(curl -sS -o "$jar_dir/comment.json" -w '%{http_code}' -X POST \
+            -b "$jar_dir/$MEMBER.jar" -H "X-XSRF-TOKEN: $(csrf "$MEMBER")" \
+            -H 'Content-Type: application/json' \
+            --data-binary "$(python3 -c '
+import json, sys
+print(json.dumps({"body": sys.argv[1]}))' "$COMMENT_BODY")" \
+            "$PP/api/v1/documents/$first/comments")
+
+        if [ "$posted" = "201" ]; then
+            read -r comment_author comment_label <<<"$(python3 -c '
+import json, sys
+d = json.load(open(sys.argv[1]))
+print(d["author"], d["authorLabel"].replace(" ", "_"))' "$jar_dir/comment.json")"
+            echo "✓ $MEMBER — posts a comment, signed ${comment_label//_/ }"
+
+            # The lesson of the version commit, re-asserted: Authentication.getName() is the
+            # `sub` claim, and a thread attributing remarks to UUIDs would be unreadable.
+            if [ "$comment_author" != "$MEMBER" ]; then
+                echo "✗ the comment says '$comment_author' wrote it, expected $MEMBER"
+                failures=$((failures + 1))
+            fi
+        else
+            echo "✗ $MEMBER — posting a comment returned $posted, expected 201"
+            failures=$((failures + 1))
+        fi
+
+        read -r seen unread <<<"$(as "$OTHER_MEMBER" "$PP/api/v1/documents/$first/comments" \
+            | python3 -c '
+import sys, json
+d = json.load(sys.stdin)
+print(len(d["comments"]), d["unreadCount"])' || echo "0 0")"
+        if [ "${seen:-0}" -gt 0 ] && [ "${unread:-0}" -gt 0 ]; then
+            echo "✓ $OTHER_MEMBER — reads $seen comment(s), $unread of them unread"
+        else
+            echo "✗ $OTHER_MEMBER — saw $seen comment(s) with $unread unread, expected both non-zero"
+            failures=$((failures + 1))
+        fi
+
+        as "$OTHER_MEMBER" -o /dev/null -X POST -H "X-XSRF-TOKEN: $(csrf "$OTHER_MEMBER")" \
+            "$PP/api/v1/documents/$first/comments/read"
+        after_read=$(as "$OTHER_MEMBER" "$PP/api/v1/documents/$first/comments" \
+            | python3 -c 'import sys,json;print(json.load(sys.stdin)["unreadCount"])' || echo -1)
+        # And unread for one reader is not unread for everyone: the author's own count was never
+        # anything but zero, because writing something is reading it.
+        author_unread=$(as "$MEMBER" "$PP/api/v1/documents/$first/comments" \
+            | python3 -c 'import sys,json;print(json.load(sys.stdin)["unreadCount"])' || echo -1)
+        if [ "$after_read" = "0" ] && [ "$author_unread" = "0" ]; then
+            echo "✓ marking the thread read clears it for that reader alone"
+        else
+            echo "✗ after marking read the count was $after_read for the reader and" \
+                 "$author_unread for the author, expected 0 and 0"
+            failures=$((failures + 1))
+        fi
+
+        outsider_comments=$(status "$OUTSIDER" "/api/v1/documents/$first/comments")
+        outsider_post=$(curl -sS -o /dev/null -w '%{http_code}' -X POST \
+            -b "$jar_dir/$OUTSIDER.jar" -H "X-XSRF-TOKEN: $(csrf "$OUTSIDER")" \
+            -H 'Content-Type: application/json' --data-binary '{"body":"mag ik meelezen?"}' \
+            "$PP/api/v1/documents/$first/comments")
+        if [ "$outsider_comments" = "403" ] && [ "$outsider_post" = "403" ]; then
+            echo "✓ $OUTSIDER — can neither read nor write the thread ($outsider_comments/$outsider_post)"
+        else
+            echo "✗ $OUTSIDER — comments returned $outsider_comments reading and $outsider_post" \
+                 "writing, expected 403 for both"
+            failures=$((failures + 1))
+        fi
+    fi
+
+    # Two different refusals on purpose, and the difference is the contract.
+    #
+    #   /cases/{id}           404 — the neutral answer, so the portal never confirms that a case
+    #                               this persona may not see exists at all.
+    #   /cases/{id}/documents 403 — a sub-resource of a case. There is nothing to conceal that the
+    #                               404 above has not already concealed, and the document paths
+    #                               all answer alike (see the session/commit/comment checks above).
+    #
+    # The case detail used to answer 403 here too; it became 404 when the tab-driven detail
+    # landed. Both assertions are kept rather than one being dropped.
+    outsider_detail=$(status "$OUTSIDER" "/api/v1/cases/$CASE_ID")
+    if [ "$outsider_detail" = "404" ]; then
+        echo "✓ $OUTSIDER — neutral 404 on /api/v1/cases/$CASE_ID"
+    else
+        echo "✗ $OUTSIDER — /api/v1/cases/$CASE_ID returned $outsider_detail, expected 404"
+        failures=$((failures + 1))
+    fi
+
+    for path in "/api/v1/cases/$CASE_ID/documents" "/api/v1/cases/$CASE_ID/widget-tabs/gegevens"; do
+        denied=$(status "$OUTSIDER" "$path")
+        case "$path:$denied" in
+            */documents:403 | */widget-tabs/gegevens:404)
+                echo "✓ $OUTSIDER — denied on $path ($denied)"
+                ;;
+            *)
+                echo "✗ $OUTSIDER — $path returned $denied"
+                failures=$((failures + 1))
+                ;;
+        esac
+    done
+
+    anon_detail=$(curl -s -o /dev/null -w '%{http_code}' "$PP/api/v1/cases/$CASE_ID")
+    if [ "$anon_detail" = "401" ]; then
+        echo "✓ unauthenticated case detail is 401"
+    else
+        echo "✗ unauthenticated case detail returned $anon_detail, expected 401"
         failures=$((failures + 1))
     fi
 fi

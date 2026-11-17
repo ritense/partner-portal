@@ -49,11 +49,13 @@ class CaseController(
                 ),
         )
 
+    // One call for the whole header: the tabs the tab bar renders and the participants the
+    // Betrokken line names. A case the caller may not see is a neutral 404 — see getById.
     override suspend fun getCase(request: GetCase.Request): GetCase.Response<*> =
-        GetCase.Response200(body = caseListService.getById(request.path.id))
+        GetCase.Response200(body = caseListService.getById(request.path.caseId))
 
     override suspend fun getCaseWidgetTab(request: GetCaseWidgetTab.Request): GetCaseWidgetTab.Response<*> =
-        GetCaseWidgetTab.Response200(body = caseWidgetService.widgetTab(request.path.id, request.path.tabKey))
+        GetCaseWidgetTab.Response200(body = caseWidgetService.widgetTab(request.path.caseId, request.path.tabKey))
 
     override suspend fun getCurrentUser(request: GetCurrentUser.Request): GetCurrentUser.Response<*> {
         val principal = SecurityContextHolder.getContext().authentication!!.principal as OidcUser

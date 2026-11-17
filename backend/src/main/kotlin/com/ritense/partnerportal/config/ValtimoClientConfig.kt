@@ -51,9 +51,33 @@ class ValtimoClientConfig {
         @Value("\${partnerportal.valtimo.base-url}") baseUrl: String,
     ): RestClient {
         val interceptor = OAuth2ClientHttpRequestInterceptor(authorizedClientManager)
-        interceptor.setClientRegistrationIdResolver { _ -> "keycloak" }
+        interceptor.setClientRegistrationIdResolver { _ -> REGISTRATION_ID }
         return builder.baseUrl(baseUrl).requestInterceptor(interceptor).build()
     }
+
+    /**
+     * The same Valtimo, asked from a thread with no security context: the scheduled
+     * re-authorization of open editor sockets. [valtimoRestClient] cannot serve that, because its
+     * interceptor resolves the principal from `SecurityContextHolder`. So this client carries
+     * only the base URL, and `ValtimoClient.searchCasesAs` supplies the user's own bearer token
+     * out of the credential the handshake copied onto the socket — no service account.
+     */
+    @Bean
+    fun valtimoBackgroundRestClient(
+        builder: RestClient.Builder,
+        @Value("\${partnerportal.valtimo.base-url}") baseUrl: String,
+    ): RestClient = builder.baseUrl(baseUrl).build()
+
+    /**
+     * For the second hop of a download: the pre-signed URL Valtimo mints, fetched server-side.
+     * Deliberately bare — no base URL, no interceptor, no credential — because the URL carries
+     * its own SigV4 signature and an `Authorization` header beside it is two auth mechanisms.
+     *
+     * The URL names the object store by its compose service name and cannot be re-pointed, since
+     * the signature covers the Host header. Running the backend on the host needs a hosts entry.
+     */
+    @Bean
+    fun objectStoreRestClient(builder: RestClient.Builder): RestClient = builder.build()
 
     @Bean
     fun authorizedClientManager(
@@ -69,4 +93,9 @@ class ValtimoClientConfig {
                     .build(),
             )
         }
+
+    companion object {
+        /** Named rather than repeated: the WebSocket handshake loads an authorized client by it. */
+        const val REGISTRATION_ID = "keycloak"
+    }
 }

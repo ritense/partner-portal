@@ -28,12 +28,46 @@ function extractErrorMessage(body: string): string {
     return body
 }
 
+/** Reads the status this module bolts onto the Error it throws below. */
+export function errorStatus(error: unknown): number | undefined {
+    return typeof error === 'object' && error !== null && 'status' in error
+        ? (error as {status?: number}).status
+        : undefined
+}
+
+/**
+ * The CSRF token Spring writes to a readable cookie. Read per request rather than cached:
+ * logging in rotates it. The cookie and header names are Spring's defaults, configured nowhere.
+ */
+export function readCsrfToken(): string | undefined {
+    const match = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]*)/)
+    return match ? decodeURIComponent(match[1]) : undefined
+}
+
+/**
+ * "This session is over": start the authorization-code flow again. There is no client-side auth
+ * state to clear. Exported for the WebSocket too — a 4401 close is this same event on another
+ * transport.
+ */
+export function reauthenticate(): void {
+    window.location.href = '/oauth2/authorization/keycloak'
+}
+
+// The methods Spring Security does not check, matching its own list exactly.
+const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS', 'TRACE'])
+
 export async function customFetch<T>(
     url: string,
     options?: RequestInit
 ): Promise<T> {
+    // A missing token is left missing rather than failed here, so the backend's 403 stands as
+    // the honest answer to a cookie that never arrived.
+    const method = (options?.method ?? 'GET').toUpperCase()
+    const csrfToken = SAFE_METHODS.has(method) ? undefined : readCsrfToken()
+
     const headers: Record<string, string> = {
         ...(options?.body instanceof FormData ? {} : {'Content-Type': 'application/json'}),
+        ...(csrfToken ? {'X-XSRF-TOKEN': csrfToken} : {}),
         ...(options?.headers as Record<string, string> | undefined),
     }
 
@@ -49,7 +83,7 @@ export async function customFetch<T>(
     // to Keycloak, precisely so this branch can fire instead of fetch() silently following a
     // redirect it cannot complete and failing to parse the resulting HTML as JSON.
     if (response.status === 401) {
-        window.location.href = '/oauth2/authorization/keycloak'
+        reauthenticate()
         // Never resolves; the navigation takes over.
         return new Promise<T>(() => {})
     }

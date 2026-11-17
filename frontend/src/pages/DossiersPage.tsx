@@ -35,20 +35,10 @@ import {useCaseList} from '@/api/cases'
 import type {CaseRowDto} from '@/api/generated/models/caseRowDto'
 import {carbonTagType} from '@/pages/dossiers/statusTag'
 import {EmptyState} from '@/components/EmptyState'
+import {formatDate} from '@/utils/formatDate'
 
 // A debounce on the free-text search so the BFF isn't hit on every keystroke.
 const SEARCH_DEBOUNCE_MS = 300
-
-// Raw ISO-8601 -> dd/mm/yyyy, matching the prototype. Local time is fine for a POC: the
-// backend sends an instant, and "today" reads the same for every persona in the demo.
-function formatDate(iso: string): string {
-    const d = new Date(iso)
-    if (Number.isNaN(d.getTime())) return '—'
-    const day = String(d.getDate()).padStart(2, '0')
-    const month = String(d.getMonth() + 1).padStart(2, '0')
-    const year = d.getFullYear()
-    return `${day}/${month}/${year}`
-}
 
 const ALL = '' // Sentinel for "no filter selected" in both Dropdowns.
 

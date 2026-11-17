@@ -20,17 +20,22 @@ services:
             KC_DB_USERNAME: keycloak
             KC_DB_PASSWORD: keycloak
             KC_HTTP_RELATIVE_PATH: /auth
-            # Kept in fully dynamic-hostname mode (no KC_HOSTNAME) through Phase 5 too. The
-            # plan's prescribed fix for the containerised BFF — KC_HOSTNAME pinned to
-            # localhost:8081 plus KC_HOSTNAME_BACKCHANNEL_DYNAMIC — was tried and reverted: it
-            # breaks valtimo-backend's *own* OIDC client registrations, which do Spring Boot's
-            # standard issuer-uri discovery against keycloak:8081 at boot. With KC_HOSTNAME set,
-            # the `issuer` field Keycloak reports in that discovery document is unconditionally
-            # the pinned localhost:8081 value, even though hostname-backchannel-dynamic
-            # correctly resolves token_endpoint/jwks_uri to keycloak:8081 in the same document —
-            # so Spring's self-consistency check ("the issuer must match the URI used for
-            # discovery") fails and valtimo-backend refuses to start. See pp-backend's own
-            # environment block below for how this is solved instead, entirely on the PP side.
+            # Deliberately left in fully dynamic-hostname mode: no KC_HOSTNAME, so Keycloak
+            # derives its public identity — the `iss` it stamps on tokens, and the `iss` it
+            # demands when one comes back — from the Host header of each request. Anything
+            # redeeming a token must therefore call Keycloak by the name the browser used; see
+            # pp-backend below.
+            #
+            # Two alternatives were built and rejected. KC_HOSTNAME pinned to localhost:8081
+            # stops valtimo-backend booting: its keycloakjwt/keycloakapi registrations go through
+            # Spring Boot's issuer-uri discovery, which rejects a document whose `issuer` is not
+            # the URI it was fetched from, so that issuer has to stay container-reachable.
+            # Pinning KC_HOSTNAME to a third name both sides resolve (keycloak.localhost) works
+            # but breaks scripts/smoke.sh: Keycloak marks its login cookies
+            # `Secure; SameSite=None`, and curl's plain-HTTP secure-context exemption matches the
+            # host "localhost" exactly rather than "*.localhost" as browsers do, so the login
+            # POST loses AUTH_SESSION_ID and 400s. The browser-facing name has to stay literally
+            # localhost.
         volumes:
             - ./imports/keycloak:/opt/keycloak/data/import
         command: "start-dev --import-realm --http-port=8081"
@@ -84,6 +89,12 @@ services:
             - SPRING_DATASOURCE_USERNAME=valtimo
             - SPRING_DATASOURCE_PASSWORD=password
             - VALTIMO_APP_HOSTNAME=http://localhost:4200
+            # Container-facing, and necessarily so: Spring Boot resolves these by fetching
+            # <issuer-uri>/.well-known/openid-configuration and refusing the answer unless the
+            # `issuer` it reports is that same string, so the value has to be both a host this
+            # container can open a socket to and the issuer Keycloak advertises to it. Valtimo's
+            # Keycloak admin client derives its base URL from it too. This is the constraint that
+            # decides what Keycloak above is allowed to call itself.
             - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWKSETURI=http://keycloak:8081/auth/realms/valtimo/protocol/openid-connect/certs
             - SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_KEYCLOAKAPI_ISSUERURI=http://keycloak:8081/auth/realms/valtimo
             - SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_KEYCLOAKJWT_ISSUERURI=http://keycloak:8081/auth/realms/valtimo
@@ -99,12 +110,82 @@ services:
             # Multipart defaults are 1MB/10MB in apps/valtimo; the case-import zip needs headroom.
             - SPRING_SERVLET_MULTIPART_MAXFILESIZE=25MB
             - SPRING_SERVLET_MULTIPART_MAXREQUESTSIZE=25MB
+            # Files on a case. The stock image ships `resource`, `s3-resource` and
+            # `temporary-resource-storage` and no local-disk backend at all, so an S3 endpoint is
+            # the only durable store Valtimo has. These five keys are read by
+            # S3ResourceAutoConfiguration (prefix `aws.s3`); `bucketRegion` is the property its
+            # @ConditionalOnProperty keys on, so without it the whole module — S3Client,
+            # S3Presigner, S3Service and the /api/v1/resource controller — is simply absent.
+            # Relaxed binding maps AWS_S3_BUCKETREGION onto aws.s3.bucketRegion.
+            - AWS_S3_BUCKETNAME=valtimo
+            - AWS_S3_BUCKETREGION=eu-west-1
+            - AWS_S3_ENDPOINT=http://object-store:9000
+            # The store supports virtual-hosted-style addressing only when it is told which
+            # domain to route on, which a bare service name is not, so bucket.object-store:9000
+            # would never resolve. Path style keeps the bucket in the path.
+            - AWS_S3_FORCEPATHSTYLE=true
+            # Valtimo reaches S3 through the AWS SDK v2, whose credential chain fails closed: with
+            # no credentials the S3Client bean builds but every call dies on "Unable to load
+            # credentials". These are a real shared secret, not a formality — the store
+            # signature-checks every request and answers an unsigned one with 403 — so they have
+            # to match the object-store service's own RUSTFS_ACCESS_KEY / RUSTFS_SECRET_KEY.
+            - AWS_ACCESS_KEY_ID=valtimo
+            - AWS_SECRET_ACCESS_KEY=valtimo-local-dev
         ports: ["8080:8080"]
         depends_on:
             keycloak:
                 condition: service_healthy      # Valtimo fails startup if JWKS is not up
             valtimo-database:
                 condition: service_healthy
+            object-store:
+                condition: service_healthy
+
+    # The bytes of every file on a case. Valtimo owns them — the portal's own code holds no
+    # bucket credentials and no S3 client, and reaches files only through Valtimo's resource API.
+    #
+    # RustFS: Apache-2.0, S3-compatible. The image is named here and nowhere else — `rustfs`
+    # appears in no Kotlin, no TypeScript and no script — and everything that talks to it speaks
+    # plain S3 (SigV4, path-style addressing), so swapping it for MinIO or a real bucket is an
+    # endpoint change and a credential change, nothing more.
+    #
+    # 9000 is the S3 API and 9001 the console, which is off; only 9000 is published, and only so
+    # the bootstrap can PUT seed files from the host.
+    #
+    # Every request is signature-checked and an unsigned one is a flat 403, with two consequences
+    # for the scripts. A Valtimo-minted pre-signed URL cannot be re-pointed at localhost, because
+    # SigV4 covers the Host header; bootstrap.sh and check-files.sh keep the URL exactly as
+    # minted and redirect only the TCP connection (`curl --resolve`). And the bucket has to be
+    # created by a signed call — bootstrap.sh step 0.
+    object-store:
+        image: rustfs/rustfs:1.0.6
+        container_name: pp-object-store
+        environment:
+            # The other half of valtimo-backend's AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY.
+            # One shared secret, in one file, committed deliberately — change it here and you
+            # must change it there, and in pp-backend's OBJECT_STORE_* below.
+            - RUSTFS_ACCESS_KEY=valtimo
+            - RUSTFS_SECRET_KEY=valtimo-local-dev
+            # Matches AWS_S3_BUCKETREGION, so the credential scope agrees on both sides rather
+            # than being tolerated by a server that does not check it.
+            - RUSTFS_REGION=eu-west-1
+        ports: ["9000:9000"]
+        volumes:
+            # /data is the image's declared volume and the default RUSTFS_VOLUMES.
+            - object-store-data:/data
+        healthcheck:
+            # A *signed* ListBuckets. The unauthenticated /health endpoint would answer while the
+            # S3 API still refused every call, so this checks the thing Valtimo actually needs:
+            # that the API serves and that these credentials authenticate against it. The keys
+            # come from the container's own environment, so nothing is duplicated here.
+            test:
+                - CMD-SHELL
+                - >-
+                  curl -fsS --aws-sigv4 aws:amz:$$RUSTFS_REGION:s3
+                  --user $$RUSTFS_ACCESS_KEY:$$RUSTFS_SECRET_KEY
+                  http://localhost:9000/ > /dev/null
+            interval: 5s
+            retries: 20
+            start_period: 10s
 
     valtimo-frontend:
         image: ritense/valtimo-frontend:13.53.0
@@ -132,6 +213,10 @@ services:
             POSTGRES_USER: partnerportal
             POSTGRES_PASSWORD: partnerportal
             POSTGRES_DB: partnerportal
+        volumes:
+            # `pp_doc_update` is the only copy of every in-progress document, so `docker compose
+            # down` without this takes the typing with it.
+            - pp-database-data:/var/lib/postgresql/data
         healthcheck:
             test: ["CMD-SHELL", "pg_isready -U partnerportal -d partnerportal"]
             interval: 5s
@@ -144,46 +229,45 @@ services:
         container_name: pp-backend
         profiles: ["demo"]
         environment:
-            # The containerised BFF is the one component that cannot use a single Keycloak URL:
-            # it must redirect the *browser* somewhere the browser can resolve (localhost:8081),
-            # but it fetches tokens and JWKS itself, from inside its own container
-            # (keycloak:8081). There is no userinfo call at all — see OidcClientConfig.kt.
+            # One Keycloak URL for this container, and it is the *browser's* one, localhost:8081.
+            # All four must agree: Keycloak runs in dynamic-hostname mode, so it mints a token
+            # whose `iss` names the host that made the front-channel request and then refuses to
+            # honour that token at a token endpoint reached under a different name —
             #
-            # Keycloak here runs in the same fully dynamic-hostname mode as Phases 1-4 (no
-            # KC_HOSTNAME). Empirically (verified by running the full authorization-code flow
-            # with a curl cookie jar): for that flow, the `iss` Keycloak mints is pinned to the
-            # host that made the *front-channel* authorization request — i.e. the browser's
-            # localhost:8081 — not to whichever host later redeems the code at the token
-            # endpoint. (A bare direct-access-grant token request, with no browser session
-            # behind it, dynamically resolves per-request instead — that is a different code
-            # path and does not apply here.) So issuerUri is pinned to the browser-facing value,
-            # the same as authorizationUri, while tokenUri/jwkSetUri stay container-facing,
-            # because those are literal network calls this container makes.
+            #   invalid_grant: Invalid token issuer. Expected 'http://keycloak:8081/auth/realms/valtimo'
             #
-            # The plan's originally prescribed fix (KC_HOSTNAME + KC_HOSTNAME_BACKCHANNEL_DYNAMIC
-            # on the keycloak service) was tried first and reverted: it breaks valtimo-backend's
-            # *own* OIDC client registrations (keycloakjwt/keycloakapi), which do Spring Boot's
-            # standard issuer-uri discovery against keycloak:8081 at boot. With KC_HOSTNAME set,
-            # the issuer Keycloak reports in that discovery document is unconditionally the
-            # pinned localhost:8081 value — even though hostname-backchannel-dynamic correctly
-            # resolves token_endpoint/jwks_uri to keycloak:8081 in the same document — so
-            # Spring's `ClientRegistrations.fromIssuerLocation` self-consistency check ("the
-            # issuer returned must match the URI used for discovery") fails and valtimo-backend
-            # refuses to start. Leaving Keycloak's hostname alone and relying on this bean's own
-            # hand-built registration (which never calls that discovery endpoint at all) is what
-            # actually works, without touching anything Valtimo-side.
+            # — which failed every refresh_token grant, so a partner's session returned 401 from
+            # 240s (the 300s access-token lifespan less Spring's 60s clock skew).
+            #
+            # localhost:8081 is a real address in here: entrypoint.sh runs a loopback forwarder
+            # from 127.0.0.1:8081 to KEYCLOAK_BACKCHANNEL_UPSTREAM below, so the Host header this
+            # container sends matches the one the browser sent. Same idiom as the object-store
+            # URLs above: keep the URL exactly as it has to read, redirect only the TCP
+            # connection.
             - KEYCLOAK_ISSUER_URI=http://localhost:8081/auth/realms/valtimo
             - KEYCLOAK_AUTHORIZATION_URI=http://localhost:8081/auth/realms/valtimo/protocol/openid-connect/auth
-            - KEYCLOAK_TOKEN_URI=http://keycloak:8081/auth/realms/valtimo/protocol/openid-connect/token
-            - KEYCLOAK_JWK_SET_URI=http://keycloak:8081/auth/realms/valtimo/protocol/openid-connect/certs
+            - KEYCLOAK_TOKEN_URI=http://localhost:8081/auth/realms/valtimo/protocol/openid-connect/token
+            - KEYCLOAK_JWK_SET_URI=http://localhost:8081/auth/realms/valtimo/protocol/openid-connect/certs
+            # Where that forwarder sends them. Unset — the dev loop, where the BFF runs on the
+            # host — it does not run at all, because there localhost:8081 already *is* Keycloak.
+            - KEYCLOAK_BACKCHANNEL_UPSTREAM=keycloak:8081
             - KEYCLOAK_CLIENT_SECRET=partner-portal-poc-secret
             - PP_PUBLIC_URL=http://localhost:3000
             - VALTIMO_BASE_URL=http://valtimo-backend:8080
             - PP_DATASOURCE_URL=jdbc:postgresql://pp-database:5432/partnerportal
             # Container-facing, for the demo reset endpoint (POST /api/demo/reset), which re-runs
-            # the bootstrap script from inside the container.
+            # the bootstrap script from inside the container. It needs no loopback forwarder: the
+            # bootstrap only ever presents its admin token back to the host it asked for it.
             - BOOTSTRAP_KEYCLOAK_URL=http://keycloak:8081/auth
             - BOOTSTRAP_VALTIMO_URL=http://valtimo-backend:8080
+            # Read by bootstrap.sh, which the demo reset runs as a child process of this
+            # container; the portal's own code has no S3 client and never reads them. The
+            # credentials are needed only for the one CreateBucket — in production the bucket is
+            # provisioned with the cluster and that step does not exist.
+            - OBJECT_STORE_URL=http://object-store:9000
+            - OBJECT_STORE_REGION=eu-west-1
+            - OBJECT_STORE_ACCESS_KEY=valtimo
+            - OBJECT_STORE_SECRET_KEY=valtimo-local-dev
             - SPRING_PROFILES_ACTIVE=demo # enables the reset endpoint
         volumes:
             # The same script that configures Valtimo from scratch is the demo reset; the image
@@ -212,3 +296,5 @@ services:
 
 volumes:
     valtimo-database-data:
+    object-store-data:
+    pp-database-data:

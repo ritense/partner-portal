@@ -33,6 +33,7 @@ import org.springframework.http.HttpMethod
 import org.springframework.security.oauth2.client.registration.ClientRegistration
 import org.springframework.security.oauth2.client.registration.InMemoryClientRegistrationRepository
 import org.springframework.security.oauth2.core.AuthorizationGrantType
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oauth2Login
 import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity
 import org.springframework.test.context.TestPropertySource
@@ -94,14 +95,27 @@ class SecurityConfigAllowlistTest {
         statusOf("GET", "/api/v1/not-in-contract") shouldBe 403
     }
 
+    /**
+     * The CSRF token rides along on every unsafe method, because the chain under test requires one
+     * and would otherwise answer 403 for a reason that has nothing to do with the allowlist — the
+     * contract's writes (upload, session, seed claim, version commit, comments) would all look
+     * like forgotten matchers. That CSRF really is enforced is asserted where it belongs, against
+     * the running stack in `scripts/smoke.sh`.
+     */
     private fun statusOf(
         method: String,
         path: String,
-    ): Int =
-        mvc
-            .perform(request(HttpMethod.valueOf(method), path).with(oauth2Login()))
+    ): Int {
+        val verb = HttpMethod.valueOf(method)
+        val builder = request(verb, path).with(oauth2Login())
+        if (verb != HttpMethod.GET && verb != HttpMethod.HEAD && verb != HttpMethod.OPTIONS) {
+            builder.with(csrf())
+        }
+        return mvc
+            .perform(builder)
             .andReturn()
             .response.status
+    }
 
     private fun contractEndpoints(): List<Pair<String, String>> {
         val scanner =

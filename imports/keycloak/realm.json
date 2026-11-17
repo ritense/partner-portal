@@ -930,6 +930,7 @@
       ],
       "realmRoles": [
         "ROLE_EXTERNAL_PARTNER",
+        "ROLE_USER",
         "default-roles-valtimo"
       ]
     },
@@ -954,6 +955,7 @@
       ],
       "realmRoles": [
         "ROLE_EXTERNAL_PARTNER",
+        "ROLE_USER",
         "default-roles-valtimo"
       ]
     },
@@ -978,6 +980,7 @@
       ],
       "realmRoles": [
         "ROLE_EXTERNAL_PARTNER",
+        "ROLE_USER",
         "default-roles-valtimo"
       ]
     },
@@ -1002,6 +1005,7 @@
       ],
       "realmRoles": [
         "ROLE_EXTERNAL_PARTNER",
+        "ROLE_USER",
         "default-roles-valtimo"
       ]
     }

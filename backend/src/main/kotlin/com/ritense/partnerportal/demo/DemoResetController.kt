@@ -16,11 +16,14 @@
 
 package com.ritense.partnerportal.demo
 
+import com.ritense.partnerportal.collab.DocumentRoomRegistry
+import com.ritense.partnerportal.collab.YRelayHandler
 import io.github.oshai.kotlinlogging.KotlinLogging
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Profile
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
+import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RestController
 
@@ -34,6 +37,14 @@ import org.springframework.web.bind.annotation.RestController
  * The script defaults its own `KEYCLOAK_URL`/`VALTIMO_URL` to `localhost`, which is correct when
  * it runs from the host (the rehearsal loop) but not from inside this container, so those two
  * env vars are overridden on the child process with the container-facing hostnames.
+ *
+ * Since documents became real the script is only half the reset. It deletes and re-seeds Valtimo's
+ * cases, which means every case id and every resource id on the other side is new — and the
+ * portal's own tables are full of rows naming the old ones. Left alone, `pp_document` would point
+ * at files that no longer exist, a seeded `.docx` would open with the previous demo's typing still
+ * in it (the log is replayed, not re-imported), and the Opmerkingen panel would carry remarks about
+ * a case nobody can open. So the second half of the reset is here: clear the portal's half of the
+ * world so the next open of a seeded document is a first open.
  */
 @RestController
 @Profile("demo")
@@ -41,6 +52,8 @@ class DemoResetController(
     @param:Value("\${partnerportal.demo.bootstrap-script}") private val script: String,
     @param:Value("\${BOOTSTRAP_KEYCLOAK_URL:http://keycloak:8081/auth}") private val keycloakUrl: String,
     @param:Value("\${BOOTSTRAP_VALTIMO_URL:http://valtimo-backend:8080}") private val valtimoUrl: String,
+    private val jdbc: JdbcClient,
+    private val rooms: DocumentRoomRegistry,
 ) {
     @PostMapping("/api/demo/reset")
     fun reset(): ResponseEntity<Map<String, String>> {
@@ -56,6 +69,7 @@ class DemoResetController(
         val exitCode = process.waitFor()
 
         return if (exitCode == 0) {
+            clearPortalState()
             logger.info { "Demo reset complete" }
             ResponseEntity.ok(mapOf("status" to "ok", "output" to output))
         } else {
@@ -64,6 +78,49 @@ class DemoResetController(
                 .status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(mapOf("status" to "failed", "exitCode" to exitCode.toString(), "output" to output))
         }
+    }
+
+    /**
+     * The portal's half of the reset: every table whose rows are about a case Valtimo has just
+     * thrown away.
+     *
+     * Sockets first. An editor that is open at this moment is attached to a `pp_document` row that
+     * is about to stop existing, and its next keystroke would be an insert against a foreign key
+     * with nothing behind it. Closing with 1008 is the close code the browser already knows how to
+     * answer — the same one [com.ritense.partnerportal.collab.CollabReauthorizer] uses when a
+     * user's access lapses — and it is honest enough here: the document they were in is gone.
+     * Nobody is normally typing during a reset; this is for the rehearsal where somebody is.
+     *
+     * Then one statement, naming all six tables. Postgres refuses to truncate a table that
+     * something outside the list still references, so listing them together is both the FK order
+     * and the proof that nothing has been forgotten — add a table that points at `pp_document` and
+     * omit it here and this fails loudly on the next reset rather than leaving orphans behind.
+     * `RESTART IDENTITY` is for `pp_doc_update.seq`, which is otherwise the one thing in the
+     * portal that would remember how many demos have been given.
+     */
+    private fun clearPortalState() {
+        val sockets = rooms.snapshot().values.flatten()
+        if (sockets.isNotEmpty()) {
+            logger.info { "Demo reset: closing ${sockets.size} open editor socket(s)" }
+            sockets.forEach { session ->
+                runCatching { session.close(YRelayHandler.DENIED) }
+                    .onFailure { logger.debug(it) { "Socket ${session.id} was already gone" } }
+            }
+        }
+
+        jdbc
+            .sql(
+                """
+                TRUNCATE TABLE pp_doc_update,
+                               pp_document_version,
+                               pp_message,
+                               pp_read_state,
+                               pp_thread,
+                               pp_document
+                RESTART IDENTITY
+                """.trimIndent(),
+            ).update()
+        logger.info { "Demo reset: the portal's documents, versions and comments are cleared" }
     }
 
     companion object {

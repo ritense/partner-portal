@@ -4,9 +4,9 @@
  * Wirespec
  * OpenAPI spec version: 0.0.0
  */
-import type { CaseWidgetDto } from "./caseWidgetDto";
+import type {CaseWidgetDto} from './caseWidgetDto'
 
 export interface CaseWidgetTabDto {
-    key: string;
-    widgets: CaseWidgetDto[];
+    key: string
+    widgets: CaseWidgetDto[]
 }

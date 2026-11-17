@@ -6,14 +6,14 @@
  */
 
 export interface CaseWidgetDto {
-    key: string;
-    widgetType: string;
-    title: string;
-    width: number;
-    color: string;
-    highContrast: boolean;
-    icon?: string;
-    isCompact?: boolean;
-    properties: string;
-    data: string;
+    key: string
+    widgetType: string
+    title: string
+    width: number
+    color: string
+    highContrast: boolean
+    icon?: string
+    isCompact?: boolean
+    properties: string
+    data: string
 }

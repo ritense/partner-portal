@@ -6,9 +6,10 @@ spring:
             client:
                 provider:
                     keycloak:
-                        # Default is the dev loop, where the backend runs on the host and so
-                        # shares the browser's view of Keycloak. The demo profile overrides it —
-                        # see Phase 5, where the containerised backend needs a split client.
+                        # The dev loop, where the backend runs on the host and so shares the
+                        # browser's view of Keycloak. The demo profile overrides it — with the
+                        # same URL, now that the containerised BFF forwards localhost:8081 to
+                        # Keycloak rather than naming it twice; see OidcClientConfig.
                         issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8081/auth/realms/valtimo}
                 registration:
                     keycloak:
@@ -23,6 +24,14 @@ spring:
         url: ${PP_DATASOURCE_URL:jdbc:postgresql://localhost:54321/partnerportal}
         username: ${PP_DATASOURCE_USERNAME:partnerportal}
         password: ${PP_DATASOURCE_PASSWORD:partnerportal}
+    servlet:
+        multipart:
+            # The upload ceiling, matching valtimo-backend's own (docker-compose.yaml) so a file
+            # the portal accepts is a file Valtimo will take. Over it is a 413, not a 500 — see
+            # AppExceptionHandler — and the upload modal checks the same number before it sends.
+            # Spring Boot's defaults are 1MB/10MB, which a scanned PDF passes on its first try.
+            max-file-size: ${PP_MAX_UPLOAD_SIZE:25MB}
+            max-request-size: ${PP_MAX_UPLOAD_SIZE:25MB}
     jpa:
         hibernate: { ddl-auto: none }
         open-in-view: false
@@ -43,13 +52,12 @@ server:
 partnerportal:
     public-url: ${PP_PUBLIC_URL:http://localhost:3000}
     # Only consumed by OidcClientConfig under the "demo" profile, where the containerised BFF
-    # needs a hand-built ClientRegistration: issuerUri and authorizationUri are browser-facing —
-    # tokens are minted against whichever host made the front-channel request, the browser's —
-    # while tokenUri/jwkSetUri are container-facing, because this bean makes those two calls
-    # itself, from inside its own container. There is no userInfoUri at all: see OidcClientConfig
-    # for why. In the dev loop (this file, no profile active) these are left empty and the
-    # autoconfigured discovery-based registration below is used instead, because the BFF runs on
-    # the host and shares the browser's view of Keycloak.
+    # builds its ClientRegistration by hand. All four name the same host, localhost:8081 — the
+    # browser's — because a client that calls one Keycloak by two names gets tokens one half of
+    # it will not accept; the container makes that name resolve rather than working around it.
+    # There is no userInfoUri at all: see OidcClientConfig for why. In the dev loop (this file, no
+    # profile active) these are left empty and the autoconfigured discovery-based registration
+    # above is used instead.
     keycloak:
         client-id: partner-portal
         client-secret: ${KEYCLOAK_CLIENT_SECRET:partner-portal-poc-secret}
@@ -79,8 +87,49 @@ partnerportal:
             status: status
             created-on: createdOn
             modified-on: modifiedOn
+            # Carries the `$.participants` array the Betrokken line names. A list column is the
+            # only way to get at it: a document's content is absent from every other Valtimo
+            # REST representation, and the column really does come back as a JSON array.
+            participants: participants
     tasks:
         section-task-prefix: "sectie-"
+    documents:
+        # Lowercase, no dot. Anything else is listed as `Alleen lezen` and downloads only.
+        editable-extensions: [docx, doc, odt, html, htm, md, txt, rtf]
+    collab:
+        # How long a user who has lost access to a case can keep watching people type in one of
+        # its documents. An open socket is authorized once, at its handshake; CollabReauthorizer
+        # re-asks Valtimo this often, one call per distinct user per room, and closes the sockets
+        # of anyone who no longer qualifies. Shorter is safer and costs more Valtimo calls; the
+        # typing path itself is unaffected either way, because it makes none.
+        reauthorize-interval: ${PP_COLLAB_REAUTHORIZE_INTERVAL:PT5M}
+        # The largest single WebSocket frame the relay will accept, in bytes. 2 MiB.
+        #
+        # This is a limit on document size wearing transport clothes: importing a file is one Yjs
+        # update of roughly 1.5x the source text, so Tomcat's own 8 KB default silently capped
+        # documents at about 5 KB of text — over it, the socket was closed with 1009 and the
+        # import was lost with nothing to resend it. 2 MiB covers ~1.3 MB of source text.
+        #
+        # Tomcat allocates this per session, so the real cost is this number times the number of
+        # people editing at once, not times the number of documents. See CollabWebSocketConfig.
+        max-frame-bytes: ${PP_COLLAB_MAX_FRAME_BYTES:2097152}
+    # The display half of `Betrokken:` — see PartnerPortalProperties.participants for why it is
+    # config rather than data. Bracket keys because the usernames contain dots.
+    #
+    # `name` is the same half-measure one step further: it is how a comment names its author, and
+    # it exists because a username is not a name and there is nowhere else to ask — a token names
+    # its own bearer and Valtimo has no user directory. Spelled exactly as Keycloak's
+    # given_name/family_name render in the header, so one person reads the same in the masthead,
+    # the presence bar and the Opmerkingen panel.
+    participants:
+        "[j.jansen@farmabv.nl]":
+            { organisation: "Farma BV", role: "farmaceut", name: "J. Jansen" }
+        "[m.devries@neurologie.nl]":
+            { organisation: "Beroepsvereniging Neurologie", role: "beroepsgroep", name: "M. de Vries" }
+        "[s.bakker@zn.nl]":
+            { organisation: "Zorgverzekeraars Nederland", role: "zorgverzekeraars", name: "S. Bakker" }
+        "[p.willems@hoofdpijnvereniging.nl]":
+            { organisation: "Patiëntenvereniging Hoofdpijn", role: "patiëntenorganisatie", name: "P. Willems" }
 
 management:
     endpoints:

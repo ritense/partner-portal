@@ -39,15 +39,15 @@ export function WidgetsTabPanel({caseId, tabKey, active}: WidgetsTabPanelProps) 
     }
 
     if (notFound) {
-        return <EmptyState title={t('detail.widgets.notFound')} />
+        return <EmptyState title={t('caseDetail.widgets.notFound')} />
     }
 
     if (!data) {
-        return active ? <EmptyState title={t('detail.widgets.error')} /> : null
+        return active ? <EmptyState title={t('caseDetail.widgets.error')} /> : null
     }
 
     if (data.widgets.length === 0) {
-        return <EmptyState title={t('detail.widgets.empty')} />
+        return <EmptyState title={t('caseDetail.widgets.empty')} />
     }
 
     return (

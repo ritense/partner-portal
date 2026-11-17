@@ -4,14 +4,14 @@
  * Wirespec
  * OpenAPI spec version: 0.0.0
  */
-import type { CaseStatusDto } from "./caseStatusDto";
+import type {CaseStatusDto} from './caseStatusDto'
 
 export interface CaseRowDto {
-    id: string;
-    naam: string;
-    zaaknummer: string;
-    soort: string;
-    status?: CaseStatusDto;
-    openTaskCount: number;
-    bijgewerkt: string;
+    id: string
+    naam: string
+    zaaknummer: string
+    soort: string
+    status?: CaseStatusDto
+    openTaskCount: number
+    bijgewerkt: string
 }

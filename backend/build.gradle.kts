@@ -110,6 +110,11 @@ dependencies {
     // Actuator
     implementation(libs.spring.boot.starter.actuator)
 
+    // The collaborative-editing transport. The relay is a BinaryWebSocketHandler on the same
+    // Tomcat that serves /api, so the session cookie that authorizes a REST call authorizes the
+    // handshake too — one deployable, one auth model.
+    implementation(libs.spring.boot.starter.websocket)
+
     // Logging
     implementation(libs.kotlin.logging)
 

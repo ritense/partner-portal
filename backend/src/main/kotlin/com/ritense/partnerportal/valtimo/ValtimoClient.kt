@@ -17,29 +17,40 @@
 package com.ritense.partnerportal.valtimo
 
 import com.ritense.partnerportal.config.PartnerPortalProperties
+import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.core.ParameterizedTypeReference
 import org.springframework.http.MediaType
 import org.springframework.stereotype.Component
 import org.springframework.web.client.RestClient
 import tools.jackson.databind.JsonNode
+import java.net.URI
 
 /**
- * The only outbound surface in the slice. PBAC is applied in SQL on these queries; a denial
- * shrinks the result, it never throws.
+ * The only outbound surface. Valtimo applies PBAC in SQL on the searches, so a denial shrinks the
+ * result rather than throwing; elsewhere a denial is a 403. [resourceBytes] is not authorized by
+ * Valtimo at all.
  */
 @Component
 class ValtimoClient(
-    private val rest: RestClient,
+    @param:Qualifier("valtimoRestClient") private val rest: RestClient,
+    @param:Qualifier("objectStoreRestClient") private val objectStore: RestClient,
+    @param:Qualifier("valtimoBackgroundRestClient") private val background: RestClient,
     private val props: PartnerPortalProperties,
 ) {
     /**
-     * This is the case-list endpoint, not `/api/v1/document-search`, because a document's
-     * `content` is absent from every REST representation Valtimo offers — see the Key Discovery.
-     * Each row comes back as `items: [{key, value}]`, one entry per configured list column, so the
-     * columns the PP renders are configuration in Valtimo rather than code here.
+     * The case-list endpoint, not `/api/v1/document-search`: a document's `content` is absent from
+     * every REST representation Valtimo offers.
      */
-    fun searchCases(): List<ValtimoCaseRow> =
-        rest
+    fun searchCases(): List<ValtimoCaseRow> = searchCases(rest, bearer = null)
+
+    /** The same search off a request thread, where `SecurityContextHolder` is empty. */
+    fun searchCasesAs(accessToken: String): List<ValtimoCaseRow> = searchCases(background, bearer = accessToken)
+
+    private fun searchCases(
+        client: RestClient,
+        bearer: String?,
+    ): List<ValtimoCaseRow> =
+        client
             .post()
             .uri {
                 it
@@ -48,6 +59,7 @@ class ValtimoClient(
                     .queryParam("size", props.valtimo.pageSize)
                     .build(props.case.definitionKey)
             }.contentType(MediaType.APPLICATION_JSON)
+            .apply { bearer?.let { token -> headers { headers -> headers.setBearerAuth(token) } } }
             .body("{}")
             .retrieve()
             .body(object : ParameterizedTypeReference<RestPage<ValtimoCaseRow>>() {})!!
@@ -76,9 +88,132 @@ class ValtimoClient(
             .body(object : ParameterizedTypeReference<List<ValtimoInternalStatus>>() {})!!
 
     /**
-     * The tabs configured for one case, as the current partner may see them: Valtimo filters this
-     * by the user's `CaseTab` view permission, so a partner who cannot see the case gets an empty
-     * list rather than another case's tabs.
+     * The files on a case. There is no `GET /api/v1/document/{id}/resource` — that path does not
+     * exist; the file list is the `relatedFiles` array embedded in the case document.
+     */
+    fun caseFiles(caseId: String): List<ValtimoRelatedFile> =
+        rest
+            .get()
+            .uri("/api/v1/document/{id}", caseId)
+            .retrieve()
+            .body(ValtimoCaseDocument::class.java)
+            ?.relatedFiles
+            .orEmpty()
+
+    /**
+     * The bytes of one registered file, in two hops: `/api/v1/resource/{id}/download` is absent
+     * from `s3-resource`'s security configuration and 403s for everyone, so Valtimo serves a
+     * pre-signed URL that the portal fetches server-side. The URL must not be rewritten (the store
+     * signs the Host header) and must not carry the user's token, hence the bare [objectStore].
+     *
+     * **`GET /api/v1/resource/{id}` applies no PBAC at all**: any authenticated Valtimo user can
+     * resolve any resource id, so the case-scoped check lives in the caller.
+     */
+    fun resourceBytes(resourceId: String): ValtimoResourceContent {
+        val resource =
+            rest
+                .get()
+                .uri("/api/v1/resource/{id}", resourceId)
+                .retrieve()
+                .body(ValtimoResourceUrl::class.java)
+                ?: error("Valtimo returned no pre-signed URL for resource $resourceId")
+
+        return ValtimoResourceContent(
+            fileName = resource.resource.name,
+            bytes =
+                objectStore
+                    .get()
+                    // URI, not a URI template: the signature covers the percent-encoding too,
+                    // and a template would re-encode the `%20`s in a filename.
+                    .uri(URI.create(resource.url))
+                    .retrieve()
+                    .body(ByteArray::class.java)
+                    ?: ByteArray(0),
+        )
+    }
+
+    /**
+     * Step one of an upload: Valtimo picks the object key and signs a PUT at it. The response body
+     * is the URL itself, not JSON around it. `POST /api/v1/resource/temp` is not an alternative —
+     * [registerResource] derives the extension from the key and a temp id has none, so it 400s.
+     */
+    fun signUpload(fileName: String): ValtimoSignedUpload {
+        val url =
+            rest
+                .get()
+                .uri("/api/v1/resource/pre-signed-url/{name}", fileName)
+                .retrieve()
+                .body(String::class.java)
+                ?: error("Valtimo returned no pre-signed URL for '$fileName'")
+
+        // The path is /{bucket}/{key}; `URI.getPath()` decodes the percent-encoding the signature
+        // carries, which is what `register` wants back.
+        val key =
+            URI
+                .create(url)
+                .path
+                .removePrefix("/")
+                .substringAfter('/')
+        return ValtimoSignedUpload(url = url, key = key)
+    }
+
+    /**
+     * Step two: the bytes, straight at the store, with Valtimo's URL used byte-for-byte. The query
+     * signature authorizes this, and the store signs the Host header, so nothing may be re-pointed.
+     */
+    fun putBytes(
+        signedUrl: String,
+        bytes: ByteArray,
+    ) {
+        objectStore
+            .put()
+            .uri(URI.create(signedUrl))
+            .body(bytes)
+            .retrieve()
+            .toBodilessEntity()
+    }
+
+    /** Step three: tell Valtimo about the object that is now in its bucket. */
+    fun registerResource(
+        key: String,
+        fileName: String,
+        sizeInBytes: Long,
+    ): String =
+        rest
+            .put()
+            .uri("/api/v1/resource")
+            .contentType(MediaType.APPLICATION_JSON)
+            .body(ValtimoResourceRegistration(key = key, name = fileName, sizeInBytes = sizeInBytes))
+            .retrieve()
+            .body(ValtimoRegisteredResource::class.java)
+            ?.id
+            ?: error("Valtimo registered '$fileName' but returned no resource id")
+
+    /**
+     * Step four, and the only one Valtimo authorizes: attaching needs `modify` on
+     * `JsonSchemaDocument` under the `$.participants` condition. The empty JSON body is required —
+     * the endpoint takes no parameters but answers a bodyless request with 415.
+     */
+    fun attachToCase(
+        caseId: String,
+        resourceId: String,
+    ) {
+        rest
+            .post()
+            .uri("/api/v1/document/{caseId}/resource/{resourceId}", caseId, resourceId)
+            .contentType(MediaType.APPLICATION_JSON)
+            .body("{}")
+            .retrieve()
+            .toBodilessEntity()
+    }
+
+    /**
+     * The tabs configured for one case, as the current partner's *role* may see them: Valtimo
+     * filters this by the `CaseTab` view permission and nothing else. It is **not** case-scoped —
+     * probed against the running 13.53.0, a partner who is not on a case still gets that case's
+     * tab list, and a role without the permission gets `[]`. So the per-case check has to happen
+     * before this call, and does: both callers resolve the row out of the PBAC-filtered
+     * `searchCases()` first. See `caseDetailDto`.
      */
     fun caseTabs(documentId: String): List<ValtimoCaseTab> =
         rest

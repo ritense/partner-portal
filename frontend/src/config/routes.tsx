@@ -18,6 +18,7 @@ import {Chat, Email, Folder, Home, Task, UserMultiple} from '@carbon/react/icons
 import {PlaceholderPage} from '@/pages/PlaceholderPage'
 import {DossiersPage} from '@/pages/DossiersPage'
 import {CaseDetailPage} from '@/pages/CaseDetailPage'
+import {DocumentEditorPage} from '@/pages/case-detail/DocumentEditorPage'
 
 type CarbonIcon = ComponentType<{size?: number}>
 
@@ -90,5 +91,11 @@ export type ContentRoute = {
 }
 
 export const detailRoutes: ContentRoute[] = [
-    {path: '/dossiers/:id', element: <CaseDetailPage />},
+    // The case page itself. Its tabs are not routes — they come from Valtimo's case-tab
+    // configuration and live in `?tab=<key>` — so there is nothing nested under this one.
+    {path: '/dossiers/:caseId', element: <CaseDetailPage />},
+    // The editor is a sibling of the case page, not one of its tabs, so no tab bar sits above a
+    // document somebody is writing. React Router ranks by specificity, so this four-segment path
+    // wins over the case page without relying on order.
+    {path: '/dossiers/:caseId/documenten/:resourceId', element: <DocumentEditorPage />},
 ]
