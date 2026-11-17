@@ -91,6 +91,7 @@ personas and then asserts, end to end against the running stack:
 | the editor | `POST .../session` is get-or-create (twice is one id, two partners is one room), a non-participant is 403, an unauthenticated WebSocket handshake is 401, and one from a foreign origin is 403 |
 | versions | committing writes a read-only snapshot onto the case and moves the live row off `concept` onto the number it just committed; a non-participant cannot commit |
 | comments | one partner's comment reaches another's thread, attributed to the username rather than to Keycloak's `sub`, with an unread count that is a fact about one reader; a non-participant can neither read nor write |
+| tasks | each persona's Mijn taken holds only their own organisation's tasks and matches the Dossiers badge, two partners share no task, a case's Taken tab spans organisations, a non-participant gets a neutral 404; claiming another organisation's task or without `X-XSRF-TOKEN` is refused, a file not uploaded for the task cannot be attached, and claim → upload → submit completes the task: one fewer open, one more afgerond, one more document |
 
 `check-files.sh` is the narrower one: it proves `pre-signed URL → PUT → register → attach →
 relatedFiles` round-trips through Valtimo against the object store, in both directions and for a

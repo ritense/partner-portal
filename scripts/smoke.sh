@@ -677,6 +677,121 @@ print(len(d["comments"]), d["unreadCount"])' || echo "0 0")"
         fi
     fi
 
+    # -----------------------------------------------------------------------------------------
+    # Taken. The lists, one task, and the whole claim → upload → submit path for one of them.
+    #
+    # Valtimo decides everything here: which tasks a persona's team is offered (the TEAM list),
+    # which tasks of a case they may read (PBAC on the case), whether a claim is allowed. The
+    # portal's own rules are narrower and are what these checks pin down: it claims only for the
+    # caller, forwards only the form's own fields, and attaches only files the caller staged.
+    #
+    # Submitting really completes a task, so nothing below asserts an absolute count: it picks
+    # any claimable Farma task and checks what changed. A reset leaves three, so the script can
+    # run three times before it asks for ./valtimo-bootstrap/bootstrap.sh.
+    # -----------------------------------------------------------------------------------------
+
+    # verdict <0|1> <message> — one ✓ or ✗ line, counting failures.
+    verdict() {
+        if [ "$1" = "1" ]; then echo "✓ $2"; else echo "✗ $2"; failures=$((failures + 1)); fi
+    }
+    post_json() { # post_json <persona> <path> [body] — status on stdout, body in last.json
+        curl -sS -o "$jar_dir/last.json" -w '%{http_code}' -X POST -b "$jar_dir/$1.jar" \
+            -H "X-XSRF-TOKEN: $(csrf "$1")" -H 'Content-Type: application/json' \
+            --data-binary "${3:-}" "$PP$2"
+    }
+    submission() { # submission <form data as JSON> — the request body SubmitTask expects
+        python3 -c 'import sys,json;print(json.dumps({"data":sys.argv[1]}))' "$1"
+    }
+
+    for entry in "${PERSONAS[@]}"; do
+        user=${entry%%:*}
+        organisation=$(as "$user" "$PP/api/v1/me" | python3 -c 'import sys,json;print(json.load(sys.stdin)["organisation"] or "")')
+        badge=$(as "$user" "$PP/api/v1/cases" | python3 -c 'import sys,json;print(json.load(sys.stdin)["openTaskTotal"])')
+        read -r ok open <<<"$(as "$user" "$PP/api/v1/tasks" | python3 -c '
+import sys, json
+d = json.load(sys.stdin)
+rows = [r for r in d["rows"] if r["status"] == "open"]
+own = all(r["voor"] == sys.argv[1] for r in rows)
+print(int(own and d["openCount"] == len(rows) == int(sys.argv[2])), len(rows))' "$organisation" "$badge")"
+        verdict "$ok" "$user — Mijn taken: $open open, all voor $organisation, equal to the Dossiers badge ($badge)"
+    done
+
+    task_ids() { as "$1" "$PP/api/v1/tasks?status=open" | python3 -c 'import sys,json;print(" ".join(sorted(r["id"] for r in json.load(sys.stdin)["rows"])))'; }
+    shared=$(python3 -c 'import sys;print(len(set(sys.argv[1].split()) & set(sys.argv[2].split())))' \
+        "$(task_ids "$MEMBER")" "$(task_ids "$OTHER_MEMBER")")
+    verdict "$([ "$shared" = "0" ] && echo 1)" "$MEMBER and $OTHER_MEMBER are offered no task in common"
+
+    as "$MEMBER" "$PP/api/v1/cases/$CASE_ID/tasks" >"$jar_dir/case-tasks.json"
+    read -r teams farma_task other_task <<<"$(python3 -c '
+import sys, json
+d = json.load(open(sys.argv[1]))
+claimable = [r["id"] for r in d["open"] if r["canClaim"]]
+other = [r["id"] for r in d["open"] if not r["canClaim"] and r["assignee"] is None]
+print(len({r["voor"] for r in d["open"]}), claimable[0] if claimable else "-", other[0] if other else "-")' "$jar_dir/case-tasks.json")"
+    verdict "$([ "$teams" -ge 2 ] && echo 1)" "$MEMBER — the case's Taken tab lists open tasks of $teams organisations"
+    verdict "$([ "$(status "$OUTSIDER" "/api/v1/cases/$CASE_ID/tasks")" = "404" ] && echo 1)" \
+        "$OUTSIDER — neutral 404 on the case's tasks"
+
+    if [ "$farma_task" = "-" ]; then
+        verdict 0 "$MEMBER — no claimable task left on $CASE_NAME; run ./valtimo-bootstrap/bootstrap.sh"
+    else
+        detail_ok=$(as "$MEMBER" "$PP/api/v1/tasks/$farma_task" | python3 -c '
+import sys, json
+d = json.load(sys.stdin)
+print(int(d["readOnly"] and d["task"]["canClaim"] and bool(d["formDefinition"])))')
+        verdict "$detail_ok" "$MEMBER — task detail carries its form, read-only until claimed"
+        verdict "$([ "$(status "$OUTSIDER" "/api/v1/tasks/$farma_task")" = "404" ] && echo 1)" \
+            "$OUTSIDER — neutral 404 on that task"
+        verdict "$([ "$(status "$MEMBER" "/api/v1/tasks/00000000-0000-0000-0000-000000000000")" = "404" ] && echo 1)" \
+            "an unknown task id is a 404"
+
+        if [ "$other_task" != "-" ]; then
+            verdict "$([ "$(post_json "$MEMBER" "/api/v1/tasks/$other_task/claim")" = "403" ] && echo 1)" \
+                "$MEMBER — cannot claim another organisation's task (403)"
+        fi
+        no_csrf=$(curl -sS -o /dev/null -w '%{http_code}' -X POST -b "$jar_dir/$MEMBER.jar" \
+            "$PP/api/v1/tasks/$farma_task/claim")
+        verdict "$([ "$no_csrf" = "403" ] && echo 1)" "a claim without the X-XSRF-TOKEN header is refused (403)"
+
+        before_open=$(as "$MEMBER" "$PP/api/v1/tasks" | python3 -c 'import sys,json;d=json.load(sys.stdin);print(d["openCount"], sum(r["status"]=="afgerond" for r in d["rows"]))')
+        before_case=$(as "$MEMBER" "$PP/api/v1/cases" | python3 -c 'import sys,json;print(next(r["openTaskCount"] for r in json.load(sys.stdin)["rows"] if r["id"]==sys.argv[1]))' "$CASE_ID")
+        before_docs=$(as "$MEMBER" "$PP/api/v1/cases/$CASE_ID/documents" | python3 -c 'import sys,json;print(len(json.load(sys.stdin)["documents"]))')
+
+        claimed=$(post_json "$MEMBER" "/api/v1/tasks/$farma_task/claim")
+        editable=$(python3 -c 'import json,sys;d=json.load(open(sys.argv[1]));print(int(not d["readOnly"]))' "$jar_dir/last.json" 2>/dev/null || echo 0)
+        verdict "$([ "$claimed" = "200" ] && [ "$editable" = "1" ] && echo 1)" "$MEMBER — claims the task, which becomes editable"
+
+        seeded=$(as "$MEMBER" "$PP/api/v1/cases/$CASE_ID/documents" | python3 -c 'import sys,json;print(json.load(sys.stdin)["documents"][0]["resourceId"])')
+        foreign=$(post_json "$MEMBER" "/api/v1/tasks/$farma_task/submission" \
+            "$(submission "{\"bijlagen\":[{\"name\":\"x\",\"data\":{\"resourceId\":\"$seeded\"}}]}")")
+        verdict "$([ "$foreign" = "400" ] && echo 1)" "a file the user did not upload for the task cannot be attached (400)"
+
+        printf 'Smoke bijlage %s\n' "$(date -u +%FT%TZ)" >"$jar_dir/bijlage.txt"
+        uploaded=$(curl -sS -o "$jar_dir/bijlage.json" -w '%{http_code}' -X POST -b "$jar_dir/$MEMBER.jar" \
+            -H "X-XSRF-TOKEN: $(csrf "$MEMBER")" -F "file=@$jar_dir/bijlage.txt;type=text/plain" \
+            "$PP/api/v1/tasks/$farma_task/files")
+        verdict "$([ "$uploaded" = "201" ] && echo 1)" "$MEMBER — stages a file for the task's form ($uploaded)"
+
+        form_data=$(python3 -c '
+import json, sys
+print(json.dumps({"toelichting": "Ingevuld door de smoke test.", "redenVertraging": "Smoke test.",
+                  "bijlagen": [json.load(open(sys.argv[1]))]}))' "$jar_dir/bijlage.json")
+        submitted=$(post_json "$MEMBER" "/api/v1/tasks/$farma_task/submission" "$(submission "$form_data")")
+        verdict "$([ "$submitted" = "200" ] && echo 1)" "$MEMBER — submits the task ($submitted)"
+
+        after_open=$(as "$MEMBER" "$PP/api/v1/tasks" | python3 -c 'import sys,json;d=json.load(sys.stdin);print(d["openCount"], sum(r["status"]=="afgerond" for r in d["rows"]))')
+        after_case=$(as "$MEMBER" "$PP/api/v1/cases" | python3 -c 'import sys,json;print(next(r["openTaskCount"] for r in json.load(sys.stdin)["rows"] if r["id"]==sys.argv[1]))' "$CASE_ID")
+        after_docs=$(as "$MEMBER" "$PP/api/v1/cases/$CASE_ID/documents" | python3 -c 'import sys,json;print(len(json.load(sys.stdin)["documents"]))')
+        moved=$(python3 -c '
+import sys
+bo, ba = map(int, sys.argv[1].split()); ao, aa = map(int, sys.argv[2].split())
+print(int(ao == bo - 1 and aa == ba + 1 and int(sys.argv[4]) == int(sys.argv[3]) - 1 and int(sys.argv[6]) == int(sys.argv[5]) + 1))' \
+            "$before_open" "$after_open" "$before_case" "$after_case" "$before_docs" "$after_docs")
+        verdict "$moved" "after the submit: open $before_open → $after_open (open afgerond), case count $before_case → $after_case, documenten $before_docs → $after_docs"
+        verdict "$([ "$(status "$MEMBER" "/api/v1/tasks/$farma_task")" = "404" ] && echo 1)" \
+            "the completed task is no longer an open task (404)"
+    fi
+
     # Two different refusals on purpose, and the difference is the contract.
     #
     #   /cases/{id}           404 — the neutral answer, so the portal never confirms that a case
