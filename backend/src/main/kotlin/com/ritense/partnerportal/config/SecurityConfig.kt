@@ -34,6 +34,7 @@ import com.ritense.partnerportal.api.generated.endpoint.OpenDocumentSession
 import com.ritense.partnerportal.api.generated.endpoint.PostDocumentComment
 import com.ritense.partnerportal.collab.CollabWebSocketConfig
 import com.ritense.partnerportal.documents.DocumentBinaryController
+import com.ritense.partnerportal.tasks.TaskFileController
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
@@ -113,6 +114,10 @@ class SecurityConfig(
                     .requestMatchers(HttpMethod.GET, GetTask.Handler.pathTemplate)
                     .authenticated()
                     .requestMatchers(HttpMethod.POST, ClaimTask.Handler.pathTemplate)
+                    .authenticated()
+                    // Multipart, so hand-written like the document upload; the task's assignee
+                    // check lives in TaskActionService.
+                    .requestMatchers(HttpMethod.POST, TaskFileController.UPLOAD_PATH)
                     .authenticated()
                     // The download has no generated handler to take a path template from —
                     // Wirespec cannot express a binary response — so the constant lives on the
