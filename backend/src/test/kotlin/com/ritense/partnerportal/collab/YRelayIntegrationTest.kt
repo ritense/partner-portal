@@ -27,6 +27,7 @@ import org.mockito.kotlin.eq
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.SpringBootConfiguration
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration
 import org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration
@@ -95,13 +96,24 @@ class YRelayIntegrationTest {
     @MockitoBean
     private lateinit var authorizedClients: OAuth2AuthorizedClientRepository
 
+    /** The server's own view of who is connected, which is what `connect` waits on. */
+    @Autowired
+    private lateinit var rooms: DocumentRoomRegistry
+
     @LocalServerPort
     private var port: Int = 0
 
-    private val documentId: UUID = UUID.fromString("2c1e3b8a-1f8a-4f52-9c5f-6e2f0a31bb11")
+    /**
+     * A room of its own per test. The context — and with it [DocumentRoomRegistry] — is shared
+     * across the methods here, and a socket closed at the end of one test leaves the server's room
+     * a moment later, so a fixed id would let one test's departure be counted against the next
+     * one's arrival.
+     */
+    private lateinit var documentId: UUID
 
     @BeforeEach
     fun setUp() {
+        documentId = UUID.randomUUID()
         whenever(sessions.mayEdit(any())).thenReturn(true)
         whenever(updates.replay(any())).thenReturn(emptyList())
     }
@@ -220,10 +232,32 @@ class YRelayIntegrationTest {
     }
 
     private fun connect(peer: Peer) {
+        val before = rooms.occupants(documentId).size
         peer.session =
             StandardWebSocketClient(largeFrameContainer())
                 .execute(peer, "ws://localhost:$port/ws/documents/$documentId")
                 .get(5, TimeUnit.SECONDS)
+        // The client's future completes on the 101, but the server joins the room a moment later,
+        // in afterConnectionEstablished. A frame sent in that window is broadcast to a room the
+        // recipient is not in yet and is simply gone — which a laptop wins on and a loaded CI
+        // runner loses, so the wait is here rather than a sleep at the call site.
+        //
+        // A socket the server refuses never joins, so a close counts as settled too: that is the
+        // denied-user case, and it keeps every call site identical.
+        awaitSettled(peer) { rooms.occupants(documentId).size > before }
+    }
+
+    /** Polls until the server has acted on the connection, rather than guessing at a duration. */
+    private fun awaitSettled(
+        peer: Peer,
+        joined: () -> Boolean,
+    ) {
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
+        while (System.nanoTime() < deadline) {
+            if (joined() || peer.closed.isNotEmpty()) return
+            Thread.sleep(10)
+        }
+        throw AssertionError("the server neither joined nor closed the socket within 5s")
     }
 
     /**
