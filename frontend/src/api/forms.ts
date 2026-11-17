@@ -16,12 +16,14 @@
 import {useCallback, useMemo} from 'react'
 import {useQueryClient} from '@tanstack/react-query'
 import {
+    finaliseForm,
     getGetCaseFormQueryKey,
     markSectionReady,
     useGetCaseForm,
     withdrawSectionReady,
 } from '@/api/generated'
 import type {CaseFormDto} from '@/api/generated/models/caseFormDto'
+import type {CompartmentStateDto} from '@/api/generated/models/compartmentStateDto'
 import type {FormCompartmentDto} from '@/api/generated/models/formCompartmentDto'
 
 export interface CaseFormResult {
@@ -32,10 +34,7 @@ export interface CaseFormResult {
     error: unknown
 }
 
-/**
- * React Query, unlike `useDocumentSession`: a refetch is harmless here because nothing on this
- * response is a dependency of a live `Y.Doc` except `roomId`, which is get-or-create and so stable.
- */
+/** A refetch is harmless: the only live-`Y.Doc` dependency here is `roomId`, which never changes. */
 export function useCaseForm(caseId: string): CaseFormResult {
     const query = useGetCaseForm(caseId, {
         query: {
@@ -55,11 +54,6 @@ export function useCaseForm(caseId: string): CaseFormResult {
     }, [query.data, query.isLoading, query.error])
 }
 
-/**
- * Refetches the form. Every compartment's socket carries the server's payload-less nudge, so a
- * section marked ready in one browser reaches the others without a reload and without the values
- * ever riding the socket.
- */
 export function useRefreshCaseForm(caseId: string): () => void {
     const queryClient = useQueryClient()
     return useCallback(
@@ -68,17 +62,14 @@ export function useRefreshCaseForm(caseId: string): () => void {
     )
 }
 
-/**
- * Declares a section done and hands over the values it is being declared over. They come from the
- * browser because the backend holds only opaque CRDT bytes — the same arrangement
- * `Versie vastleggen` has for documents.
- */
+/** The values travel with the call because the backend holds only opaque CRDT bytes. */
 export async function markReady(
     caseId: string,
     sectionKey: string,
     waarden: string,
+    baseline: string,
 ): Promise<FormCompartmentDto> {
-    return unwrap(await markSectionReady(caseId, sectionKey, {waarden}))
+    return unwrap(await markSectionReady(caseId, sectionKey, {waarden, baseline}))
 }
 
 export async function withdrawReady(
@@ -88,13 +79,20 @@ export async function withdrawReady(
     return unwrap(await withdrawSectionReady(caseId, sectionKey))
 }
 
-function unwrap(
-    response: {status: 200; data: FormCompartmentDto} | {status: number; data: {message: string}},
-): FormCompartmentDto {
+export async function finaliseCaseForm(
+    caseId: string,
+    compartments: CompartmentStateDto[],
+): Promise<CaseFormDto> {
+    return unwrap(await finaliseForm(caseId, {compartments}))
+}
+
+function unwrap<T>(
+    response: {status: 200; data: T} | {status: number; data: {message: string}},
+): T {
     if (response.status !== 200) {
         throw Object.assign(new Error((response.data as {message: string}).message), {
             status: response.status,
         })
     }
-    return response.data as FormCompartmentDto
+    return response.data as T
 }

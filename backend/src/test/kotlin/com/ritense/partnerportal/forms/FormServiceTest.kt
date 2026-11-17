@@ -16,16 +16,21 @@
 
 package com.ritense.partnerportal.forms
 
+import com.ritense.partnerportal.api.generated.model.CompartmentStateDto
 import com.ritense.partnerportal.cases.CaseDetailService
 import com.ritense.partnerportal.cases.testProperties
 import com.ritense.partnerportal.collab.DocumentRoomRegistry
+import com.ritense.partnerportal.collab.DocumentUpdateStore
 import com.ritense.partnerportal.documents.persistence.PpDocUpdateRepository
 import com.ritense.partnerportal.documents.persistence.PpRoom
 import com.ritense.partnerportal.documents.persistence.PpRoomRepository
 import com.ritense.partnerportal.exceptions.CaseNotFoundException
+import com.ritense.partnerportal.forms.persistence.PpForm
+import com.ritense.partnerportal.forms.persistence.PpFormRepository
 import com.ritense.partnerportal.valtimo.ValtimoCaseItem
 import com.ritense.partnerportal.valtimo.ValtimoCaseRow
 import com.ritense.partnerportal.valtimo.ValtimoClient
+import com.ritense.partnerportal.valtimo.ValtimoTask
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
@@ -40,20 +45,28 @@ import org.mockito.kotlin.eq
 import org.mockito.kotlin.inOrder
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
+import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.security.access.AccessDeniedException
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
 import org.springframework.security.core.context.SecurityContextHolder
+import org.springframework.security.oauth2.core.oidc.OidcIdToken
+import org.springframework.security.oauth2.core.oidc.user.DefaultOidcUser
+import org.springframework.web.socket.CloseStatus
 import tools.jackson.databind.JsonNode
 import tools.jackson.databind.ObjectMapper
 import java.time.Instant
+import java.util.Base64
+import java.util.Optional
 import java.util.UUID
 
 class FormServiceTest {
     private val rooms: PpRoomRepository = mock()
+    private val forms: PpFormRepository = mock()
     private val updates: PpDocUpdateRepository = mock()
+    private val store: DocumentUpdateStore = mock()
     private val sockets: DocumentRoomRegistry = mock()
     private val definitions: FormDefinitionLoader = mock()
     private val valtimo: ValtimoClient = mock()
@@ -92,8 +105,7 @@ class FormServiceTest {
                 ),
         )
 
-    // Recorded from the running stack: GET /document/{id}/widget-tab/risicoduiding/widget/waarden.
-    // `profiel.adviesRoute` is absent on purpose — a widget answers only for what it resolved.
+    // Recorded from the running stack; `profiel.adviesRoute` is absent on purpose.
     private val widgetValues =
         mapper.readTree(
             """
@@ -113,7 +125,6 @@ class FormServiceTest {
             items = listOf(ValtimoCaseItem(key = "participants", value = listOf(partner))),
         )
 
-    /** The same two compartments, with the product profile readable rather than writable. */
     private val readOnlyProfiel =
         definition.copy(
             compartments =
@@ -151,9 +162,11 @@ class FormServiceTest {
         service =
             FormService(
                 rooms,
+                forms,
                 updates,
+                store,
                 sockets,
-                FormAccessService(caseDetail, props),
+                FormAccessService(caseDetail, props, forms),
                 definitions,
                 valtimo,
                 props,
@@ -163,6 +176,9 @@ class FormServiceTest {
         whenever(definitions.forCaseDefinition("tsg-instroom")).thenReturn(definition)
         whenever(valtimo.formValues(caseId.toString())).thenReturn(widgetValues)
         whenever(rooms.findByCaseIdAndCompartmentKey(eq(caseId), any())).thenAnswer { room(it.arguments[1] as String) }
+        whenever(forms.findById(caseId)).thenReturn(Optional.empty())
+        whenever(forms.saveAndFlush(any())).thenAnswer { it.arguments[0] }
+        whenever(forms.finalise(eq(caseId), any(), any())).thenReturn(1)
         SecurityContextHolder.getContext().authentication =
             UsernamePasswordAuthenticationToken(partner, "n/a", emptyList())
     }
@@ -173,7 +189,6 @@ class FormServiceTest {
     @Test
     fun `opening the tab twice hands back the same room`() {
         compartment("profiel").roomId shouldBe roomId.toString()
-        // Two room ids for one compartment would be two CRDT logs.
         verify(rooms, never()).saveAndFlush(any())
     }
 
@@ -202,8 +217,6 @@ class FormServiceTest {
     fun `values are projected per compartment from the widget's flat answer`() {
         val waarden = mapper.readTree(compartment("profiel").waarden)
 
-        // Re-keyed from `profiel.risicoprofiel` to the plain key the browser's Y.Map uses, and
-        // never picking up `fms.plaatsbepaling`, which is another compartment's column.
         waarden.get("risicoprofiel").asString() shouldBe "3 van 3 delen ingediend"
         waarden.get("instroomroute").asString() shouldBe "Intramuraal"
         waarden.get("adviesRoute").asString() shouldBe ""
@@ -213,8 +226,7 @@ class FormServiceTest {
 
     @Test
     fun `an unresolvable widget answer still projects every field`() {
-        // A column the widget was never configured for, or a case whose value is absent, must not
-        // cost the compartment its key — the browser writes all of them into the Y.Map on seeding.
+        // The key has to survive: the browser writes all of them into the Y.Map on seeding.
         whenever(valtimo.formValues(caseId.toString()))
             .thenReturn(mapper.readTree("""{"profiel.risicoprofiel": null, "meta.sections": ["fms"]}"""))
 
@@ -227,8 +239,6 @@ class FormServiceTest {
 
     @Test
     fun `a compartment this user may not see arrives named and empty`() {
-        // The fms section belongs to its behandelaar, who is not the signed-in partner. The
-        // confidentiality claim is that the values are absent, not hidden.
         val fms = compartment("fms")
 
         fms.access shouldBe "none"
@@ -282,8 +292,6 @@ class FormServiceTest {
     fun `no table widget is called for a compartment this user is not in`() {
         service.form(caseId.toString())
 
-        // The second call is the one a `rijen` field would cost; the fms compartment is `none`,
-        // and a value nobody may see is a value nobody asks Valtimo for.
         verify(valtimo, never()).formRows(any(), any())
     }
 
@@ -307,15 +315,13 @@ class FormServiceTest {
 
     @Test
     fun `marking a section ready writes its values to Valtimo before the flag is set`() {
-        val ready = service.markReady(caseId.toString(), "profiel", """{"instroomroute": "Extramuraal"}""")
+        val ready = service.markReady(caseId.toString(), "profiel", """{"instroomroute": "Extramuraal"}""", BASELINE)
 
         val content = argumentCaptor<JsonNode>()
         inOrder(valtimo, rooms).apply {
             verify(valtimo).modifyDocument(eq(caseId.toString()), content.capture())
             verify(rooms).setReady(eq(roomId), any(), eq(partner), eq(partner), any())
         }
-        // Only this compartment's own pointers, and a field the browser left out is cleared
-        // rather than left behind.
         content.firstValue.toString() shouldBe
             """{"rapidReview":{"risicoprofiel":"","adviesRoute":""},"instroomroute":"Extramuraal"}"""
         ready.readyOn shouldNotBe null
@@ -326,7 +332,7 @@ class FormServiceTest {
     fun `a Valtimo refusal leaves the section not ready`() {
         whenever(valtimo.modifyDocument(any(), any())).thenThrow(RuntimeException("Valtimo said no"))
 
-        shouldThrow<RuntimeException> { service.markReady(caseId.toString(), "profiel", "{}") }
+        shouldThrow<RuntimeException> { service.markReady(caseId.toString(), "profiel", "{}", BASELINE) }
 
         verify(rooms, never()).setReady(any(), any(), any(), any(), any())
         verify(sockets, never()).broadcast(any(), any(), anyOrNull())
@@ -334,7 +340,7 @@ class FormServiceTest {
 
     @Test
     fun `marking a section ready nudges the room so a second browser follows`() {
-        service.markReady(caseId.toString(), "profiel", "{}")
+        service.markReady(caseId.toString(), "profiel", "{}", BASELINE)
 
         verify(sockets).broadcast(eq(roomId), any(), anyOrNull())
     }
@@ -344,8 +350,7 @@ class FormServiceTest {
         whenever(rooms.findByCaseIdAndCompartmentKey(caseId, "profiel"))
             .thenReturn(room(readyOn = Instant.parse("2026-11-17T10:00:00Z"), readyBy = partner))
 
-        // Editing clears the flag, so a section that is still ready is one Valtimo already has.
-        service.markReady(caseId.toString(), "profiel", "{}").readyOn shouldBe "2026-11-17T10:00:00Z"
+        service.markReady(caseId.toString(), "profiel", "{}", BASELINE).readyOn shouldBe "2026-11-17T10:00:00Z"
 
         verify(valtimo, never()).modifyDocument(any(), any())
         verify(rooms, never()).setReady(any(), any(), any(), any(), any())
@@ -375,7 +380,7 @@ class FormServiceTest {
     fun `a read-only holder cannot mark a section ready`() {
         whenever(definitions.forCaseDefinition("tsg-instroom")).thenReturn(readOnlyProfiel)
 
-        shouldThrow<AccessDeniedException> { service.markReady(caseId.toString(), "profiel", "{}") }
+        shouldThrow<AccessDeniedException> { service.markReady(caseId.toString(), "profiel", "{}", BASELINE) }
 
         verify(valtimo, never()).modifyDocument(any(), any())
         verify(rooms, never()).setReady(any(), any(), any(), any(), any())
@@ -383,7 +388,7 @@ class FormServiceTest {
 
     @Test
     fun `a section this form does not have is a neutral 404`() {
-        shouldThrow<CaseNotFoundException> { service.markReady(caseId.toString(), "verzonnen", "{}") }
+        shouldThrow<CaseNotFoundException> { service.markReady(caseId.toString(), "verzonnen", "{}", BASELINE) }
 
         verify(valtimo, never()).modifyDocument(any(), any())
     }
@@ -397,5 +402,160 @@ class FormServiceTest {
 
         verify(valtimo, never()).formValues(any())
         verify(rooms, never()).saveAndFlush(any())
+    }
+
+    @Test
+    fun `a partner cannot finalise the form`() {
+        shouldThrow<AccessDeniedException> { service.finalise(caseId.toString(), listOf(state("profiel"))) }
+
+        verify(valtimo, never()).modifyDocument(any(), any())
+        verify(valtimo, never()).completeTask(any())
+        verify(forms, never()).finalise(any(), any(), any())
+    }
+
+    @Test
+    fun `finalising with a section still open is a 409 that touches nothing`() {
+        asCoordinator()
+
+        shouldThrow<FormFinalisationException.NotReady> {
+            service.finalise(caseId.toString(), listOf(state("profiel")))
+        }.sections shouldBe listOf("fms")
+
+        verify(valtimo, never()).modifyDocument(any(), any())
+        verify(valtimo, never()).completeTask(any())
+        verify(forms, never()).finalise(any(), any(), any())
+    }
+
+    @Test
+    fun `finalising writes what no gereedmelding covers and then completes the sectie tasks`() {
+        asCoordinator()
+        readySection()
+        whenever(valtimo.openTasks()).thenReturn(
+            listOf(
+                ValtimoTask("task-fms", caseId.toString(), "sectie-fms"),
+                ValtimoTask("task-elders", UUID.randomUUID().toString(), "sectie-zn"),
+                ValtimoTask("task-anders", caseId.toString(), "iets-anders"),
+            ),
+        )
+
+        service.finalise(caseId.toString(), listOf(state("profiel", """{"instroomroute": "Extramuraal"}"""), state("fms")))
+
+        val content = argumentCaptor<JsonNode>()
+        inOrder(valtimo, forms).apply {
+            verify(valtimo).modifyDocument(eq(caseId.toString()), content.capture())
+            verify(valtimo).completeTask("task-fms")
+            verify(forms).finalise(eq(caseId), eq(partner), any())
+        }
+        verify(valtimo, never()).completeTask("task-elders")
+        verify(valtimo, never()).completeTask("task-anders")
+        content.firstValue.toString() shouldBe
+            """{"rapidReview":{"risicoprofiel":"","adviesRoute":""},"instroomroute":"Extramuraal"}"""
+    }
+
+    @Test
+    fun `losing the finalise race is a 409 rather than a second pass over the tasks`() {
+        asCoordinator()
+        readySection()
+        whenever(forms.finalise(eq(caseId), any(), any())).thenReturn(0)
+
+        shouldThrow<FormFinalisationException.AlreadyFinalised> {
+            service.finalise(caseId.toString(), listOf(state("profiel")))
+        }
+    }
+
+    @Test
+    fun `an already finalised form is a 409 before Valtimo is touched at all`() {
+        asCoordinator()
+        readySection()
+        whenever(forms.findById(caseId)).thenReturn(Optional.of(finalisedForm))
+
+        shouldThrow<FormFinalisationException.AlreadyFinalised> {
+            service.finalise(caseId.toString(), listOf(state("profiel")))
+        }
+
+        verify(valtimo, never()).modifyDocument(any(), any())
+        verify(valtimo, never()).completeTask(any())
+    }
+
+    @Test
+    fun `a task completion failure leaves the form editable`() {
+        asCoordinator()
+        readySection()
+        whenever(valtimo.openTasks()).thenReturn(listOf(ValtimoTask("task-fms", caseId.toString(), "sectie-fms")))
+        whenever(valtimo.completeTask("task-fms")).thenThrow(RuntimeException("Valtimo said no"))
+
+        shouldThrow<RuntimeException> { service.finalise(caseId.toString(), listOf(state("profiel"))) }
+
+        verify(forms, never()).finalise(any(), any(), any())
+        verify(sockets, never()).closeAll(any(), any())
+    }
+
+    @Test
+    fun `finalising compacts the rooms it was given a baseline for and sends every socket away`() {
+        asCoordinator()
+        readySection()
+        whenever(rooms.findAllByCaseIdAndKind(caseId, PpRoom.KIND_COMPARTMENT))
+            .thenReturn(listOf(room("profiel"), room("fms")))
+
+        service.finalise(caseId.toString(), listOf(state("profiel")))
+
+        verify(store).compact(eq(roomId), eq(Base64.getDecoder().decode(BASELINE)))
+        verify(sockets, times(2)).closeAll(eq(roomId), eq(CloseStatus.NORMAL))
+    }
+
+    @Test
+    fun `a baseline for a compartment the caller does not write is ignored`() {
+        asCoordinator()
+        readySection()
+        whenever(rooms.findAllByCaseIdAndKind(caseId, PpRoom.KIND_COMPARTMENT)).thenReturn(listOf(room("fms")))
+
+        service.finalise(caseId.toString(), listOf(state("fms")))
+
+        verify(store, never()).compact(any(), any())
+        verify(valtimo, never()).modifyDocument(any(), any())
+    }
+
+    @Test
+    fun `a baseline that is not base64 leaves the log alone rather than failing the ready`() {
+        service.markReady(caseId.toString(), "profiel", "{}", "niet eens base64!")
+
+        verify(valtimo).modifyDocument(any(), any())
+        verify(store, never()).compact(any(), any())
+    }
+
+    private fun asCoordinator() {
+        val claims =
+            mapOf(
+                "sub" to "7f1d9b2c-0a4e-4c2a-9c62-1d7e3b4f5a60",
+                "preferred_username" to partner,
+                "realm_access" to mapOf("roles" to listOf("ROLE_USER", "ROLE_ZIN_COORDINATOR")),
+            )
+        val token = OidcIdToken("token", Instant.now(), Instant.now().plusSeconds(300), claims)
+        SecurityContextHolder.getContext().authentication =
+            UsernamePasswordAuthenticationToken(DefaultOidcUser(emptyList(), token, "sub"), "n/a", emptyList())
+    }
+
+    private fun readySection() {
+        whenever(rooms.findByCaseIdAndCompartmentKey(caseId, "fms"))
+            .thenReturn(room("fms", readyOn = Instant.parse("2026-11-17T10:00:00Z"), readyBy = "m.devries@neurologie.nl"))
+    }
+
+    private fun state(
+        key: String,
+        waarden: String = "{}",
+    ) = CompartmentStateDto(key = key, waarden = waarden, baseline = BASELINE)
+
+    private val finalisedForm =
+        PpForm(
+            caseId = caseId,
+            createdBy = partner,
+            createdOn = Instant.parse("2026-11-17T09:00:00Z"),
+            finalisedOn = Instant.parse("2026-11-17T16:00:00Z"),
+            finalisedBy = partner,
+        )
+
+    private companion object {
+        // A real `Y.encodeStateAsUpdate` of an empty doc, never interpreted here.
+        private const val BASELINE = "AAA="
     }
 }

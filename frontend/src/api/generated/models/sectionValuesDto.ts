@@ -6,11 +6,9 @@
  */
 
 /**
- * The values the compartment holds right now, in the shape FormCompartmentDto.waarden has. They
- come from the caller because the backend has no CRDT and will not grow one — this is the same
- moment `Versie vastleggen` makes a document legible, evaluated at submit time because somebody
- else may still be typing.
+ * The values come from the caller because the backend has no CRDT and will not grow one.
  */
 export interface SectionValuesDto {
     waarden: string
+    baseline: string
 }

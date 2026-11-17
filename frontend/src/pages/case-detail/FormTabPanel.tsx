@@ -13,35 +13,36 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import {useMemo} from 'react'
+import {useCallback, useMemo, useRef} from 'react'
 import {useTranslation} from 'react-i18next'
 import {SkeletonText} from '@carbon/react'
+import * as Y from 'yjs'
 import {useCurrentUser} from '@/api/currentUser'
-import {useCaseForm, useRefreshCaseForm} from '@/api/forms'
+import {finaliseCaseForm, useCaseForm, useRefreshCaseForm} from '@/api/forms'
 import {EmptyState} from '@/components/EmptyState'
 import {ErrorState} from '@/components/ErrorState'
+import {baselineOf} from '@/pages/case-detail/baseline'
+import {FinaliseFormPanel} from '@/pages/case-detail/FinaliseFormPanel'
 import {FormCompartment} from '@/pages/case-detail/FormCompartment'
 import {LockedCompartment} from '@/pages/case-detail/LockedCompartment'
 import {presenceColour} from '@/pages/case-detail/presenceColour'
 import type {CollabUser} from '@/pages/case-detail/useCollaborativeDoc'
+import {formatDate} from '@/utils/formatDate'
+
+interface RoomState {
+    doc: Y.Doc
+    values: Y.Map<unknown>
+}
 
 interface FormTabPanelProps {
     caseId: string
 }
 
-/**
- * One form, assembled from compartments. Each compartment is its own room with its own socket,
- * which is what makes field-level access control real rather than cosmetic: a compartment a
- * partner may not see is one their browser never joins, so its values are not hidden in the page
- * but absent from it.
- */
 export function FormTabPanel({caseId}: FormTabPanelProps) {
     const {t} = useTranslation()
     const form = useCaseForm(caseId)
     const refresh = useRefreshCaseForm(caseId)
 
-    // Memoized because the compartments announce it from an effect: a fresh object each render
-    // would re-announce the local user to every room each render.
     const {user} = useCurrentUser()
     const me = useMemo<CollabUser | undefined>(
         () =>
@@ -50,6 +51,23 @@ export function FormTabPanel({caseId}: FormTabPanelProps) {
                 : undefined,
         [user],
     )
+
+    // A ref rather than state: a room arriving must not re-render the compartments and drop a doc.
+    const rooms = useRef(new Map<string, RoomState>())
+    const register = useCallback((key: string, room: RoomState | undefined) => {
+        if (room) rooms.current.set(key, room)
+        else rooms.current.delete(key)
+    }, [])
+
+    const finalise = useCallback(async () => {
+        const compartments = [...rooms.current.entries()].map(([key, {doc, values}]) => ({
+            key,
+            waarden: JSON.stringify(values.toJSON()),
+            baseline: baselineOf(doc),
+        }))
+        await finaliseCaseForm(caseId, compartments)
+        refresh()
+    }, [caseId, refresh])
 
     if (form.error && !form.notFound) {
         return (
@@ -74,9 +92,22 @@ export function FormTabPanel({caseId}: FormTabPanelProps) {
                 <h2>{t('caseDetail.risicoduiding.title')}</h2>
             </div>
 
+            {form.data.finalisedOn && (
+                <p className="form-tab__finalised" role="status">
+                    {form.data.finalisedDoor
+                        ? t('caseDetail.risicoduiding.finalise.banner', {
+                            door: form.data.finalisedDoor,
+                            datum: formatDate(form.data.finalisedOn),
+                        })
+                        : t('caseDetail.risicoduiding.finalise.bannerUnknown', {
+                            datum: formatDate(form.data.finalisedOn),
+                        })}
+                </p>
+            )}
+
             {form.data.compartments.map((compartment) =>
-                // Two components rather than one branching inside: a hook cannot be skipped, and
-                // the whole claim rests on this browser never opening that compartment's socket.
+                // Two components, not one branching inside: a hook cannot be skipped, and the
+                // claim rests on this browser never opening that compartment's socket.
                 compartment.access === 'none' ? (
                     <LockedCompartment key={compartment.roomId} compartment={compartment} />
                 ) : (
@@ -86,9 +117,12 @@ export function FormTabPanel({caseId}: FormTabPanelProps) {
                         compartment={compartment}
                         me={me}
                         onChanged={refresh}
+                        onRoom={register}
                     />
                 ),
             )}
+
+            {form.data.mayFinalise && <FinaliseFormPanel form={form.data} onFinalise={finalise} />}
 
             <p className="form-tab__note">{t('caseDetail.risicoduiding.note')}</p>
         </div>

@@ -162,8 +162,6 @@ rows_for() {
     return 1
 }
 
-# The coordinator's answer to the same question is a different kind of answer: their permissions
-# carry no condition, so the list is every case of the definition rather than another slice of it.
 # Asserted against two partners already known to see different sets, so a coordinator who could
 # only see what those two share would fail this rather than pass it.
 superset=$(python3 -c '
@@ -718,9 +716,6 @@ print(len(d["comments"]), d["unreadCount"])' || echo "0 0")"
     # network rather than about the page. Three things, in order: the pharmaceutical section
     # reads `none` for the insurer, none of its values appear anywhere in the insurer's response,
     # and the insurer's handshake on that room is refused while their own section's is not.
-    #
-    # The confidential values are read from the owning party's own view rather than copied out of
-    # the seed file, so this cannot quietly stop testing anything when the seed changes.
     # -----------------------------------------------------------------------------------------
 
     INSURER=s.bakker@zn.nl
@@ -961,6 +956,9 @@ print(c["access"], c.get("readyOn") or "-", json.loads(c["waarden"]).get("aandac
     }
 
     # <persona> <aandachtspunten> — marks ready with the section's values, that one changed.
+    #
+    # `baseline` is deliberately empty: it replaces the room's whole update log, this script has
+    # no Yjs with which to produce an honest one, and the server leaves the log alone without it.
     mark_ready() {
         local user=$1 note=$2 waarden
         waarden=$(as "$user" "$PP/api/v1/cases/$CASE_ID/form" | python3 -c '
@@ -968,7 +966,7 @@ import sys, json
 c = next(x for x in json.load(sys.stdin)["compartments"] if x["key"] == sys.argv[1])
 w = json.loads(c["waarden"])
 w["aandachtspunten"] = sys.argv[2]
-print(json.dumps({"waarden": json.dumps(w)}))' "$SECTION" "$note")
+print(json.dumps({"waarden": json.dumps(w), "baseline": ""}))' "$SECTION" "$note")
         curl -sS -o "$jar_dir/ready.json" -w '%{http_code}' -X POST \
             -b "$jar_dir/$user.jar" -H "X-XSRF-TOKEN: $(csrf "$user")" \
             -H 'Content-Type: application/json' --data-binary "$waarden" \
@@ -1060,6 +1058,162 @@ print(d.get("readyOn") or "-", (d.get("readyDoor") or "-").replace(" ", "_"))' "
         withdraw_ready "$SECTION_OWNER" >/dev/null
         mark_ready "$SECTION_OWNER" "$ORIGINAL_NOTE" >/dev/null
         withdraw_ready "$SECTION_OWNER" >/dev/null
+    fi
+
+    echo
+
+    # -----------------------------------------------------------------------------------------
+    # Vaststellen: the one irreversible action in the feature.
+    #
+    # An Operaton task cannot be un-completed, so unlike every block above this one cannot put the
+    # case back. It runs against **Olaritinib** rather than the case the demo presents, and leaves
+    # it vastgesteld; `POST /api/demo/reset` puts the four cases back as the bootstrap made them.
+    # On a stack where it already ran, the transition is skipped and only the end state asserted.
+    # -----------------------------------------------------------------------------------------
+
+    FINAL_CASE_NAME="Olaritinib"
+    FINAL_CASE_ID=$(as "$COORDINATOR" "$PP/api/v1/cases" | python3 -c '
+import sys, json
+rows = json.load(sys.stdin)["rows"]
+print(next((r["id"] for r in rows if sys.argv[1] in r["naam"]), ""))' "$FINAL_CASE_NAME")
+
+    # <persona> — prints "<finalisedOn> <mayFinalise> <key=access,...>" for that case's form.
+    form_state() {
+        as "$1" "$PP/api/v1/cases/$FINAL_CASE_ID/form" | python3 -c '
+import sys, json
+d = json.load(sys.stdin)
+print(d.get("finalisedOn") or "-",
+      str(d["mayFinalise"]).lower(),
+      ",".join(sorted("%s=%s" % (c["key"], c["access"]) for c in d["compartments"])))'
+    }
+
+    # <persona> — vaststellen, carrying every compartment that persona holds. Prints the status.
+    finalise_as() {
+        local user=$1 body
+        body=$(as "$user" "$PP/api/v1/cases/$FINAL_CASE_ID/form" | python3 -c '
+import sys, json
+d = json.load(sys.stdin)
+print(json.dumps({"compartments": [
+    {"key": c["key"], "waarden": c["waarden"], "baseline": ""}
+    for c in d["compartments"] if c["access"] != "none"]}))')
+        curl -sS -o "$jar_dir/finalise.json" -w '%{http_code}' -X POST \
+            -b "$jar_dir/$user.jar" -H "X-XSRF-TOKEN: $(csrf "$user")" \
+            -H 'Content-Type: application/json' --data-binary "$body" \
+            "$PP/api/v1/cases/$FINAL_CASE_ID/form/finalise"
+    }
+
+    # <persona> <section> — a gereedmelding with that section's values unchanged.
+    ready_section() {
+        local user=$1 section=$2 body
+        body=$(as "$user" "$PP/api/v1/cases/$FINAL_CASE_ID/form" | python3 -c '
+import sys, json
+c = next(x for x in json.load(sys.stdin)["compartments"] if x["key"] == sys.argv[1])
+print(json.dumps({"waarden": c["waarden"], "baseline": ""}))' "$section")
+        curl -sS -o /dev/null -w '%{http_code}' -X POST \
+            -b "$jar_dir/$user.jar" -H "X-XSRF-TOKEN: $(csrf "$user")" \
+            -H 'Content-Type: application/json' --data-binary "$body" \
+            "$PP/api/v1/cases/$FINAL_CASE_ID/form/sections/$section/ready"
+    }
+
+    # <persona> — the open-task count on this case from that persona's own list, which is
+    # Valtimo's answer to filter=MINE and so counts their own sectie-* task and nothing else.
+    open_tasks_for() {
+        as "$1" "$PP/api/v1/cases" | python3 -c '
+import sys, json
+print(next((r["openTaskCount"] for r in json.load(sys.stdin)["rows"] if r["id"] == sys.argv[1]), -1))' \
+            "$FINAL_CASE_ID"
+    }
+
+    # seed/02-olaritinib-crc.json runs two sections, and names these two as their behandelaars.
+    FMS_OWNER=m.devries@neurologie.nl
+    ZN_OWNER=s.bakker@zn.nl
+
+    if [ -z "$FINAL_CASE_ID" ]; then
+        echo "✗ $COORDINATOR sees no case matching '$FINAL_CASE_NAME' — cannot test vaststellen"
+        failures=$((failures + 1))
+    else
+        refused=$(finalise_as "$ZN_OWNER")
+        if [ "$refused" = "403" ]; then
+            echo "✓ $ZN_OWNER — cannot vaststellen a form they are only a party to ($refused)"
+        else
+            echo "✗ $ZN_OWNER — vaststellen returned $refused, expected 403"
+            failures=$((failures + 1))
+        fi
+
+        read -r already_final _ _ <<<"$(form_state "$COORDINATOR")"
+
+        if [ "$already_final" != "-" ]; then
+            echo "✓ $FINAL_CASE_NAME was already vastgesteld ($already_final) — asserting the end state only"
+        else
+            fms_before=$(open_tasks_for "$FMS_OWNER")
+            zn_before=$(open_tasks_for "$ZN_OWNER")
+
+            too_early=$(finalise_as "$COORDINATOR")
+            if [ "$too_early" = "409" ]; then
+                echo "✓ $COORDINATOR — vaststellen with a section still open is a 409"
+            else
+                echo "✗ $COORDINATOR — vaststellen with an open section returned $too_early, expected 409"
+                failures=$((failures + 1))
+            fi
+
+            fms_ready=$(ready_section "$FMS_OWNER" fms)
+            zn_ready=$(ready_section "$ZN_OWNER" zn)
+            if [ "$fms_ready" = "200" ] && [ "$zn_ready" = "200" ]; then
+                echo "✓ both parties mark their section gereed ($fms_ready/$zn_ready)"
+            else
+                echo "✗ marking the two sections ready returned $fms_ready and $zn_ready, expected 200 twice"
+                failures=$((failures + 1))
+            fi
+
+            vastgesteld=$(finalise_as "$COORDINATOR")
+            if [ "$vastgesteld" = "200" ]; then
+                echo "✓ $COORDINATOR — vaststellen with every section gereed is a 200"
+            else
+                echo "✗ $COORDINATOR — vaststellen returned $vastgesteld, expected 200"
+                failures=$((failures + 1))
+            fi
+
+            if [ "$fms_before" -gt 0 ] && [ "$zn_before" -gt 0 ]; then
+                echo "✓ both parties had an open sectie-taak before vaststellen ($fms_before/$zn_before)"
+            else
+                echo "✗ expected an open task per party before vaststellen, saw $fms_before and $zn_before"
+                failures=$((failures + 1))
+            fi
+        fi
+
+        # The process half, and the portal's only window on it: every sectie-* task the BPMN put
+        # on this case is gone, which is what lets the inclusive gateway join and the process end.
+        fms_after=$(open_tasks_for "$FMS_OWNER")
+        zn_after=$(open_tasks_for "$ZN_OWNER")
+        if [ "$fms_after" = "0" ] && [ "$zn_after" = "0" ]; then
+            echo "✓ no open sectie-taak is left on $FINAL_CASE_NAME for either party"
+        else
+            echo "✗ $FINAL_CASE_NAME still reports $fms_after and $zn_after open task(s), expected 0 and 0"
+            failures=$((failures + 1))
+        fi
+
+        # Finalisation demotes every writer and promotes nobody, so no compartment anywhere, for
+        # any of the three personas, still says write.
+        for persona in "$COORDINATOR" "$FMS_OWNER" "$ZN_OWNER"; do
+            read -r final_on may_finalise accesses <<<"$(form_state "$persona")"
+            if [ "$final_on" != "-" ] && [ "$may_finalise" = "false" ] &&
+                [ -n "$accesses" ] && [ "${accesses#*=write}" = "$accesses" ]; then
+                echo "✓ $persona — vastgesteld op $final_on, and reads $accesses"
+            else
+                echo "✗ $persona — finalisedOn '$final_on', mayFinalise '$may_finalise', access '$accesses'"
+                failures=$((failures + 1))
+            fi
+        done
+
+        # Verified against this stack: completing an already-completed task is a Valtimo 500, so
+        # the conditional UPDATE is what stands between a double click and that.
+        again=$(finalise_as "$COORDINATOR")
+        if [ "$again" = "409" ]; then
+            echo "✓ a second vaststellen is a 409 rather than a second pass over the tasks"
+        else
+            echo "✗ a second vaststellen returned $again, expected 409"
+            failures=$((failures + 1))
+        fi
     fi
 
     echo

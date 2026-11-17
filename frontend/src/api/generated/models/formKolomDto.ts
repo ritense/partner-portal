@@ -6,27 +6,12 @@
  */
 
 /**
- * Risicoduiding: one structured form on the case, assembled from compartments.
+ * Risicoduiding: one form per case, assembled from compartments, each its own Yjs room.
 
- A compartment is a group of fields that share an audience, and each one is its own Yjs room on
- the existing relay — so "you may not see these fields" becomes "you are not in this room". The
- typing itself never comes near this contract, because the socket cannot be in it (see
- documentSession.ws); `roomId` is the only link between the two.
-
- Two field notes, because Wirespec has no per-field comment syntax:
-   veldType  `type` is a Wirespec keyword and cannot be a field name, so this is spelled the way
-             CaseTabDto says `tabType` and CaseWidgetDto `widgetType`
-   waarden   a JSON object of field key -> value, serialised as text: a string per scalar field
-             and an array of row objects per `rijen` field. A String for the reason
-             CaseWidgetDto.data is one: Wirespec has no map type, and the backend has no reason
-             to model the shape
-   access    `write`, `read` or `none`. A `none` compartment arrives with no velden and empty
-             waarden — it is named and nothing more, and its room is refused at the handshake
-   eigenaar  the organisation behind the section's behandelaar, so a compartment nobody here may
-             enter still says whose it is
-   readyOn   when this compartment was last marked ready, and readyDoor by whom. Both null on a
-             section nobody has declared done — and both cleared again the moment anyone types,
-             because "gereed" must never outlive the values it was asserted over
+   veldType  `type` is a Wirespec keyword and cannot be a field name — cf. CaseTabDto's `tabType`
+   waarden   field key -> value as text, a String because Wirespec has no map type
+   access    `write`, `read` or `none`; a `none` compartment arrives with no velden and no waarden
+   baseline  base64 of the room's full `Y.encodeStateAsUpdate`, never a diff
  */
 export interface FormKolomDto {
     key: string

@@ -19,6 +19,8 @@ package com.ritense.partnerportal.forms
 import com.ritense.partnerportal.cases.CaseDetailService
 import com.ritense.partnerportal.cases.testProperties
 import com.ritense.partnerportal.config.CurrentUser
+import com.ritense.partnerportal.forms.persistence.PpForm
+import com.ritense.partnerportal.forms.persistence.PpFormRepository
 import com.ritense.partnerportal.valtimo.ValtimoCaseItem
 import com.ritense.partnerportal.valtimo.ValtimoCaseRow
 import io.kotest.assertions.withClue
@@ -26,6 +28,7 @@ import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.whenever
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.security.oauth2.core.oidc.OidcIdToken
@@ -33,18 +36,14 @@ import org.springframework.security.oauth2.core.oidc.user.DefaultOidcUser
 import tools.jackson.databind.ObjectMapper
 import tools.jackson.module.kotlin.jacksonObjectMapper
 import java.time.Instant
+import java.util.Optional
+import java.util.UUID
 
-/**
- * The confidentiality claim, stated as a table: four partners and a coordinator against the seven
- * compartments of a case running all four sections. What makes this a real test rather than a
- * restatement of the definition file is that every row is resolved from the case's own data — who
- * is on it, who `secties.<key>.behandelaar` names — or, for the coordinator, from a realm role
- * nobody on the case carries.
- */
 class FormAccessServiceTest {
     private val mapper: ObjectMapper = jacksonObjectMapper()
     private val caseDetail: CaseDetailService = mock()
-    private val service = FormAccessService(caseDetail, testProperties())
+    private val forms: PpFormRepository = mock()
+    private val service = FormAccessService(caseDetail, testProperties(), forms)
 
     private val farmaceut = "j.jansen@farmabv.nl"
     private val beroepsvereniging = "m.devries@neurologie.nl"
@@ -140,8 +139,6 @@ class FormAccessServiceTest {
 
     @Test
     fun `the coordinator reads every partner section and writes none of them`() {
-        // Read, not write: the section belongs to the party that was asked for it, and the
-        // coordinator sending it back is a withdrawal rather than an edit.
         secties.forEach { sectie ->
             withClue("the coordinator on $sectie") {
                 access(sectie, coordinator, coordinatorRoles) shouldBe FormAccess.READ
@@ -158,8 +155,6 @@ class FormAccessServiceTest {
 
     @Test
     fun `the role is what makes a coordinator, not the username`() {
-        // The same person without the realm role is a stranger to every compartment: nothing in
-        // the case document names them, which is the whole point of the second role.
         definition.compartments.forEach { compartment ->
             withClue("an unroled ${compartment.key}") {
                 access(compartment.key, coordinator) shouldBe FormAccess.NONE
@@ -178,7 +173,6 @@ class FormAccessServiceTest {
 
     @Test
     fun `a compartment whose sectie this case does not run is absent rather than refused`() {
-        // Not NONE: there is no locked card to draw, because the case has no such section at all.
         access("patienten", patienten, sections = listOf("fms", "zn", "farma")) shouldBe null
         access("fms", beroepsvereniging, sections = listOf("fms", "zn", "farma")) shouldBe FormAccess.WRITE
     }
@@ -190,9 +184,38 @@ class FormAccessServiceTest {
     }
 
     @Test
+    fun `finalisation demotes every writer and leaves the rest where they were`() {
+        whenever(forms.findById(UUID.fromString(case.id)))
+            .thenReturn(
+                Optional.of(
+                    PpForm(
+                        caseId = UUID.fromString(case.id),
+                        createdBy = coordinator,
+                        createdOn = Instant.parse("2026-11-17T09:00:00Z"),
+                        finalisedOn = Instant.parse("2026-11-17T16:00:00Z"),
+                        finalisedBy = coordinator,
+                    ),
+                ),
+            )
+
+        access("fms", beroepsvereniging) shouldBe FormAccess.READ
+        access("acties", farmaceut) shouldBe FormAccess.READ
+        access("profiel", coordinator, coordinatorRoles) shouldBe FormAccess.READ
+        access("intern", coordinator, coordinatorRoles) shouldBe FormAccess.READ
+        access("farma", verzekeraar) shouldBe FormAccess.NONE
+        access("intern", farmaceut) shouldBe FormAccess.NONE
+    }
+
+    @Test
+    fun `vaststellen is the coordinator's role and nobody else's`() {
+        service.mayFinalise(coordinatorRoles) shouldBe true
+        service.mayFinalise(setOf("ROLE_USER", "ROLE_EXTERNAL_PARTNER")) shouldBe false
+        service.mayFinalise(emptySet()) shouldBe false
+    }
+
+    @Test
     fun `the username an audience matches is preferred_username, not the subject`() {
-        // A plain token would make the two indistinguishable and this test would pass for the
-        // wrong reason — the sub is a UUID and matches no behandelaar.
+        // An OIDC token on purpose: the sub is a UUID and matches no behandelaar.
         SecurityContextHolder.getContext().authentication = oidcAuthentication(verzekeraar)
 
         access("zn", CurrentUser.username()) shouldBe FormAccess.WRITE

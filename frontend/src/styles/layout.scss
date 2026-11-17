@@ -590,6 +590,52 @@
     color: var(--pp-text-muted);
     max-width: 48rem;
   }
+
+  &__finalised {
+    @include pp-card;
+    margin-bottom: 1.25rem;
+    padding: 0.875rem 1.25rem;
+    background: var(--pp-nav-active-bg);
+    font-size: 0.9375rem;
+  }
+}
+
+.finalise-form {
+  @include pp-card;
+  margin-bottom: 1.25rem;
+  padding-top: 1.25rem;
+  max-width: 48rem;
+
+  h3 {
+    font-size: 1.0625rem;
+    font-weight: 600;
+    margin: 0 0 0.75rem;
+  }
+
+  &__state {
+    margin: 0 0 1rem;
+    font-size: 0.9375rem;
+    color: var(--pp-text-muted);
+  }
+
+  &__actions {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  &__hint {
+    font-size: 0.8125rem;
+    color: var(--pp-text-muted);
+    max-width: 28rem;
+  }
+
+  &__error {
+    margin: 0.75rem 0 0;
+    font-size: 0.875rem;
+    color: #a2191f;
+  }
 }
 
 .form-compartment {
@@ -623,7 +669,6 @@
     max-width: 48rem;
   }
 
-  // A section this browser is not in: no fields arrived, so the card is the whole of it.
   &--locked {
     background: var(--pp-page-bg);
     border-style: dashed;

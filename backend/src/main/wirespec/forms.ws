@@ -1,25 +1,10 @@
 /*
- Risicoduiding: one structured form on the case, assembled from compartments.
+ Risicoduiding: one form per case, assembled from compartments, each its own Yjs room.
 
- A compartment is a group of fields that share an audience, and each one is its own Yjs room on
- the existing relay — so "you may not see these fields" becomes "you are not in this room". The
- typing itself never comes near this contract, because the socket cannot be in it (see
- documentSession.ws); `roomId` is the only link between the two.
-
- Two field notes, because Wirespec has no per-field comment syntax:
-   veldType  `type` is a Wirespec keyword and cannot be a field name, so this is spelled the way
-             CaseTabDto says `tabType` and CaseWidgetDto `widgetType`
-   waarden   a JSON object of field key -> value, serialised as text: a string per scalar field
-             and an array of row objects per `rijen` field. A String for the reason
-             CaseWidgetDto.data is one: Wirespec has no map type, and the backend has no reason
-             to model the shape
-   access    `write`, `read` or `none`. A `none` compartment arrives with no velden and empty
-             waarden — it is named and nothing more, and its room is refused at the handshake
-   eigenaar  the organisation behind the section's behandelaar, so a compartment nobody here may
-             enter still says whose it is
-   readyOn   when this compartment was last marked ready, and readyDoor by whom. Both null on a
-             section nobody has declared done — and both cleared again the moment anyone types,
-             because "gereed" must never outlive the values it was asserted over
+   veldType  `type` is a Wirespec keyword and cannot be a field name — cf. CaseTabDto's `tabType`
+   waarden   field key -> value as text, a String because Wirespec has no map type
+   access    `write`, `read` or `none`; a `none` compartment arrives with no velden and no waarden
+   baseline  base64 of the room's full `Y.encodeStateAsUpdate`, never a diff
 */
 
 type FormKolomDto {
@@ -49,17 +34,26 @@ type FormCompartmentDto {
 }
 
 type CaseFormDto {
-    compartments: FormCompartmentDto[]
+    compartments: FormCompartmentDto[],
+    finalisedOn: String?,
+    finalisedDoor: String?,
+    mayFinalise: Boolean
 }
 
-/*
- The values the compartment holds right now, in the shape FormCompartmentDto.waarden has. They
- come from the caller because the backend has no CRDT and will not grow one — this is the same
- moment `Versie vastleggen` makes a document legible, evaluated at submit time because somebody
- else may still be typing.
-*/
+/* The values come from the caller because the backend has no CRDT and will not grow one. */
 type SectionValuesDto {
-    waarden: String
+    waarden: String,
+    baseline: String
+}
+
+type CompartmentStateDto {
+    key: String,
+    waarden: String,
+    baseline: String
+}
+
+type FinaliseFormDto {
+    compartments: CompartmentStateDto[]
 }
 
 endpoint GetCaseForm GET /api/v1/cases/{caseId: String}/form -> {
@@ -69,11 +63,7 @@ endpoint GetCaseForm GET /api/v1/cases/{caseId: String}/form -> {
     500 -> ErrorResponseDto
 }
 
-/*
- Ready is a toggle rather than a transition, so both directions are allowed to be redundant:
- marking an already-ready section is a 200, not a 409. Finalisation is the only one-shot in the
- feature, and it is not in this contract yet.
-*/
+/* A toggle, not a transition: marking an already-ready section is a 200, not a 409. */
 endpoint MarkSectionReady POST SectionValuesDto /api/v1/cases/{caseId: String}/form/sections/{sectionKey: String}/ready -> {
     200 -> FormCompartmentDto
     403 -> ErrorResponseDto
@@ -85,5 +75,17 @@ endpoint WithdrawSectionReady DELETE /api/v1/cases/{caseId: String}/form/section
     200 -> FormCompartmentDto
     403 -> ErrorResponseDto
     404 -> ErrorResponseDto
+    500 -> ErrorResponseDto
+}
+
+/*
+ The one irreversible action. The 409 is both "a section is not ready" and "somebody already
+ finalised this": the caller's answer to either is to refetch and look.
+*/
+endpoint FinaliseForm POST FinaliseFormDto /api/v1/cases/{caseId: String}/form/finalise -> {
+    200 -> CaseFormDto
+    403 -> ErrorResponseDto
+    404 -> ErrorResponseDto
+    409 -> ErrorResponseDto
     500 -> ErrorResponseDto
 }

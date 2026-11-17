@@ -116,6 +116,7 @@ class DemoResetController(
                                pp_message,
                                pp_read_state,
                                pp_thread,
+                               pp_form,
                                pp_room
                 RESTART IDENTITY
                 """.trimIndent(),

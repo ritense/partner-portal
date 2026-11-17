@@ -81,6 +81,32 @@ class ValtimoClient(
             .body(object : ParameterizedTypeReference<RestPage<ValtimoTask>>() {})!!
             .content
 
+    /** `filter=ALL` drops only the assignee predicate; PBAC's `VIEW_LIST` still applies (13.53.0). */
+    fun openTasks(): List<ValtimoTask> =
+        rest
+            .get()
+            .uri {
+                it
+                    .path("/api/v2/task")
+                    .queryParam("filter", "ALL")
+                    .queryParam("page", 0)
+                    .queryParam("size", props.valtimo.pageSize)
+                    .build()
+            }.retrieve()
+            .body(object : ParameterizedTypeReference<RestPage<ValtimoTask>>() {})!!
+            .content
+
+    /** The `{}` body is required: bodyless is a 400 and `{}` a 200, the same quirk [attachToCase] has. */
+    fun completeTask(taskId: String) {
+        rest
+            .post()
+            .uri("/api/v1/task/{taskId}/complete", taskId)
+            .contentType(MediaType.APPLICATION_JSON)
+            .body("{}")
+            .retrieve()
+            .toBodilessEntity()
+    }
+
     fun internalStatuses(): List<ValtimoInternalStatus> =
         rest
             .get()
@@ -101,17 +127,9 @@ class ValtimoClient(
             ?.relatedFiles
             .orEmpty()
 
-    /**
-     * The Risicoduiding form's current values, as a flat map of column key to resolved value.
-     *
-     * A widget, because `GET /api/v1/document/{id}` does **not** carry the document's `content` —
-     * probed against the running 13.53.0 with a partner's and an admin's token, and
-     * `POST /api/v1/document-search` is the same. Widget data is the one REST path that reaches
-     * inside a document, and it reaches only where a `doc:` path was deployed to point.
-     */
+    /** A widget, because `GET /api/v1/document/{id}` does **not** carry the document's `content`. */
     fun formValues(caseId: String): JsonNode = formValues(rest, caseId, bearer = null)
 
-    /** The same answer off a request thread, for the socket re-check — see [searchCasesAs]. */
     fun formValuesAs(
         caseId: String,
         accessToken: String,
@@ -133,11 +151,7 @@ class ValtimoClient(
             .retrieve()
             .body(JsonNode::class.java)!!
 
-    /**
-     * One repeating field's rows, from a `table` widget of its own: a `fields` widget flattens
-     * what it resolves and could not carry an array of objects. `size` is explicit because the
-     * endpoint's own default is five rows, and a form must show all of them.
-     */
+    /** A `table` widget of its own, and `size` is explicit because the endpoint defaults to five rows. */
     fun formRows(
         caseId: String,
         widgetKey: String,
@@ -155,17 +169,7 @@ class ValtimoClient(
             ?.path("content")
             ?: error("Valtimo returned no rows for widget $widgetKey on case $caseId")
 
-    /**
-     * Writes one compartment's values onto the case document, as the user, under `MODIFY`.
-     *
-     * [content] is a partial object and Valtimo diff-merges it, so only the keys it names are
-     * touched. Probed against the running 13.53.0: a sibling key, another compartment's subtree
-     * and `behandelaar` all survive untouched, and the write is snapshotted against the partner
-     * who made it.
-     *
-     * The 400 is read rather than thrown because this is the one Valtimo endpoint the portal
-     * calls that reports business failures in the body — see [ValtimoFailure].
-     */
+    /** The 400 is read, not thrown: this endpoint reports business failures in the body. */
     fun modifyDocument(
         caseId: String,
         content: JsonNode,

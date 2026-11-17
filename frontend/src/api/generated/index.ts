@@ -36,6 +36,7 @@ import type {
     DocumentVersionDto,
     DocumentVersionListDto,
     ErrorResponseDto,
+    FinaliseFormDto,
     FormCompartmentDto,
     GetCasesParams,
     PostCommentRequestDto,
@@ -1053,9 +1054,7 @@ export function useGetCaseForm<
 }
 
 /**
- * Ready is a toggle rather than a transition, so both directions are allowed to be redundant:
- marking an already-ready section is a 200, not a 409. Finalisation is the only one-shot in the
- feature, and it is not in this contract yet.
+ * A toggle, not a transition: marking an already-ready section is a 200, not a 409.
  */
 export type markSectionReadyResponse200 = {
     data: FormCompartmentDto
@@ -1285,6 +1284,126 @@ export const useWithdrawSectionReady = <TError = ErrorResponseDto, TContext = un
     TContext
 > => {
     return useMutation(getWithdrawSectionReadyMutationOptions(options), queryClient)
+}
+
+/**
+ * The one irreversible action. The 409 is both "a section is not ready" and "somebody already
+ finalised this": the caller's answer to either is to refetch and look.
+ */
+export type finaliseFormResponse200 = {
+    data: CaseFormDto
+    status: 200
+}
+
+export type finaliseFormResponse403 = {
+    data: ErrorResponseDto
+    status: 403
+}
+
+export type finaliseFormResponse404 = {
+    data: ErrorResponseDto
+    status: 404
+}
+
+export type finaliseFormResponse409 = {
+    data: ErrorResponseDto
+    status: 409
+}
+
+export type finaliseFormResponse500 = {
+    data: ErrorResponseDto
+    status: 500
+}
+
+export type finaliseFormResponseSuccess = finaliseFormResponse200 & {
+    headers: Headers
+}
+export type finaliseFormResponseError = (
+    | finaliseFormResponse403
+    | finaliseFormResponse404
+    | finaliseFormResponse409
+    | finaliseFormResponse500
+) & {
+    headers: Headers
+}
+
+export type finaliseFormResponse = finaliseFormResponseSuccess | finaliseFormResponseError
+
+export const getFinaliseFormUrl = (caseId: string) => {
+    return `/api/v1/cases/${caseId}/form/finalise`
+}
+
+export const finaliseForm = async (
+    caseId: string,
+    finaliseFormDto: FinaliseFormDto,
+    options?: RequestInit,
+): Promise<finaliseFormResponse> => {
+    return customFetch<finaliseFormResponse>(getFinaliseFormUrl(caseId), {
+        ...options,
+        method: 'POST',
+        headers: {'Content-Type': 'application/json', ...options?.headers},
+        body: JSON.stringify(finaliseFormDto),
+    })
+}
+
+export const getFinaliseFormMutationOptions = <
+    TError = ErrorResponseDto,
+    TContext = unknown,
+>(options?: {
+    mutation?: UseMutationOptions<
+        Awaited<ReturnType<typeof finaliseForm>>,
+        TError,
+        {caseId: string; data: FinaliseFormDto},
+        TContext
+    >
+    request?: SecondParameter<typeof customFetch>
+}): UseMutationOptions<
+    Awaited<ReturnType<typeof finaliseForm>>,
+    TError,
+    {caseId: string; data: FinaliseFormDto},
+    TContext
+> => {
+    const mutationKey = ['finaliseForm']
+    const {mutation: mutationOptions, request: requestOptions} = options
+        ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+            ? options
+            : {...options, mutation: {...options.mutation, mutationKey}}
+        : {mutation: {mutationKey}, request: undefined}
+
+    const mutationFn: MutationFunction<
+        Awaited<ReturnType<typeof finaliseForm>>,
+        {caseId: string; data: FinaliseFormDto}
+    > = (props) => {
+        const {caseId, data} = props ?? {}
+
+        return finaliseForm(caseId, data, requestOptions)
+    }
+
+    return {mutationFn, ...mutationOptions}
+}
+
+export type FinaliseFormMutationResult = NonNullable<Awaited<ReturnType<typeof finaliseForm>>>
+export type FinaliseFormMutationBody = FinaliseFormDto
+export type FinaliseFormMutationError = ErrorResponseDto
+
+export const useFinaliseForm = <TError = ErrorResponseDto, TContext = unknown>(
+    options?: {
+        mutation?: UseMutationOptions<
+            Awaited<ReturnType<typeof finaliseForm>>,
+            TError,
+            {caseId: string; data: FinaliseFormDto},
+            TContext
+        >
+        request?: SecondParameter<typeof customFetch>
+    },
+    queryClient?: QueryClient,
+): UseMutationResult<
+    Awaited<ReturnType<typeof finaliseForm>>,
+    TError,
+    {caseId: string; data: FinaliseFormDto},
+    TContext
+> => {
+    return useMutation(getFinaliseFormMutationOptions(options), queryClient)
 }
 
 export type getCurrentUserResponse200 = {

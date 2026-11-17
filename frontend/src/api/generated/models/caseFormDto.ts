@@ -8,4 +8,7 @@ import type {FormCompartmentDto} from './formCompartmentDto'
 
 export interface CaseFormDto {
     compartments: FormCompartmentDto[]
+    finalisedOn?: string
+    finalisedDoor?: string
+    mayFinalise: boolean
 }

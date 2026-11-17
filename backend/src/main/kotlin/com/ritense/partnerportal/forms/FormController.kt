@@ -16,12 +16,14 @@
 
 package com.ritense.partnerportal.forms
 
+import com.ritense.partnerportal.api.generated.endpoint.FinaliseForm
 import com.ritense.partnerportal.api.generated.endpoint.GetCaseForm
 import com.ritense.partnerportal.api.generated.endpoint.MarkSectionReady
 import com.ritense.partnerportal.api.generated.endpoint.WithdrawSectionReady
 import org.springframework.web.bind.annotation.RestController
 
 interface FormApi :
+    FinaliseForm.Handler,
     GetCaseForm.Handler,
     MarkSectionReady.Handler,
     WithdrawSectionReady.Handler
@@ -35,11 +37,14 @@ class FormController(
 
     override suspend fun markSectionReady(request: MarkSectionReady.Request): MarkSectionReady.Response<*> =
         MarkSectionReady.Response200(
-            body = forms.markReady(request.path.caseId, request.path.sectionKey, request.body.waarden),
+            body = forms.markReady(request.path.caseId, request.path.sectionKey, request.body.waarden, request.body.baseline),
         )
 
     override suspend fun withdrawSectionReady(request: WithdrawSectionReady.Request): WithdrawSectionReady.Response<*> =
         WithdrawSectionReady.Response200(
             body = forms.withdrawReady(request.path.caseId, request.path.sectionKey),
         )
+
+    override suspend fun finaliseForm(request: FinaliseForm.Request): FinaliseForm.Response<*> =
+        FinaliseForm.Response200(body = forms.finalise(request.path.caseId, request.body.compartments))
 }

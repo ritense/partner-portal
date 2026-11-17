@@ -20,9 +20,12 @@ import com.ritense.partnerportal.cases.CaseDetailService
 import com.ritense.partnerportal.cases.columns
 import com.ritense.partnerportal.cases.strings
 import com.ritense.partnerportal.config.PartnerPortalProperties
+import com.ritense.partnerportal.forms.persistence.PpFormRepository
 import com.ritense.partnerportal.valtimo.ValtimoCaseRow
 import org.springframework.stereotype.Service
 import tools.jackson.databind.JsonNode
+import java.time.Instant
+import java.util.UUID
 
 enum class FormAccess {
     WRITE,
@@ -33,15 +36,12 @@ enum class FormAccess {
     val wire: String get() = name.lowercase()
 }
 
-/**
- * The per-case half of an audience: who is on the case, who handles each section, and which
- * sections this case has at all. Read once per request and handed to every clause, so one form
- * load asks Valtimo once rather than once per compartment.
- */
 data class FormContext(
     val participants: Set<String>,
     val behandelaars: Map<String, String>,
     val sections: Set<String>,
+    val finalisedOn: Instant? = null,
+    val finalisedBy: String? = null,
 )
 
 /** Case visibility is the outer gate and compartment access the inner one, never the reverse. */
@@ -49,17 +49,18 @@ data class FormContext(
 class FormAccessService(
     private val caseDetail: CaseDetailService,
     private val props: PartnerPortalProperties,
+    private val forms: PpFormRepository,
 ) {
-    // Asked once per request rather than once per compartment: it costs a Valtimo call, and the
-    // answer is the same for every compartment of one case.
     fun requireVisible(caseId: String): ValtimoCaseRow = caseDetail.requireVisible(caseId)
 
     fun contextOf(
         case: ValtimoCaseRow,
         definition: FormDefinition,
         values: JsonNode,
-    ): FormContext =
-        FormContext(
+    ): FormContext {
+        val form = runCatching { UUID.fromString(case.id) }.getOrNull()?.let { forms.findById(it).orElse(null) }
+
+        return FormContext(
             participants = case.columns().strings(props.case.columns.participants).toSet(),
             behandelaars =
                 definition.compartments
@@ -68,13 +69,14 @@ class FormAccessService(
                     .mapNotNull { sectie -> values.path(behandelaarColumn(sectie)).asStringOrNull()?.let { sectie to it } }
                     .toMap(),
             sections = values.path(SECTIONS_COLUMN).mapNotNull { it.asStringOrNull() }.toSet(),
+            finalisedOn = form?.finalisedOn,
+            finalisedBy = form?.finalisedBy,
         )
+    }
 
-    /**
-     * `WRITE` beats `READ` beats `NONE`, and null is none of the three: a compartment whose
-     * section this case does not run is not offered at all, which is a different answer from
-     * offering it and refusing every field in it.
-     */
+    fun mayFinalise(roles: Set<String>): Boolean = props.case.coordinatorRole in roles
+
+    /** Null is not `NONE`: a compartment whose section this case does not run is never offered at all. */
     fun accessFor(
         compartment: FormCompartment,
         context: FormContext,
@@ -83,15 +85,17 @@ class FormAccessService(
     ): FormAccess? {
         if (compartment.sectie != null && compartment.sectie !in context.sections) return null
 
-        return when {
-            compartment.audience.write.any { matches(it, compartment, context, username, roles) } -> FormAccess.WRITE
-            compartment.audience.read.any { matches(it, compartment, context, username, roles) } -> FormAccess.READ
-            else -> FormAccess.NONE
-        }
+        val granted =
+            when {
+                compartment.audience.write.any { matches(it, compartment, context, username, roles) } -> FormAccess.WRITE
+                compartment.audience.read.any { matches(it, compartment, context, username, roles) } -> FormAccess.READ
+                else -> FormAccess.NONE
+            }
+
+        // Finalisation demotes and never promotes, so `NONE` has to survive it.
+        return if (context.finalisedOn != null && granted == FormAccess.WRITE) FormAccess.READ else granted
     }
 
-    // The realm roles come off the token rather than out of the case: a coordinator is not a
-    // participant of anything, which is the whole difference between the two roles.
     private fun matches(
         clause: String,
         compartment: FormCompartment,

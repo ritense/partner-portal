@@ -18,6 +18,7 @@ package com.ritense.partnerportal.config
 
 import com.ritense.partnerportal.api.generated.endpoint.ClaimDocumentSeed
 import com.ritense.partnerportal.api.generated.endpoint.CommitDocumentVersion
+import com.ritense.partnerportal.api.generated.endpoint.FinaliseForm
 import com.ritense.partnerportal.api.generated.endpoint.GetCase
 import com.ritense.partnerportal.api.generated.endpoint.GetCaseDocuments
 import com.ritense.partnerportal.api.generated.endpoint.GetCaseForm
@@ -105,17 +106,14 @@ class SecurityConfig(
                     .authenticated()
                     .requestMatchers(HttpMethod.GET, GetCaseDocuments.Handler.pathTemplate)
                     .authenticated()
-                    // The Risicoduiding form's compartments and their room ids. Which of them
-                    // this user may join is FormAccessService's answer, asked inside the one
-                    // predicate the rest of the app uses; this chain only establishes a session.
                     .requestMatchers(HttpMethod.GET, GetCaseForm.Handler.pathTemplate)
                     .authenticated()
-                    // Marking a section ready is the form's write to Valtimo, and withdrawing it
-                    // the same toggle in reverse. Both carry the CSRF token — the DELETE as much
-                    // as the POST, because neither is a safe method.
+                    // The DELETE carries the CSRF token as much as the POST: neither is a safe method.
                     .requestMatchers(HttpMethod.POST, MarkSectionReady.Handler.pathTemplate)
                     .authenticated()
                     .requestMatchers(HttpMethod.DELETE, WithdrawSectionReady.Handler.pathTemplate)
+                    .authenticated()
+                    .requestMatchers(HttpMethod.POST, FinaliseForm.Handler.pathTemplate)
                     .authenticated()
                     // The download has no generated handler to take a path template from —
                     // Wirespec cannot express a binary response — so the constant lives on the

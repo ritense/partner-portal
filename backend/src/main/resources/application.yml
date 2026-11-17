@@ -98,6 +98,9 @@ partnerportal:
         form-widget:
             tab-key: risicoduiding
             widget-key: waarden
+        # Who may vaststellen a Risicoduiding form, and so complete the sectie-* tasks. A realm
+        # role rather than a username: the Zorginstituut is on no case's participants at all.
+        coordinator-role: ROLE_ZIN_COORDINATOR
     tasks:
         section-task-prefix: "sectie-"
     documents:

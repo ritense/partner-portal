@@ -49,11 +49,12 @@ data class ValtimoCaseItem(
     val value: Any?,
 )
 
-/** `TaskExtended` carries `caseDocumentId`; this is the only field the PP reads off a task. */
+/** `TaskExtended`. [taskDefinitionKey] is the BPMN activity id, the only mark of a section task. */
 @JsonIgnoreProperties(ignoreUnknown = true)
 data class ValtimoTask(
     val id: String,
     val caseDocumentId: String?,
+    val taskDefinitionKey: String? = null,
 )
 
 @JsonIgnoreProperties(ignoreUnknown = true)
@@ -100,10 +101,6 @@ data class ValtimoSignedUpload(
     val key: String,
 )
 
-/**
- * The body `PUT /api/v1/document` takes. [content] is **partial**: Valtimo diffs it against the
- * stored content and applies only the difference, so this writes exactly the keys it names.
- */
 data class ValtimoModifyDocument(
     val documentId: String,
     val content: JsonNode,

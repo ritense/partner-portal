@@ -206,6 +206,19 @@ class YRelayIntegrationTest {
     }
 
     @Test
+    fun `a socket joining after compaction is replayed one frame instead of the whole log`() {
+        whenever(updates.replay(documentId)).thenReturn(listOf(byteArrayOf(9, 9, 9)))
+        val a = Peer()
+        connect(a)
+
+        a.session!!.sendMessage(BinaryMessage(byteArrayOf(0, 0, 1, 0)))
+
+        a.take().toList() shouldBe listOf<Byte>(0, 2, 3, 9, 9, 9)
+        a.take().toList() shouldBe listOf<Byte>(0, 1, 2, 0, 0)
+        a.session!!.close()
+    }
+
+    @Test
     fun `awareness is fanned out and never written down`() {
         val a = Peer()
         val b = Peer()
@@ -237,20 +250,17 @@ class YRelayIntegrationTest {
         val writer = Peer()
         connect(writer)
 
-        // Every socket in the room resolves its own access, so the reader has to be the second
-        // one: the stub is per-room, not per-session.
+        // The stub is per-room, not per-session, so the reader has to be the second socket.
         whenever(access.forRoom(documentId)).thenReturn(FormAccess.READ)
         val reader = Peer()
         connect(reader)
 
         reader.session!!.sendMessage(BinaryMessage(YFrames.updateFrame(byteArrayOf(4, 5, 6))))
 
-        // Presence flows for a reader — they are in the room, and the others should see them.
         val awareness = byteArrayOf(1, 3, 4, 5, 6)
         reader.session!!.sendMessage(BinaryMessage(awareness))
 
-        // The awareness frame arriving is what proves the update's absence is a decision rather
-        // than a race: both were sent on one socket, in that order.
+        // Both were sent on one socket in that order, so the awareness frame proves it was no race.
         writer.take().toList() shouldBe awareness.toList()
         verify(updates, never()).append(any(), any())
 

@@ -17,10 +17,12 @@
 package com.ritense.partnerportal.forms
 
 import com.ritense.partnerportal.api.generated.model.CaseFormDto
+import com.ritense.partnerportal.api.generated.model.CompartmentStateDto
 import com.ritense.partnerportal.api.generated.model.FormCompartmentDto
 import com.ritense.partnerportal.api.generated.model.FormKolomDto
 import com.ritense.partnerportal.api.generated.model.FormVeldDto
 import com.ritense.partnerportal.collab.DocumentRoomRegistry
+import com.ritense.partnerportal.collab.DocumentUpdateStore
 import com.ritense.partnerportal.collab.YFrames
 import com.ritense.partnerportal.config.CurrentUser
 import com.ritense.partnerportal.config.PartnerPortalProperties
@@ -28,27 +30,28 @@ import com.ritense.partnerportal.documents.persistence.PpDocUpdateRepository
 import com.ritense.partnerportal.documents.persistence.PpRoom
 import com.ritense.partnerportal.documents.persistence.PpRoomRepository
 import com.ritense.partnerportal.exceptions.CaseNotFoundException
+import com.ritense.partnerportal.forms.persistence.PpForm
+import com.ritense.partnerportal.forms.persistence.PpFormRepository
 import com.ritense.partnerportal.valtimo.ValtimoClient
 import io.github.oshai.kotlinlogging.KotlinLogging
 import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.security.access.AccessDeniedException
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import org.springframework.web.socket.CloseStatus
 import tools.jackson.databind.JsonNode
 import tools.jackson.databind.ObjectMapper
 import java.time.Instant
+import java.util.Base64
 import java.util.UUID
 
-/**
- * The Risicoduiding tab's calls. `waarden` is only a starting point: once a room is seeded the
- * CRDT is the working copy and this projection is no longer what anyone is typing into — until a
- * section is marked ready, which is the one moment the values become legible to the backend and
- * reach the case document.
- */
+/** Once a room is seeded the CRDT is the working copy; `waarden` is only its starting point. */
 @Service
 class FormService(
     private val rooms: PpRoomRepository,
+    private val forms: PpFormRepository,
     private val updates: PpDocUpdateRepository,
+    private val store: DocumentUpdateStore,
     private val sockets: DocumentRoomRegistry,
     private val access: FormAccessService,
     private val definitions: FormDefinitionLoader,
@@ -57,33 +60,15 @@ class FormService(
     private val mapper: ObjectMapper,
 ) {
     @Transactional
-    fun form(caseId: String): CaseFormDto {
-        val form = resolve(caseId)
+    fun form(caseId: String): CaseFormDto = formOf(resolve(caseId))
 
-        return CaseFormDto(
-            compartments =
-                form.definition.compartments.mapNotNull { compartment ->
-                    val granted = access.accessFor(compartment, form.context, form.username, form.roles) ?: return@mapNotNull null
-                    val room = roomFor(form.caseUuid, compartment.key)
-                    toDto(form, compartment, granted, room, room.readyOn, room.readyBy)
-                },
-        )
-    }
-
-    /**
-     * Writes the compartment's values onto the case document and records that its party declared
-     * it done. Valtimo first and this database second, the way `DocumentVersionService.commit`
-     * orders the same pair: a refusal there has to leave a section that is not ready rather than a
-     * ready section nobody wrote.
-     *
-     * A second ready over an unchanged section writes nothing. Editing clears the flag, so a
-     * section that is still ready is one whose values already reached Valtimo.
-     */
+    /** Valtimo first, our flag second: a refusal must leave an unready section, not an unwritten ready one. */
     @Transactional
     fun markReady(
         caseId: String,
         sectionKey: String,
         waarden: String,
+        baseline: String,
     ): FormCompartmentDto {
         val (form, compartment, room) = writableCompartment(caseId, sectionKey)
         if (room.readyOn != null) return toDto(form, compartment, FormAccess.WRITE, room, room.readyOn, room.readyBy)
@@ -91,16 +76,12 @@ class FormService(
         val now = Instant.now()
         valtimo.modifyDocument(caseId, FormContent.partialContent(compartment, mapper.readTree(waarden), mapper))
         rooms.setReady(room.id, readyOn = now, readyBy = form.username, updatedBy = form.username, updatedOn = now)
+        compact(room.id, baseline)
         notify(room.id)
 
         return toDto(form, compartment, FormAccess.WRITE, room, now, form.username)
     }
 
-    /**
-     * The counterpart, open to everyone who may write the section rather than to its author alone:
-     * the Zorginstituut sending a section back is how "we do not agree yet" becomes visible. No
-     * values are written, because a withdrawal asserts nothing about them.
-     */
     @Transactional
     fun withdrawReady(
         caseId: String,
@@ -115,7 +96,108 @@ class FormService(
         return toDto(form, compartment, FormAccess.WRITE, room, readyOn = null, readyBy = null)
     }
 
-    /** Everything one request needs about the case, asked of Valtimo once rather than per compartment. */
+    /** The conditional UPDATE is what makes this run once: Valtimo 500s on a second task completion. */
+    @Transactional
+    fun finalise(
+        caseId: String,
+        states: List<CompartmentStateDto>,
+    ): CaseFormDto {
+        val form = resolve(caseId)
+        if (!access.mayFinalise(form.roles)) throw AccessDeniedException("$caseId may not be finalised by the current user")
+        if (form.context.finalisedOn != null) throw FormFinalisationException.AlreadyFinalised(caseId)
+
+        val open =
+            form.definition.compartments
+                .filter { it.sectie != null && it.sectie in form.context.sections }
+                .filter { roomFor(form.caseUuid, it.key).readyOn == null }
+                .map { it.key }
+        if (open.isNotEmpty()) throw FormFinalisationException.NotReady(caseId, open)
+
+        val posted = states.associateBy { it.key }
+        val writable =
+            form.definition.compartments.filter {
+                it.key in posted && access.accessFor(it, form.context, form.username, form.roles) == FormAccess.WRITE
+            }
+        writeRemaining(form, writable, posted)
+
+        valtimo
+            .openTasks()
+            .filter { it.caseDocumentId == caseId && it.taskDefinitionKey.orEmpty().startsWith(props.tasks.sectionTaskPrefix) }
+            .forEach { valtimo.completeTask(it.id) }
+
+        val now = Instant.now()
+        formRow(form.caseUuid, form.username, now)
+        if (forms.finalise(form.caseUuid, form.username, now) == 0) throw FormFinalisationException.AlreadyFinalised(caseId)
+
+        closeRooms(form.caseUuid, writable.associate { it.key to posted.getValue(it.key).baseline })
+        return formOf(resolve(caseId))
+    }
+
+    private fun writeRemaining(
+        form: ResolvedForm,
+        writable: List<FormCompartment>,
+        posted: Map<String, CompartmentStateDto>,
+    ) {
+        val content = mapper.createObjectNode()
+        writable.forEach { FormContent.addTo(content, it, mapper.readTree(posted.getValue(it.key).waarden), mapper) }
+        if (!content.isEmpty) valtimo.modifyDocument(form.caseId, content)
+    }
+
+    /**
+     * Only a writer's baseline replaces a log, as on the relay; every section room was already
+     * compacted by the gereedmelding finalisation insists on. A socket keeps the access level it
+     * was admitted with, so closing it is what makes the form read-only without a reload.
+     */
+    private fun closeRooms(
+        caseId: UUID,
+        baselines: Map<String, String>,
+    ) {
+        rooms.findAllByCaseIdAndKind(caseId, PpRoom.KIND_COMPARTMENT).forEach { room ->
+            room.compartmentKey?.let { key -> baselines[key]?.let { compact(room.id, it) } }
+            notify(room.id)
+            sockets.closeAll(room.id, CloseStatus.NORMAL)
+        }
+    }
+
+    /** An unusable baseline is skipped, not thrown: a written and locked form must not come apart over it. */
+    private fun compact(
+        roomId: UUID,
+        baseline: String,
+    ) {
+        val bytes = runCatching { Base64.getDecoder().decode(baseline) }.getOrNull()
+        if (bytes == null || bytes.isEmpty()) {
+            logger.warn { "No usable compaction baseline for room $roomId; leaving its log alone" }
+            return
+        }
+        store.compact(roomId, bytes)
+    }
+
+    private fun formRow(
+        caseId: UUID,
+        username: String,
+        now: Instant,
+    ): PpForm =
+        forms.findById(caseId).orElse(null)
+            ?: try {
+                forms.saveAndFlush(PpForm(caseId = caseId, createdBy = username, createdOn = now))
+            } catch (conflict: DataIntegrityViolationException) {
+                logger.debug(conflict) { "Lost the create race for the form on $caseId" }
+                forms.findById(caseId).orElseThrow { conflict }
+            }
+
+    private fun formOf(form: ResolvedForm): CaseFormDto =
+        CaseFormDto(
+            compartments =
+                form.definition.compartments.mapNotNull { compartment ->
+                    val granted = access.accessFor(compartment, form.context, form.username, form.roles) ?: return@mapNotNull null
+                    val room = roomFor(form.caseUuid, compartment.key)
+                    toDto(form, compartment, granted, room, room.readyOn, room.readyBy)
+                },
+            finalisedOn = form.context.finalisedOn?.toString(),
+            finalisedDoor = form.context.finalisedBy?.let { props.participants[it]?.name ?: it },
+            mayFinalise = access.mayFinalise(form.roles) && form.context.finalisedOn == null,
+        )
+
     private fun resolve(caseId: String): ResolvedForm {
         val case = access.requireVisible(caseId)
         val definition = definitions.forCaseDefinition(props.case.definitionKey)
@@ -137,8 +219,6 @@ class FormService(
         sectionKey: String,
     ): Triple<ResolvedForm, FormCompartment, PpRoom> {
         val form = resolve(caseId)
-        // A section this form does not have makes the whole path a 404, answered with the same
-        // neutral body a case nobody may see gets.
         val compartment = form.definition.compartment(sectionKey) ?: throw CaseNotFoundException(caseId)
         val granted = access.accessFor(compartment, form.context, form.username, form.roles)
         if (granted != FormAccess.WRITE) {
@@ -148,7 +228,6 @@ class FormService(
         return Triple(form, compartment, roomFor(form.caseUuid, compartment.key))
     }
 
-    /** The payload-less nudge, so a second browser's panel follows without a reload. */
     private fun notify(roomId: UUID) = sockets.broadcast(roomId, YFrames.commentsChangedFrame())
 
     private fun toDto(
@@ -159,8 +238,6 @@ class FormService(
         readyOn: Instant?,
         readyBy: String?,
     ): FormCompartmentDto {
-        // A compartment this user is not in gives up its shape as well as its values: the room id
-        // survives only because the handshake, not the response, is what keeps them out of it.
         val visible = granted != FormAccess.NONE
         return FormCompartmentDto(
             key = compartment.key,
@@ -168,8 +245,7 @@ class FormService(
             roomId = room.id.toString(),
             access = granted.wire,
             eigenaar = eigenaarOf(compartment, form.context),
-            // A claim is not a delivery: `seeded_on` is set before the values reach the log and
-            // stays set if the send fails, so the log is the evidence.
+            // `seeded_on` is set before the values reach the log and stays set if the send fails.
             seeded = visible && room.seededOn != null && updates.hasUpdates(room.id),
             velden = if (visible) compartment.velden.map { it.toDto() } else emptyList(),
             waarden = if (visible) waardenOf(form.caseId, compartment, form.values) else EMPTY_WAARDEN,
@@ -187,7 +263,6 @@ class FormService(
             kolommen = kolommen.map { FormKolomDto(key = it.key, label = it.label) },
         )
 
-    /** The organisation behind the section's `behandelaar`, so a locked card can name its owner. */
     private fun eigenaarOf(
         compartment: FormCompartment,
         context: FormContext,
@@ -196,11 +271,7 @@ class FormService(
         return props.participants[behandelaar]?.organisation ?: behandelaar
     }
 
-    /**
-     * Get-or-create, with `uq_pp_room_case_compartment` settling the race rather than a
-     * read-then-write. Two room ids for one compartment would be two CRDT logs: two people typing
-     * into the same section and never seeing each other.
-     */
+    /** `uq_pp_room_case_compartment` settles the race: two ids for one compartment would be two CRDT logs. */
     private fun roomFor(
         caseId: UUID,
         compartmentKey: String,
@@ -224,14 +295,6 @@ class FormService(
         }
     }
 
-    /**
-     * One compartment's slice of the widget's flat answer, re-keyed from [columnKey] back to the
-     * plain field key the browser's `Y.Map` uses.
-     *
-     * A scalar with no value is `""` rather than absent or null: the browser writes every key into
-     * the map on seeding, and null is not a value the draft-07 schema would take back. A `rijen`
-     * field costs a second call, so it is made only for a compartment this user is actually in.
-     */
     private fun waardenOf(
         caseId: String,
         compartment: FormCompartment,

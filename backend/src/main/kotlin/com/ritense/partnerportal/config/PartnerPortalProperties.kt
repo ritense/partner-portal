@@ -49,13 +49,10 @@ data class PartnerPortalProperties(
         val zaaknummerPrefix: String,
         val columns: Columns,
         val formWidget: FormWidget,
+        val coordinatorRole: String,
     )
 
-    /**
-     * Where the Risicoduiding form reads its current values. A widget is the only way to get at
-     * document content over REST, so the form's pointers are deployed a second time as a widget's
-     * `doc:` paths and read back through it. See [com.ritense.partnerportal.valtimo.ValtimoClient].
-     */
+    /** A widget is the only REST path to document content, so the pointers are deployed twice. */
     data class FormWidget(
         val tabKey: String,
         val widgetKey: String,

@@ -19,6 +19,7 @@ package com.ritense.partnerportal.exceptions
 import com.ritense.partnerportal.api.generated.model.ErrorResponseDto
 import com.ritense.partnerportal.documents.SeedAlreadyClaimedException
 import com.ritense.partnerportal.documents.VersionAlreadyCommittedException
+import com.ritense.partnerportal.forms.FormFinalisationException
 import io.github.oshai.kotlinlogging.KotlinLogging
 import jakarta.servlet.http.HttpServletRequest
 import org.springframework.http.HttpStatus
@@ -37,9 +38,8 @@ import org.springframework.web.multipart.MaxUploadSizeExceededException
  * response is always rendered as the Wirespec-advertised `ErrorResponseDto { message }` shape,
  * which is what the frontend's `customFetch` unwraps.
  *
- * Valtimo's other idiom — business failures as 200/400 with an `errors` array in the body, see
- * [ValtimoFailure] — is read where it occurs, in `ValtimoClient.modifyDocument`, and arrives here
- * as an ordinary exception for the catch-all below.
+ * Valtimo's body-reported failures (see [ValtimoFailure]) are read in `ValtimoClient` and reach
+ * this class as ordinary exceptions.
  */
 @ControllerAdvice
 class AppExceptionHandler {
@@ -104,6 +104,18 @@ class AppExceptionHandler {
         return ResponseEntity
             .status(HttpStatus.CONFLICT)
             .body(ErrorResponseDto(message = "Someone else committed a version of this document"))
+    }
+
+    /** A 409 for both causes: the browser's answer to either is to refetch the form. */
+    @ExceptionHandler(FormFinalisationException::class)
+    fun handleFinalisationRefused(exception: FormFinalisationException): ResponseEntity<ErrorResponseDto> {
+        logger.info { exception.message }
+        val message =
+            when (exception) {
+                is FormFinalisationException.AlreadyFinalised -> "This form has already been finalised"
+                is FormFinalisationException.NotReady -> "Not every section has been marked ready"
+            }
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(ErrorResponseDto(message = message))
     }
 
     /** A malformed request this app rejected itself — an upload part with no filename, today. */
