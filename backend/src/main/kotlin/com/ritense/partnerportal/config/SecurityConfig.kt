@@ -20,6 +20,7 @@ import com.ritense.partnerportal.api.generated.endpoint.ClaimDocumentSeed
 import com.ritense.partnerportal.api.generated.endpoint.CommitDocumentVersion
 import com.ritense.partnerportal.api.generated.endpoint.GetCase
 import com.ritense.partnerportal.api.generated.endpoint.GetCaseDocuments
+import com.ritense.partnerportal.api.generated.endpoint.GetCaseForm
 import com.ritense.partnerportal.api.generated.endpoint.GetCaseWidgetTab
 import com.ritense.partnerportal.api.generated.endpoint.GetCases
 import com.ritense.partnerportal.api.generated.endpoint.GetCurrentUser
@@ -101,6 +102,11 @@ class SecurityConfig(
                     .requestMatchers(HttpMethod.GET, GetCaseWidgetTab.Handler.pathTemplate)
                     .authenticated()
                     .requestMatchers(HttpMethod.GET, GetCaseDocuments.Handler.pathTemplate)
+                    .authenticated()
+                    // The Risicoduiding form's compartments and their room ids. Which of them
+                    // this user may join is FormAccessService's answer, asked inside the one
+                    // predicate the rest of the app uses; this chain only establishes a session.
+                    .requestMatchers(HttpMethod.GET, GetCaseForm.Handler.pathTemplate)
                     .authenticated()
                     // The download has no generated handler to take a path template from —
                     // Wirespec cannot express a binary response — so the constant lives on the

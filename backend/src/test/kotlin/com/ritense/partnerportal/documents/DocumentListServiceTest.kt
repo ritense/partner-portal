@@ -18,10 +18,10 @@ package com.ritense.partnerportal.documents
 
 import com.ritense.partnerportal.cases.CaseDetailService
 import com.ritense.partnerportal.cases.testProperties
-import com.ritense.partnerportal.documents.persistence.PpDocument
-import com.ritense.partnerportal.documents.persistence.PpDocumentRepository
 import com.ritense.partnerportal.documents.persistence.PpDocumentVersion
 import com.ritense.partnerportal.documents.persistence.PpDocumentVersionRepository
+import com.ritense.partnerportal.documents.persistence.PpRoom
+import com.ritense.partnerportal.documents.persistence.PpRoomRepository
 import com.ritense.partnerportal.valtimo.ValtimoCaseRow
 import com.ritense.partnerportal.valtimo.ValtimoClient
 import com.ritense.partnerportal.valtimo.ValtimoRelatedFile
@@ -42,7 +42,7 @@ import java.util.UUID
 class DocumentListServiceTest {
     private val valtimo: ValtimoClient = mock()
     private val caseDetail: CaseDetailService = mock()
-    private val documents: PpDocumentRepository = mock()
+    private val documents: PpRoomRepository = mock()
     private val versions: PpDocumentVersionRepository = mock()
     private lateinit var service: DocumentListService
 
@@ -80,9 +80,10 @@ class DocumentListServiceTest {
         )
 
     private fun live(committedVersion: Int) =
-        PpDocument(
+        PpRoom(
             id = documentId,
             caseId = UUID.fromString(caseId),
+            kind = PpRoom.KIND_DOCUMENT,
             valtimoResourceId = docx.fileId,
             createdBy = "j.jansen@farmabv.nl",
             createdOn = Instant.parse("2026-11-16T15:39:46.840Z"),
@@ -148,7 +149,9 @@ class DocumentListServiceTest {
     @Test
     fun `a document with a committed version reports it, and the concept label is gone`() {
         whenever(valtimo.caseFiles(caseId)).thenReturn(listOf(docx))
-        whenever(documents.findAllByCaseId(UUID.fromString(caseId))).thenReturn(listOf(live(committedVersion = 2)))
+        whenever(
+            documents.findAllByCaseIdAndKind(UUID.fromString(caseId), PpRoom.KIND_DOCUMENT),
+        ).thenReturn(listOf(live(committedVersion = 2)))
 
         service
             .list(caseId)
@@ -163,7 +166,9 @@ class DocumentListServiceTest {
         // own record of what it is, clicking it would open an editing session on something
         // "vastgelegd" promises will not change.
         whenever(valtimo.caseFiles(caseId)).thenReturn(listOf(docx, snapshot))
-        whenever(documents.findAllByCaseId(UUID.fromString(caseId))).thenReturn(listOf(live(committedVersion = 1)))
+        whenever(
+            documents.findAllByCaseIdAndKind(UUID.fromString(caseId), PpRoom.KIND_DOCUMENT),
+        ).thenReturn(listOf(live(committedVersion = 1)))
         whenever(versions.findAllByDocumentIdIn(listOf(documentId))).thenReturn(
             listOf(
                 PpDocumentVersion(

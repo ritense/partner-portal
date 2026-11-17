@@ -57,6 +57,11 @@ fun testProperties(
                         modifiedOn = "modifiedOn",
                         participants = "participants",
                     ),
+                formWidget =
+                    PartnerPortalProperties.FormWidget(
+                        tabKey = "risicoduiding",
+                        widgetKey = "waarden",
+                    ),
             ),
         tasks = PartnerPortalProperties.Tasks(sectionTaskPrefix = "sectie-"),
         documents = PartnerPortalProperties.Documents(editableExtensions = listOf("docx", "html", "txt")),

@@ -23,33 +23,36 @@ import org.springframework.data.repository.query.Param
 import java.time.Instant
 import java.util.UUID
 
-interface PpDocumentRepository : JpaRepository<PpDocument, UUID> {
+interface PpRoomRepository : JpaRepository<PpRoom, UUID> {
     fun findByCaseIdAndValtimoResourceId(
         caseId: UUID,
         valtimoResourceId: String,
-    ): PpDocument?
+    ): PpRoom?
 
-    /** Every live document on one case, so the Documenten tab can read its `Versie` column. */
-    fun findAllByCaseId(caseId: UUID): List<PpDocument>
+    fun findByCaseIdAndCompartmentKey(
+        caseId: UUID,
+        compartmentKey: String,
+    ): PpRoom?
+
+    fun findAllByCaseIdAndKind(
+        caseId: UUID,
+        kind: String,
+    ): List<PpRoom>
 
     /**
-     * The seed claim, as one statement because it has to be one decision: read-then-write would
-     * let two clients opening the same `.docx` both see `seeded_on IS NULL` and both import, and
-     * a CRDT merges rather than overwrites, so the duplicate would be permanent.
+     * One statement because it has to be one decision: read-then-write would let two clients both
+     * see `seeded_on IS NULL` and both import, and a CRDT merges rather than overwrites, so the
+     * duplicate would be permanent. Returns 1 for the winner and 0 for everyone else.
      *
-     * The claim is a **lease**. It is taken before the import it authorizes reaches the database,
-     * so a winner that never delivers (dropped socket, closed tab) would otherwise leave a
-     * document marked seeded and empty forever. It may be retaken only when both hold: the
-     * document has no stored updates at all, and the existing claim is older than [staleBefore].
-     * The emptiness test is a correlated `NOT EXISTS` in this statement for the same reason the
-     * claim is one statement — between a read and a write, the thing read can change.
-     *
-     * Returns 1 for the winner and 0 for everyone else.
+     * The claim is a **lease**, taken before the import it authorizes arrives, so a winner that
+     * never delivers does not leave a room seeded and empty forever. The emptiness test is a
+     * correlated `NOT EXISTS` here rather than a prior read for the same reason the claim is one
+     * statement.
      */
     @Modifying
     @Query(
         """
-        UPDATE PpDocument d
+        UPDATE PpRoom d
            SET d.seededOn = :seededOn, d.updatedBy = :seededBy, d.updatedOn = :seededOn
          WHERE d.id = :id
            AND (d.seededOn IS NULL
@@ -65,15 +68,14 @@ interface PpDocumentRepository : JpaRepository<PpDocument, UUID> {
     ): Int
 
     /**
-     * Takes version number [version], or reports that somebody else already has. Two partners
-     * pressing `Versie vastleggen` at once both read `committed_version = 1` and both intend to
-     * write 2; the `WHERE` lets exactly one through, and the unique constraint on
-     * `(document_id, version)` is the second line of the same defence. Returns 1 or 0.
+     * Two partners pressing `Versie vastleggen` at once both read `committed_version = 1` and both
+     * intend to write 2; the `WHERE` lets exactly one through, and `uq_pp_document_version` is the
+     * second line of the same defence. Returns 1 or 0.
      */
     @Modifying
     @Query(
         """
-        UPDATE PpDocument d
+        UPDATE PpRoom d
            SET d.committedVersion = :version, d.updatedBy = :committedBy, d.updatedOn = :committedOn
          WHERE d.id = :id AND d.committedVersion = :version - 1
         """,

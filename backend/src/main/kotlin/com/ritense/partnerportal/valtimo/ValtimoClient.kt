@@ -101,6 +101,25 @@ class ValtimoClient(
             .orEmpty()
 
     /**
+     * The Risicoduiding form's current values, as a flat map of column key to resolved value.
+     *
+     * A widget, because `GET /api/v1/document/{id}` does **not** carry the document's `content` —
+     * probed against the running 13.53.0 with a partner's and an admin's token, and
+     * `POST /api/v1/document-search` is the same. Widget data is the one REST path that reaches
+     * inside a document, and it reaches only where a `doc:` path was deployed to point.
+     */
+    fun formValues(caseId: String): JsonNode =
+        rest
+            .get()
+            .uri(
+                "/api/v1/document/{id}/widget-tab/{tab}/widget/{widget}",
+                caseId,
+                props.case.formWidget.tabKey,
+                props.case.formWidget.widgetKey,
+            ).retrieve()
+            .body(JsonNode::class.java)!!
+
+    /**
      * The bytes of one registered file, in two hops: `/api/v1/resource/{id}/download` is absent
      * from `s3-resource`'s security configuration and 403s for everyone, so Valtimo serves a
      * pre-signed URL that the portal fetches server-side. The URL must not be rewritten (the store

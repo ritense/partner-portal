@@ -20,10 +20,10 @@ import com.ritense.partnerportal.api.generated.model.DocumentVersionDto
 import com.ritense.partnerportal.api.generated.model.DocumentVersionListDto
 import com.ritense.partnerportal.cases.CaseDetailService
 import com.ritense.partnerportal.config.CurrentUser
-import com.ritense.partnerportal.documents.persistence.PpDocument
-import com.ritense.partnerportal.documents.persistence.PpDocumentRepository
 import com.ritense.partnerportal.documents.persistence.PpDocumentVersion
 import com.ritense.partnerportal.documents.persistence.PpDocumentVersionRepository
+import com.ritense.partnerportal.documents.persistence.PpRoom
+import com.ritense.partnerportal.documents.persistence.PpRoomRepository
 import io.github.oshai.kotlinlogging.KotlinLogging
 import org.springframework.security.access.AccessDeniedException
 import org.springframework.stereotype.Service
@@ -46,7 +46,7 @@ import java.util.UUID
  */
 @Service
 class DocumentVersionService(
-    private val documents: PpDocumentRepository,
+    private val documents: PpRoomRepository,
     private val versions: PpDocumentVersionRepository,
     private val caseDetail: CaseDetailService,
     private val documentList: DocumentListService,
@@ -76,7 +76,7 @@ class DocumentVersionService(
         caseDetail.requireVisible(caseId)
 
         val next = document.committedVersion + 1
-        val liveFile = documentList.row(caseId, document.valtimoResourceId)
+        val liveFile = documentList.row(caseId, checkNotNull(document.valtimoResourceId))
         val committedBy = currentUsername()
         val committedOn = Instant.now()
 
@@ -111,10 +111,17 @@ class DocumentVersionService(
         version: Int,
     ): String = "${liveName.substringBeforeLast('.', liveName)} v$version.html"
 
-    private fun document(documentId: UUID): PpDocument =
-        documents.findById(documentId).orElse(null)
-            // The same answer as a document on a case they cannot see: distinguishing the two
-            // would confirm which document ids exist.
+    /**
+     * A document room, by id. A compartment room is refused here rather than being allowed to
+     * reach [commit] with no file to name the snapshot after — and refused with the same answer as
+     * a document on a case the caller cannot see, since distinguishing the two would confirm which
+     * ids exist.
+     */
+    private fun document(documentId: UUID): PpRoom =
+        documents
+            .findById(documentId)
+            .orElse(null)
+            ?.takeIf { it.kind == PpRoom.KIND_DOCUMENT }
             ?: throw AccessDeniedException("Document $documentId does not exist")
 
     private fun PpDocumentVersion.toDto() =

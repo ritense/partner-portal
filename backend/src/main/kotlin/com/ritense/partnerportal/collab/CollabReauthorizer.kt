@@ -16,7 +16,7 @@
 
 package com.ritense.partnerportal.collab
 
-import com.ritense.partnerportal.documents.persistence.PpDocumentRepository
+import com.ritense.partnerportal.documents.persistence.PpRoomRepository
 import io.github.oshai.kotlinlogging.KotlinLogging
 import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Component
@@ -37,7 +37,7 @@ import java.util.UUID
 @Component
 class CollabReauthorizer(
     private val rooms: DocumentRoomRegistry,
-    private val documents: PpDocumentRepository,
+    private val documents: PpRoomRepository,
     private val authorization: SocketAuthorization,
 ) {
     /** `fixedDelay`, so a pass that runs long does not have the next one queued up behind it. */

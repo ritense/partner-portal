@@ -16,8 +16,8 @@
 
 package com.ritense.partnerportal.collab
 
-import com.ritense.partnerportal.documents.persistence.PpDocument
-import com.ritense.partnerportal.documents.persistence.PpDocumentRepository
+import com.ritense.partnerportal.documents.persistence.PpRoom
+import com.ritense.partnerportal.documents.persistence.PpRoomRepository
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
@@ -45,7 +45,7 @@ class CollabReauthorizerTest {
     private val documentId: UUID = UUID.fromString("7dd2f1cd-0f37-4fa3-9d6e-8a1c0b4b2f10")
     private val caseId: UUID = UUID.fromString("f4e7dbb1-9b60-4b4b-8a01-9f0f2a2d3c44")
 
-    private val documents: PpDocumentRepository = mock()
+    private val documents: PpRoomRepository = mock()
     private val authorization: SocketAuthorization = mock()
     private val rooms = DocumentRoomRegistry()
     private val reauthorizer = CollabReauthorizer(rooms, documents, authorization)
@@ -129,9 +129,10 @@ class CollabReauthorizerTest {
     private fun givenTheDocumentExists() {
         whenever(documents.findById(documentId)).thenReturn(
             Optional.of(
-                PpDocument(
+                PpRoom(
                     id = documentId,
                     caseId = caseId,
+                    kind = PpRoom.KIND_DOCUMENT,
                     valtimoResourceId = "b629bd8b-6696-4dc8-b749-01d76f174424",
                     createdBy = "j.jansen@farmabv.nl",
                     createdOn = Instant.parse("2026-11-16T10:00:00Z"),

@@ -323,5 +323,64 @@
                 }
             }
         ]
+    },
+    {
+        "key": "risicoduiding",
+        "widgetLayout": "MUURI_GAP_FREE",
+        "widgets": [
+            {
+                "key": "waarden",
+                "type": "fields",
+                "title": "Risicoduiding (portaal)",
+                "width": 4,
+                "highContrast": false,
+                "properties": {
+                    "columns": [
+                        [
+                            {
+                                "key": "profiel.risicoprofiel",
+                                "title": "Risicoprofiel",
+                                "value": "doc:/rapidReview/risicoprofiel",
+                                "displayProperties": {
+                                    "type": "text"
+                                }
+                            },
+                            {
+                                "key": "profiel.planning",
+                                "title": "Planning",
+                                "value": "doc:/rapidReview/planning",
+                                "displayProperties": {
+                                    "type": "text"
+                                }
+                            },
+                            {
+                                "key": "profiel.adviesRoute",
+                                "title": "Adviesroute",
+                                "value": "doc:/rapidReview/adviesRoute",
+                                "displayProperties": {
+                                    "type": "text"
+                                }
+                            },
+                            {
+                                "key": "profiel.doelgroep",
+                                "title": "Doelgroep",
+                                "value": "doc:/doelgroep",
+                                "displayProperties": {
+                                    "type": "text"
+                                }
+                            },
+                            {
+                                "key": "profiel.instroomroute",
+                                "title": "Instroomroute",
+                                "value": "doc:/instroomroute",
+                                "displayProperties": {
+                                    "type": "text"
+                                }
+                            }
+                        ]
+                    ]
+                }
+            }
+        ]
     }
 ]

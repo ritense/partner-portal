@@ -21,8 +21,8 @@ import com.ritense.partnerportal.api.generated.model.DocumentSessionDto
 import com.ritense.partnerportal.cases.CaseDetailService
 import com.ritense.partnerportal.config.CurrentUser
 import com.ritense.partnerportal.documents.persistence.PpDocUpdateRepository
-import com.ritense.partnerportal.documents.persistence.PpDocument
-import com.ritense.partnerportal.documents.persistence.PpDocumentRepository
+import com.ritense.partnerportal.documents.persistence.PpRoom
+import com.ritense.partnerportal.documents.persistence.PpRoomRepository
 import io.github.oshai.kotlinlogging.KotlinLogging
 import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.security.access.AccessDeniedException
@@ -42,7 +42,7 @@ import java.util.UUID
  */
 @Service
 class DocumentSessionService(
-    private val documents: PpDocumentRepository,
+    private val documents: PpRoomRepository,
     private val updates: PpDocUpdateRepository,
     private val caseDetail: CaseDetailService,
     private val documentList: DocumentListService,
@@ -66,9 +66,10 @@ class DocumentSessionService(
         val created =
             try {
                 documents.saveAndFlush(
-                    PpDocument(
+                    PpRoom(
                         id = UUID.randomUUID(),
                         caseId = caseUuid,
+                        kind = PpRoom.KIND_DOCUMENT,
                         valtimoResourceId = resourceId,
                         createdBy = currentUsername(),
                         createdOn = Instant.now(),
@@ -91,7 +92,7 @@ class DocumentSessionService(
      * the winner's import over the socket like any other edit.
      *
      * The claim is a lease, so a winner that never delivers does not leave the document blank
-     * forever — see [PpDocumentRepository.claimSeed].
+     * forever — see [PpRoomRepository.claimSeed].
      */
     @Transactional
     fun claimSeed(documentId: UUID): DocumentSeedClaimDto {
@@ -116,16 +117,21 @@ class DocumentSessionService(
      * The handshake's question, answered without throwing: a WebSocket upgrade has no exception
      * handler behind it, so a thrown `AccessDeniedException` would become a 500 the browser
      * cannot read.
+     *
+     * Kind-agnostic by construction, which is what lets a compartment room use the same relay: the
+     * question is about the case, and a compartment room has no file to ask a second question
+     * about. Phase 2 narrows this to three access levels; until then every room on a visible case
+     * is writable by everyone on it.
      */
     @Transactional(readOnly = true)
     fun mayEdit(documentId: UUID): Boolean {
-        val document = documents.findById(documentId).orElse(null) ?: return false
-        return runCatching { caseDetail.requireVisible(document.caseId.toString()) }
-            .onFailure { logger.info { "Refusing a socket on document $documentId: ${it.message}" } }
+        val room = documents.findById(documentId).orElse(null) ?: return false
+        return runCatching { caseDetail.requireVisible(room.caseId.toString()) }
+            .onFailure { logger.info { "Refusing a socket on room $documentId: ${it.message}" } }
             .isSuccess
     }
 
-    private fun PpDocument.toDto() =
+    private fun PpRoom.toDto() =
         DocumentSessionDto(
             documentId = id.toString(),
             // A claim is not an import: `seeded_on` is set before the content is sent and stays

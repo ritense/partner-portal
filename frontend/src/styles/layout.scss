@@ -572,6 +572,92 @@
   }
 }
 
+// Risicoduiding — a card per compartment, because the compartment is the unit of access.
+.form-tab {
+  &__heading {
+    margin-bottom: 1rem;
+
+    h2 {
+      font-size: 1.25rem;
+      font-weight: 600;
+      margin: 0;
+    }
+  }
+
+  &__note {
+    margin: 1.25rem 0 0;
+    font-size: 0.9375rem;
+    color: var(--pp-text-muted);
+    max-width: 48rem;
+  }
+}
+
+.form-compartment {
+  @include pp-card;
+  margin-bottom: 1.25rem;
+  padding-top: 1.25rem;
+
+  &__header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1rem;
+
+    h3 {
+      font-size: 1.0625rem;
+      font-weight: 600;
+      margin: 0;
+    }
+  }
+
+  &__status {
+    font-size: 0.8125rem;
+    color: var(--pp-text-muted);
+  }
+
+  &__fields {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    max-width: 48rem;
+  }
+}
+
+.form-field {
+  position: relative;
+}
+
+// Floated over the field's top-right corner, clear of Carbon's own label on the left of that line.
+.field-presence {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+
+  &__person {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.25rem;
+    height: 1.25rem;
+    margin-left: -0.25rem;
+    border-radius: 50%;
+    border: 2px solid var(--pp-card-bg);
+    font-size: 0.5625rem;
+    font-weight: 600;
+    color: #ffffff;
+    cursor: default;
+
+    &:first-child {
+      margin-left: 0;
+    }
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Document editor — toolbar, paged canvas, and Tiptap's generated markup
 //

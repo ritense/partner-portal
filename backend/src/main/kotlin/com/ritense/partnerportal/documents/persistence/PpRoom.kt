@@ -24,40 +24,42 @@ import java.time.Instant
 import java.util.UUID
 
 /**
- * One editing session for one Valtimo file. It holds no bytes and no filename — those are
- * Valtimo's, read from `relatedFiles` on every request, and a copy here would be a second answer
- * to "what is this document called" that could drift. What this row carries is the portal-local
- * id the WebSocket room is keyed on, and whether the file has been imported into the CRDT yet.
+ * One collaborative room, of either kind. They share a table because everything that touches a
+ * room — the relay, the registry, the re-authorizer, the seed claim, the comment nudge — needs
+ * only the id and the case behind it. A document room has a Valtimo file; a compartment room has
+ * no file at all, and its values live in the case document's JSON.
  */
 @Entity
-@Table(name = "pp_document")
-class PpDocument(
+@Table(name = "pp_room")
+class PpRoom(
     @Id
     @Column(name = "id", nullable = false)
     val id: UUID,
     @Column(name = "case_id", nullable = false)
     val caseId: UUID,
-    @Column(name = "valtimo_resource_id", nullable = false, length = 64)
-    val valtimoResourceId: String,
+    @Column(name = "kind", nullable = false, length = 32)
+    val kind: String,
     @Column(name = "created_by", nullable = false)
     val createdBy: String,
     @Column(name = "created_on", nullable = false)
     val createdOn: Instant,
-    /**
-     * When the Valtimo file was imported into the empty CRDT. Written only by
-     * [PpDocumentRepository.claimSeed]'s conditional update, never by a setter.
-     */
+    @Column(name = "valtimo_resource_id", length = 64)
+    val valtimoResourceId: String? = null,
+    @Column(name = "compartment_key", length = 64)
+    val compartmentKey: String? = null,
+    // The next two are written only by the conditional updates in PpRoomRepository, never by a
+    // setter: each one is a race settled in SQL, and a read-then-write here would lose it.
     @Column(name = "seeded_on")
     val seededOn: Instant? = null,
-    /**
-     * `concept` at 0, `1.0` at 1. Denormalized from [PpDocumentVersion] so the list can read it
-     * once per case, and written only by [PpDocumentRepository.commitVersion]'s conditional
-     * update, which is what settles a race between two commits.
-     */
     @Column(name = "committed_version", nullable = false)
     val committedVersion: Int = 0,
     @Column(name = "updated_by")
     val updatedBy: String? = null,
     @Column(name = "updated_on")
     val updatedOn: Instant? = null,
-)
+) {
+    companion object {
+        const val KIND_DOCUMENT = "document"
+        const val KIND_COMPARTMENT = "compartment"
+    }
+}

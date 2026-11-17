@@ -30,8 +30,8 @@ import com.ritense.partnerportal.comments.persistence.PpThread
 import com.ritense.partnerportal.comments.persistence.PpThreadRepository
 import com.ritense.partnerportal.config.CurrentUser
 import com.ritense.partnerportal.config.PartnerPortalProperties
-import com.ritense.partnerportal.documents.persistence.PpDocument
-import com.ritense.partnerportal.documents.persistence.PpDocumentRepository
+import com.ritense.partnerportal.documents.persistence.PpRoom
+import com.ritense.partnerportal.documents.persistence.PpRoomRepository
 import io.github.oshai.kotlinlogging.KotlinLogging
 import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.security.access.AccessDeniedException
@@ -50,7 +50,7 @@ import java.util.UUID
  */
 @Service
 class CommentService(
-    private val documents: PpDocumentRepository,
+    private val documents: PpRoomRepository,
     private val threads: PpThreadRepository,
     private val messages: PpMessageRepository,
     private val readStates: PpReadStateRepository,
@@ -143,7 +143,7 @@ class CommentService(
         return comments.drop(seenUpTo + 1).count { it.author != username }
     }
 
-    private fun threadFor(document: PpDocument): PpThread =
+    private fun threadFor(document: PpRoom): PpThread =
         threads.findByDocumentId(document.id)
             ?: try {
                 threads.saveAndFlush(
@@ -165,7 +165,7 @@ class CommentService(
      * The document, if the caller may see the case it belongs to. An unknown id is refused rather
      * than reported missing, so a 404 cannot confirm which document ids exist.
      */
-    private fun visibleDocument(documentId: UUID): PpDocument {
+    private fun visibleDocument(documentId: UUID): PpRoom {
         val document =
             documents.findById(documentId).orElse(null)
                 ?: throw AccessDeniedException("Document $documentId does not exist")

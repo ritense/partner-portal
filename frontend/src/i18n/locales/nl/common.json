@@ -31,6 +31,7 @@
       "empty": "Er zijn voor dit dossier geen onderdelen beschikbaar.",
       "unsupported": "Dit onderdeel is niet beschikbaar in het Partnerportaal.",
       "gegevens": "Gegevens", "voortgang": "Voortgang", "formulieren": "Formulieren",
+      "risicoduiding": "Risicoduiding",
       "documenten": "Documenten", "taken": "Taken", "gesprek": "Gesprek"
     },
     "widgets": {
@@ -73,6 +74,19 @@
       "download": "{{naam}} downloaden",
       "downloadStored": "Opgeslagen bestand downloaden",
       "downloadError": "Het bestand kon niet worden gedownload."
+    },
+    "risicoduiding": {
+      "title": "Risicoduiding",
+      "empty": "Er is voor dit dossier geen formulier ingericht.",
+      "errorTitle": "Het formulier kon niet worden opgehaald.",
+      "editing": "{{naam}} werkt in dit veld",
+      "note": "Wat u typt wordt meteen opgeslagen en is direct zichtbaar voor de andere betrokkenen die deze sectie mogen zien.",
+      "connection": {
+        "connecting": "Verbinden met deze sectie…",
+        "saved": "Alle wijzigingen opgeslagen",
+        "disconnected": "Geen verbinding — wijzigingen worden niet opgeslagen",
+        "denied": "U heeft geen toegang tot deze sectie."
+      }
     },
     "editor": {
       "untitled": "Document",

@@ -24,7 +24,7 @@ import java.time.Instant
 import java.util.UUID
 
 /**
- * One committed version of one live document. Like [PpDocument] it holds no bytes: the snapshot
+ * One committed version of one live document. Like [PpRoom] it holds no bytes: the snapshot
  * is a file on the case in Valtimo and [valtimoResourceId] is the way back to it. A version that
  * lived only in the portal would be invisible to the system of record, which is the whole reason
  * for a `Versie vastleggen` button rather than just a CRDT.

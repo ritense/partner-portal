@@ -65,7 +65,8 @@ data class ValtimoInternalStatus(
 
 /**
  * `GET /api/v1/document/{id}`. Only `relatedFiles` is read: `content` is absent from this
- * representation as it is from every other, which is why the case list goes through search.
+ * representation as it is from every other, which is why the case list goes through search and
+ * the form's values through a widget.
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
 data class ValtimoCaseDocument(

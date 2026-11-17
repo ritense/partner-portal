@@ -1,0 +1,16 @@
+{
+  "caseDefinitionKey": "tsg-instroom",
+  "compartments": [
+    {
+      "key": "profiel",
+      "titel": "Productprofiel",
+      "velden": [
+        {"key": "risicoprofiel", "pointer": "/rapidReview/risicoprofiel", "label": "Risicoprofiel", "type": "textarea"},
+        {"key": "planning", "pointer": "/rapidReview/planning", "label": "Planning", "type": "text"},
+        {"key": "adviesRoute", "pointer": "/rapidReview/adviesRoute", "label": "Adviesroute", "type": "text"},
+        {"key": "doelgroep", "pointer": "/doelgroep", "label": "Doelgroep", "type": "textarea"},
+        {"key": "instroomroute", "pointer": "/instroomroute", "label": "Instroomroute", "type": "text"}
+      ]
+    }
+  ]
+}

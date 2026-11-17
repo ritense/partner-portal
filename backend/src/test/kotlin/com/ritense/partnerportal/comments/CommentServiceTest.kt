@@ -26,8 +26,8 @@ import com.ritense.partnerportal.comments.persistence.PpReadState
 import com.ritense.partnerportal.comments.persistence.PpReadStateRepository
 import com.ritense.partnerportal.comments.persistence.PpThread
 import com.ritense.partnerportal.comments.persistence.PpThreadRepository
-import com.ritense.partnerportal.documents.persistence.PpDocument
-import com.ritense.partnerportal.documents.persistence.PpDocumentRepository
+import com.ritense.partnerportal.documents.persistence.PpRoom
+import com.ritense.partnerportal.documents.persistence.PpRoomRepository
 import com.ritense.partnerportal.valtimo.ValtimoCaseRow
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
@@ -63,7 +63,7 @@ import java.util.UUID
  * attributed to the username the rest of the stack uses rather than to Keycloak's `sub`.
  */
 class CommentServiceTest {
-    private val documents: PpDocumentRepository = mock()
+    private val documents: PpRoomRepository = mock()
     private val threads: PpThreadRepository = mock()
     private val messages: PpMessageRepository = mock()
     private val readStates: PpReadStateRepository = mock()
@@ -79,9 +79,10 @@ class CommentServiceTest {
     private val other = "m.devries@neurologie.nl"
 
     private fun document(committedVersion: Int = 0) =
-        PpDocument(
+        PpRoom(
             id = documentId,
             caseId = caseId,
+            kind = PpRoom.KIND_DOCUMENT,
             valtimoResourceId = "44d42c58-c5e2-47e1-bc20-858b91442571",
             createdBy = me,
             createdOn = Instant.parse("2026-11-16T15:39:46.840Z"),
