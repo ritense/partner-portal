@@ -148,6 +148,11 @@
       "taak": "Taak", "dossier": "Dossier", "voor": "Voor", "uiterlijk": "Uiterlijk", "status": "Status"
     },
     "status": { "open": "Open", "verlopen": "Verlopen", "afgerond": "Afgerond" },
+    "filters": {
+      "status": "Status", "statusAlle": "Alle",
+      "voor": "Voor", "voorAll": "Alle organisaties",
+      "soort": "Soort dossier", "soortAll": "Alle dossiers"
+    },
     "opgepaktDoor": "Opgepakt door {{naam}}",
     "afgerondOp": "Afgerond op {{datum}}",
     "count_one": "{{count}} taak",

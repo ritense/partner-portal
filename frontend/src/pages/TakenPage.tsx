@@ -19,6 +19,7 @@ import {useTranslation} from 'react-i18next'
 import {
     DataTable,
     DataTableSkeleton,
+    Dropdown,
     Table,
     TableBody,
     TableCell,
@@ -35,6 +36,9 @@ import {EmptyState} from '@/components/EmptyState'
 import {ErrorState} from '@/components/ErrorState'
 import {formatDate} from '@/utils/formatDate'
 
+const ALL = '' // Sentinel for "no filter selected" in the Voor and Soort dropdowns.
+const STATUSES = ['open', 'afgerond', 'alle'] as const
+
 /** The URL's `status`: absent is the default, Open; `alle` asks for both. */
 function statusFilter(param: string | null): TaskListFilters['status'] {
     if (param === 'alle') return undefined
@@ -49,13 +53,22 @@ interface TableCellShape {
 
 export function TakenPage() {
     const {t} = useTranslation()
-    const [params] = useSearchParams()
+    const [params, setParams] = useSearchParams()
 
     const status = statusFilter(params.get('status'))
     const soort = params.get('soort') ?? undefined
     const voor = params.get('voor') ?? undefined
     const filters = useMemo(() => ({status, soort, voor}), [status, soort, voor])
     const {data, isLoading, error} = useTaskList(filters)
+
+    const setFilterParam = (key: string, value: string | undefined) => {
+        setParams((prev) => {
+            const next = new URLSearchParams(prev)
+            if (value) next.set(key, value)
+            else next.delete(key)
+            return next
+        })
+    }
 
     const headers = [
         {key: 'naam', header: t('taken.columns.taak')},
@@ -147,8 +160,12 @@ export function TakenPage() {
                                 </TableHead>
                                 <TableBody>
                                     {rows.map((row) => {
+                                        // DataTable renders once more with its previous rows
+                                        // after a filter change; a row gone from the new data
+                                        // is skipped rather than drawn from nothing.
+                                        const original = byKey.get(row.id)
+                                        if (!original) return null
                                         const {key, ...rowProps} = getRowProps({row})
-                                        const original = byKey.get(row.id)!
                                         return (
                                             <TableRow key={key} {...rowProps}>
                                                 {row.cells.map((cell) => (
@@ -165,7 +182,9 @@ export function TakenPage() {
                                 <div className="taken-page__empty">
                                     <EmptyState
                                         title={t(
-                                            status === 'open' ? 'taken.emptyOpen' : 'taken.empty',
+                                            status === 'open' && !soort && !voor
+                                                ? 'taken.emptyOpen'
+                                                : 'taken.empty',
                                         )}
                                     />
                                 </div>
@@ -181,6 +200,52 @@ export function TakenPage() {
     return (
         <div className="taken-page">
             <h1>{t('taken.title')}</h1>
+            {data && (
+                <div className="taken-page__filters">
+                    <Dropdown
+                        id="taken-filter-status"
+                        titleText={t('taken.filters.status')}
+                        label={t('taken.status.open')}
+                        items={[...STATUSES]}
+                        itemToString={(item) =>
+                            item === 'alle'
+                                ? t('taken.filters.statusAlle')
+                                : t(`taken.status.${item}`)
+                        }
+                        selectedItem={status ?? 'alle'}
+                        // Open is the default, so it is the absence of the parameter: the menu's
+                        // plain /taken link and "Open" are the same page.
+                        onChange={({selectedItem}) =>
+                            setFilterParam(
+                                'status',
+                                selectedItem === 'open' ? undefined : (selectedItem ?? undefined),
+                            )
+                        }
+                    />
+                    <Dropdown
+                        id="taken-filter-voor"
+                        titleText={t('taken.filters.voor')}
+                        label={t('taken.filters.voorAll')}
+                        items={[ALL, ...data.voorOptions]}
+                        itemToString={(item) => item || t('taken.filters.voorAll')}
+                        selectedItem={voor ?? ALL}
+                        onChange={({selectedItem}) =>
+                            setFilterParam('voor', selectedItem || undefined)
+                        }
+                    />
+                    <Dropdown
+                        id="taken-filter-soort"
+                        titleText={t('taken.filters.soort')}
+                        label={t('taken.filters.soortAll')}
+                        items={[ALL, ...data.soortOptions]}
+                        itemToString={(item) => item || t('taken.filters.soortAll')}
+                        selectedItem={soort ?? ALL}
+                        onChange={({selectedItem}) =>
+                            setFilterParam('soort', selectedItem || undefined)
+                        }
+                    />
+                </div>
+            )}
             <div className="taken-page__card">{body()}</div>
         </div>
     )
