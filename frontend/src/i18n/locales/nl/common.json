@@ -53,10 +53,10 @@
       "status": { "editable": "Bewerkbaar", "readonly": "Alleen lezen" },
       "conceptVersion": "concept",
       "empty": "Er zijn nog geen documenten bij dit dossier.",
-      "note": "U ziet de documenten die bij dit dossier horen.",
+      "note": "U ziet de documenten die bij dit dossier horen. Bij een bewerkbaar document downloadt u het opgeslagen bestand; lopende bewerkingen staan daar pas in nadat iemand een versie heeft vastgelegd.",
       "errorTitle": "De documenten konden niet worden opgehaald.",
       "download": "{{naam}} downloaden",
-      "downloadStored": "Opgeslagen bestand downloaden — niet de lopende bewerkingen",
+      "downloadStored": "Opgeslagen bestand downloaden",
       "downloadError": "Het bestand kon niet worden gedownload."
     },
     "editor": {

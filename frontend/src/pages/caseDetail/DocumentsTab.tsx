@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 import {useState} from 'react'
+import type {ComponentProps} from 'react'
 import {Link, useParams} from 'react-router-dom'
 import {useTranslation} from 'react-i18next'
 import {useQueryClient} from '@tanstack/react-query'
@@ -41,6 +42,16 @@ import {documentTagType} from '@/pages/caseDetail/documentStatusTag'
 import {UploadDocumentModal} from '@/pages/caseDetail/UploadDocumentModal'
 import {formatDate} from '@/utils/formatDate'
 
+/**
+ * Laid out inside the table's scroll container, the download tooltip is clipped by it. `autoAlign`
+ * switches Carbon's popover to floating-ui with `position: fixed` plus flip and shift, which
+ * escapes that clip and keeps the tooltip in the viewport.
+ *
+ * Spread rather than written as a prop because Carbon implements it — it is in `Button`'s
+ * propTypes and its runtime destructuring — but omits it from `Button.d.ts`.
+ */
+const AUTO_ALIGN = {autoAlign: true} as Partial<ComponentProps<typeof Button>>
+
 interface TableCellShape {
     info: {header: string}
     value: unknown
@@ -55,7 +66,8 @@ interface TableCellShape {
  *
  * For an edited document that download is the *stored* file, which is the upload until somebody
  * runs `Versie vastleggen` — the live working copy only exists as a CRDT log until then, and
- * nothing on the server can serialize it. The tooltip says which one it is.
+ * nothing on the server can serialize it. The tooltip names it as the stored file and the note
+ * under the table explains the consequence, which is a sentence rather than a tooltip's job.
  */
 export function DocumentsTab() {
     const {t} = useTranslation()
@@ -202,6 +214,7 @@ export function DocumentsTab() {
                                                             hasIconOnly
                                                             renderIcon={Download}
                                                             tooltipPosition="left"
+                                                            {...AUTO_ALIGN}
                                                             iconDescription={t(
                                                                 original.editable
                                                                     ? 'caseDetail.documenten.downloadStored'
