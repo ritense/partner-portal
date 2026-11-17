@@ -24,12 +24,8 @@ import java.time.Instant
 import java.util.UUID
 
 /**
- * A conversation, scoped either to a document or to a case.
- *
- * The table is the baseline migration's, untouched but for [documentId]: `case_id` was always
- * there because access to a thread is decided by asking Valtimo about the case, and that is still
- * exactly how it is decided. A document thread simply narrows the scope — and keeps `case_id` as
- * well, so the authorization question can be answered without a join.
+ * A conversation, scoped either to a document or to a case. A document thread keeps `case_id` as
+ * well, so the authorization question — which is always about the case — needs no join.
  */
 @Entity
 @Table(name = "pp_thread")
@@ -40,9 +36,8 @@ class PpThread(
     @Column(name = "case_id", nullable = false)
     val caseId: UUID,
     /**
-     * The live document this thread belongs to, or `null` for a case-level thread — the Gesprek
-     * tab's, when that is built. Unique among non-null values, so a document has one
-     * conversation however many people open the panel at once.
+     * `null` is a case-level thread (the Gesprek tab, when it is built). Unique among non-null
+     * values, so a document has one conversation however many people open the panel at once.
      */
     @Column(name = "document_id")
     val documentId: UUID? = null,

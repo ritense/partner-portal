@@ -23,15 +23,12 @@ import org.springframework.security.web.csrf.CsrfToken
 import org.springframework.web.filter.OncePerRequestFilter
 
 /**
- * Makes sure the browser actually receives an `XSRF-TOKEN` cookie.
+ * Makes sure the browser actually receives an `XSRF-TOKEN` cookie. Spring Security loads the
+ * token lazily — `CookieCsrfTokenRepository` writes the cookie only when something calls
+ * `getToken()` — and nothing in a server-renders-nothing SPA ever does, so a session that had
+ * only made GETs would hold no token and its first upload would be refused unrecoverably.
  *
- * Spring Security loads the CSRF token lazily: `CsrfFilter` puts a *supplier* on the request and
- * `CookieCsrfTokenRepository` only writes the cookie when something calls `getToken()`. Nothing
- * in this app ever does — the SPA renders no server-side form — so a session that has only made
- * GETs would hold no token, and its first upload would be refused with nothing to recover from.
- * Resolving the token here, on every request, is the documented answer for a single-page app.
- *
- * It sits after `CsrfFilter` in the chain, which is where that request attribute is set.
+ * Sits after `CsrfFilter`, which is where the request attribute is set.
  */
 class CsrfCookieFilter : OncePerRequestFilter() {
     override fun doFilterInternal(

@@ -31,32 +31,19 @@ import org.springframework.web.multipart.MultipartFile
 import java.nio.charset.StandardCharsets
 
 /**
- * The two endpoints that cannot be expressed in the contract. Wirespec hard-codes
- * `application/json` on every request and every response arm and has no content-type syntax at
- * all, so bytes land in hand-written mappings beside the generated handlers — which is fine,
- * because a `@RestController` implementing a generated `Handler` can declare ordinary Spring MVC
- * methods too. The browser half is equally hand-written: the download finally exercises the
- * `application/octet-stream` branch `mutator.ts` has carried unused since the first slice, and
- * the upload is the `FormData` branch next to it, which deliberately sets no `Content-Type` so
- * the browser can pick the multipart boundary.
+ * The two endpoints that cannot be expressed in the contract: Wirespec hard-codes
+ * `application/json` everywhere and has no content-type syntax, so bytes land in hand-written
+ * mappings beside the generated handlers.
  *
- * `application/octet-stream` on the way out, deliberately: the portal does not preview files
- * (no PDF viewer in this slice), so every file is a download and a guessed MIME type would only
- * invite the browser to try to render one.
+ * `application/octet-stream` on the way out, deliberately: the portal previews nothing, so a
+ * guessed MIME type would only invite the browser to try to render a file.
  */
 @RestController
 class DocumentBinaryController(
     private val documentListService: DocumentListService,
     private val documentUploadService: DocumentUploadService,
 ) {
-    /**
-     * The answer is the new row, ready to append to the table — the same shape the list returns,
-     * read back from Valtimo rather than assembled here.
-     *
-     * A refusal from Valtimo arrives as its own status; over the multipart ceiling is a 413 from
-     * [com.ritense.partnerportal.exceptions.AppExceptionHandler]. There is no 200 branch: an
-     * upload either created a file on this case or it failed.
-     */
+    /** The new row, read back from Valtimo rather than assembled here. */
     @PostMapping(UPLOAD_PATH, consumes = [MediaType.MULTIPART_FORM_DATA_VALUE])
     fun upload(
         @PathVariable caseId: String,
@@ -91,10 +78,9 @@ class DocumentBinaryController(
         const val DOWNLOAD_PATH = "/api/v1/cases/{caseId}/documents/{resourceId}/download"
 
         /**
-         * The same path as the generated `GetCaseDocuments` handler, one method along: listing
-         * and adding are the same collection. The generated `pathTemplate` is an `override val`
-         * rather than a `const`, so it cannot go in an annotation and the string is repeated
-         * here — SecurityConfig then matches this constant rather than a third copy.
+         * The generated `GetCaseDocuments` path, one method along. Its `pathTemplate` is an
+         * `override val` rather than a `const`, so it cannot go in an annotation and is repeated
+         * here; SecurityConfig then matches this constant rather than a third copy.
          */
         const val UPLOAD_PATH = "/api/v1/cases/{caseId}/documents"
     }

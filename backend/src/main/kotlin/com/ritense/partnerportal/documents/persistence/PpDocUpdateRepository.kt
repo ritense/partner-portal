@@ -23,11 +23,8 @@ import java.util.UUID
 
 interface PpDocUpdateRepository : JpaRepository<PpDocUpdate, Long> {
     /**
-     * The whole log for one document, oldest first — the only read syncStep1 makes.
-     *
-     * A projection rather than the entities: the payloads are the only column replay uses, and
-     * there is no reason to hydrate a persistence context with a few thousand rows to send a few
-     * thousand byte arrays.
+     * The whole log for one document, oldest first. A projection rather than the entities: replay
+     * uses only this column, and hydrating a few thousand rows to send them would be waste.
      */
     @Query("SELECT u.payload FROM PpDocUpdate u WHERE u.documentId = :documentId ORDER BY u.seq ASC")
     fun payloads(
@@ -35,13 +32,8 @@ interface PpDocUpdateRepository : JpaRepository<PpDocUpdate, Long> {
     ): List<ByteArray>
 
     /**
-     * Whether anything was ever durably stored for this document — the question `seeded_on` on
-     * its own cannot answer.
-     *
-     * `seeded_on` records that somebody was *allowed* to import, which is set before the import
-     * arrives and stays set whether or not it ever does. The log is the only evidence that it
-     * did. `EXISTS` rather than a count because no caller wants the number, and the payloads are
-     * large enough that nobody should read a row to learn that one exists.
+     * Whether anything was ever durably stored, which `seeded_on` cannot answer: that column
+     * records that somebody was *allowed* to import, and is set before the import arrives.
      */
     @Query("SELECT COUNT(u) > 0 FROM PpDocUpdate u WHERE u.documentId = :documentId")
     fun hasUpdates(

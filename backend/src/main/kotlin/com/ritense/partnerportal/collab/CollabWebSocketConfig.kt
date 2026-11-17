@@ -27,8 +27,8 @@ import org.springframework.web.socket.config.annotation.WebSocketHandlerRegistry
 import org.springframework.web.socket.server.standard.ServletServerContainerFactoryBean
 
 /**
- * The relay's one line of wiring. Raw WebSocket, not STOMP or SockJS, because the protocol on this
- * socket is Yjs's and any framing of ours is framing `y-websocket` does not speak.
+ * Raw WebSocket, not STOMP or SockJS: the protocol on this socket is Yjs's, and any framing of
+ * ours is framing `y-websocket` does not speak.
  *
  * The origin check is [CollabHandshakeInterceptor]'s rather than `setAllowedOrigins`, which would
  * reject by closing the socket after the upgrade instead of answering the handshake with a 403.
@@ -50,31 +50,14 @@ class CollabWebSocketConfig(
     }
 
     /**
-     * How large a single Yjs frame may be before Tomcat refuses it.
+     * Tomcat's 8 KB default is a limit on document *size* disguised as a transport setting: the
+     * first update a document receives is the whole imported file in one frame, and a frame Tomcat
+     * cannot buffer closes the socket with 1009, losing the only copy. 2 MiB covers an import of
+     * roughly 1.3 MB of source text; every later keystroke is tens of bytes.
      *
-     * Tomcat's default is 8 KB, and the first update a document ever receives is the whole
-     * imported file in one frame: the browser converts the Valtimo file, calls `setContent`, and
-     * Yjs emits one update roughly 1.5x the size of the source text. A 6 KB `.md` therefore
-     * arrives as a ~9 KB frame, and Tomcat answers a frame it cannot buffer by closing the socket
-     * with 1009 — after which nothing resends it, because the only copy was in the browser's
-     * memory. 8 KB is a limit on document *size*, disguised as a transport setting.
-     *
-     * The trade-off this number is: Tomcat allocates the buffer **per session**, so the cost is
-     * multiplied by the number of concurrent editors, not by the number of documents. At 2 MiB,
-     * fifty people typing at once is 100 MiB of buffer — affordable for a portal of this size,
-     * and well inside the container's heap. Raising it to cover arbitrarily large files would
-     * not be: the headroom has to stop somewhere.
-     *
-     * 2 MiB covers an import of roughly 1.3 MB of source text, which is a very long document and
-     * far beyond anything this portal is meant for, while every subsequent keystroke is a frame
-     * of tens of bytes. Both buffers are set because the limits are separate and only the binary
-     * one is on the Yjs path today; a text frame on this socket would be a bug either way.
-     *
-     * If documents ever outgrow this, the answer is **not** a bigger number. It is
-     * `supportsPartialMessages` on the handler plus reassembly in [YRelayHandler], which bounds
-     * memory by what is in flight rather than by what each session might one day receive — the
-     * "no async message support" half of Tomcat's own close reason. That is deliberately not done
-     * here: it is more code and more risk than this bug warrants.
+     * The buffer is allocated per session, so this is multiplied by concurrent editors. If
+     * documents ever outgrow it the answer is `supportsPartialMessages` plus reassembly, not a
+     * bigger number.
      */
     @Bean
     fun collabWebSocketContainer(): ServletServerContainerFactoryBean =
@@ -87,7 +70,6 @@ class CollabWebSocketConfig(
         /** Referenced by SecurityConfig, so the matcher and the mapping cannot drift apart. */
         const val DOCUMENTS_PATH = "/ws/documents"
 
-        /** 2 MiB — see [collabWebSocketContainer] for what is being traded for what. */
         const val DEFAULT_MAX_FRAME_BYTES = 2 * 1024 * 1024
     }
 }

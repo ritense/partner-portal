@@ -20,14 +20,10 @@ import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.security.oauth2.core.oidc.user.OidcUser
 
 /**
- * Who is making this request, spelled the way the rest of the system spells people.
- *
- * `Authentication.getName()` is **not** that spelling: for an OIDC login it is the `sub` claim, a
- * Keycloak UUID. Every username that means anything here is `preferred_username` — it is what
- * Valtimo's `$.participants` rule matches against, what Valtimo records as a file's `createdBy`,
- * and what the `Betrokken:` line and the presence bar show. A row written with `getName()` would
- * hold an identifier nothing else in the stack uses, and would quietly say a UUID committed a
- * version.
+ * Who is making this request, spelled the way the rest of the stack spells people.
+ * `Authentication.getName()` is not that spelling: for an OIDC login it is the `sub` claim, a
+ * Keycloak UUID. Every username that means anything here — what `$.participants` matches, what
+ * Valtimo records as `createdBy` — is `preferred_username`.
  */
 object CurrentUser {
     /** The signed-in partner, or `unknown` on a thread with no security context (the scheduler). */

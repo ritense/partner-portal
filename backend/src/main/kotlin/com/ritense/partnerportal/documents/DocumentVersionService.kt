@@ -32,27 +32,17 @@ import java.time.Instant
 import java.util.UUID
 
 /**
- * `Versie vastleggen`: the one moment a live document becomes something Valtimo holds.
+ * `Versie vastleggen`: the one moment a live document becomes something Valtimo holds. The
+ * snapshot is registered and attached exactly as an upload is, so it appears in `relatedFiles`
+ * and to an internal user reading the case through Valtimo's own API.
  *
- * Everything else about an editing session is portal-private — the CRDT log, the room, the
- * presence — and that is the price of having collaborative editing at all, since Valtimo has no
- * CRDT at any version. A committed version is how the agreed text leaves that private space: it
- * is registered and attached exactly as an upload is, so it appears in `relatedFiles`, in the
- * Documenten tab, and to an internal user reading the case through Valtimo's own API.
+ * **The HTML comes from the browser**, because the server never parses document content — which
+ * is what lets a Kotlin backend relay a CRDT it cannot read. The caller is trusted for the
+ * content of a document they can already type into freely, and for nothing else.
  *
- * Two properties are worth naming because they are the design rather than the implementation.
- *
- * **The HTML comes from the browser.** The server never parses document content — that is what
- * lets a Kotlin backend relay a CRDT it cannot read — so it cannot serialize one either. The
- * editor posts what it rendered. The cost is that this endpoint trusts the caller for the
- * *content* of a snapshot of a document they can already type into freely, which is no new
- * authority; it does not trust them for anything else.
- *
- * **The register and the attach happen under the committing user's own token**, through the same
- * [DocumentUploadService] the upload uses. So Valtimo applies the same PBAC to a commit as to any
- * other write: somebody taken off the case can still be typing in a room that has not yet been
- * re-checked, and their commit dies here with a 403. That is the backstop the socket's periodic
- * re-authorization leans on, and the reason this is not done with a service account.
+ * **The register and attach run under the committing user's own token**, so a user taken off the
+ * case while typing in a not-yet-re-checked room has their commit refused by Valtimo's PBAC.
+ * That is the backstop the socket's periodic re-authorization leans on.
  */
 @Service
 class DocumentVersionService(
@@ -72,13 +62,9 @@ class DocumentVersionService(
     }
 
     /**
-     * Valtimo first, this database second, and the order is the contract.
-     *
-     * A refusal from Valtimo — the lapsed-user case above, or a case that has gone — has to leave
-     * no row behind, or the portal would show a version number pointing at a snapshot nobody can
-     * read. Writing the registry first means the only thing a failure can leave is an orphaned
-     * resource, which is the garbage the upload path already documents and which is invisible in
-     * both UIs. The reverse order would leave a lie in a table instead.
+     * Valtimo first, this database second, and the order is the contract: a refusal must leave no
+     * row behind, or the portal shows a version number pointing at a snapshot nobody can read.
+     * Failing this way round leaves only the orphaned resource the upload path already documents.
      */
     @Transactional
     fun commit(
@@ -117,12 +103,8 @@ class DocumentVersionService(
     }
 
     /**
-     * `Risicoprofiel medicijn X.docx` → `Risicoprofiel medicijn X v1.html`.
-     *
-     * HTML rather than the original extension because that is genuinely what the bytes are: the
-     * editor's own serialization, which mammoth's import has already flattened out of Word's
-     * shape. Writing a `.docx` back would need an HTML→OOXML converter on the JVM for a file
-     * nobody asked to round-trip — see the design discussion's "no .docx export".
+     * `Risicoprofiel medicijn X.docx` → `Risicoprofiel medicijn X v1.html`. HTML because that is
+     * what the bytes are; writing `.docx` back would need an HTML→OOXML converter on the JVM.
      */
     private fun snapshotName(
         liveName: String,
@@ -131,8 +113,8 @@ class DocumentVersionService(
 
     private fun document(documentId: UUID): PpDocument =
         documents.findById(documentId).orElse(null)
-            // The same answer a document on a case they cannot see gets: there is nothing here
-            // for you. Distinguishing the two would confirm which document ids exist.
+            // The same answer as a document on a case they cannot see: distinguishing the two
+            // would confirm which document ids exist.
             ?: throw AccessDeniedException("Document $documentId does not exist")
 
     private fun PpDocumentVersion.toDto() =

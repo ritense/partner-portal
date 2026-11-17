@@ -17,33 +17,19 @@
 package com.ritense.partnerportal.comments
 
 /**
- * How a comment names the person who wrote it.
+ * How a comment names the person who wrote it. `pp_message.author` holds a username, because that
+ * is what Valtimo's `$.participants` rule matches on, but a panel full of
+ * `m.devries@neurologie.nl` reads like a mail client.
  *
- * `pp_message.author` holds a username, because that is what Valtimo's `$.participants` rule
- * matches on and the only identifier this portal can rely on. A username is not a name, though,
- * and a panel full of `m.devries@neurologie.nl` reads like a mail client rather than like the
- * conversation the prototype draws.
- *
- * There is no third place to ask. An OIDC ID token names its own bearer and nobody else, and
- * Valtimo's REST surface exposes no user directory, so the portal genuinely cannot look up
- * somebody else's name. The two answers below are therefore both approximations, in order of
- * preference:
- *
- *  1. `partnerportal.participants[username].name`, which is the same demo-grade configuration
- *     that already supplies the `Betrokken:` line's organisation labels, and which is spelled to
- *     match what Keycloak puts in `displayName` for that person — so the comment, the presence
- *     bar and the header all say the same thing about the same human.
- *  2. [derive], for anybody not in that map. It is a guess about the shape of the username and it
- *     is wrong for names with particles (`m.devries` becomes `M. Devries`, not `M. de Vries`),
- *     which is exactly why option 1 exists and why an unmapped user is worth noticing.
+ * There is nowhere to look one up: an OIDC token names its own bearer and nobody else, and
+ * Valtimo exposes no user directory. So `partnerportal.participants[username].name` first — the
+ * same demo-grade config that supplies the `Betrokken:` labels — and [derive] for anybody not in
+ * it, which is wrong for names with particles (`m.devries` → `M. Devries`).
  */
 object AuthorLabel {
     /**
-     * `j.jansen@farmabv.nl` → `J. Jansen`, matching the initial-plus-surname shape the header
-     * builds from the ID token's `given_name` / `family_name`.
-     *
-     * Anything that does not look like `first.last@host` is returned unchanged rather than
-     * mangled: showing the raw username is honest, and inventing a name is not.
+     * `j.jansen@farmabv.nl` → `J. Jansen`. Anything not shaped like `first.last@host` is returned
+     * unchanged rather than mangled.
      */
     fun derive(username: String): String {
         val parts =

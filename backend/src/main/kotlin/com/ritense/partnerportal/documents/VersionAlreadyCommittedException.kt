@@ -19,11 +19,8 @@ package com.ritense.partnerportal.documents
 import java.util.UUID
 
 /**
- * Somebody else committed this version number while this commit was being written.
- *
- * Rare and recoverable — press the button again and the next number is free — but it must not be
- * a success, because two rows claiming to be version 2 of one document is a version history that
- * cannot be read. [com.ritense.partnerportal.exceptions.AppExceptionHandler] answers 409.
+ * Somebody else committed this version number first. Recoverable by pressing the button again,
+ * but not a success: two rows claiming to be version 2 is a history that cannot be read.
  */
 class VersionAlreadyCommittedException(
     documentId: UUID,

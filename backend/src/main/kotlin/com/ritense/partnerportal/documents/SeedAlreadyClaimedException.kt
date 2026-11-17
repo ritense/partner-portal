@@ -19,13 +19,9 @@ package com.ritense.partnerportal.documents
 import java.util.UUID
 
 /**
- * Somebody else is importing this document's Valtimo file, or already has.
- *
- * Not a failure — it is the expected answer for every client but the first — but it has to be a
- * distinguishable one. A loser that mistook this for a win would import the file a second time,
- * and a CRDT merges rather than overwrites, so the duplicate would be permanent.
- * [com.ritense.partnerportal.exceptions.AppExceptionHandler] turns it into the 409 the browser
- * reads as "leave it alone; their import will arrive over the socket".
+ * Somebody else is importing this document's Valtimo file, or already has. The expected answer
+ * for every client but the first, and a 409 rather than a success because a loser that mistook it
+ * for a win would import the file again — and a CRDT merges, so the duplicate would be permanent.
  */
 class SeedAlreadyClaimedException(
     documentId: UUID,

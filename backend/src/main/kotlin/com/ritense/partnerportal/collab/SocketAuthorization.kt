@@ -27,19 +27,15 @@ import java.time.Instant
 
 /**
  * "May the person on the other end of this socket still see this case?", asked long after the
- * request that opened it ended. It is the handshake's question — `searchCases()`, with PBAC
- * applied in SQL, where absence is the denial — asked of the same endpoint with the same user's
- * token rather than a service account's.
- *
- * The token is the user's own, carried on the socket and refreshed when it lapses; the cost is set
- * out on [SocketIdentity]. Keycloak's access tokens live five minutes and the re-check runs every
- * five, so the refresh is the normal path rather than an edge case.
+ * request that opened it ended. The same `searchCases()` predicate as the handshake and as every
+ * REST read, asked with the user's own token rather than a service account's — the cost of
+ * carrying which is set out on [SocketIdentity]. Access tokens live five minutes and the re-check
+ * runs every five, so the refresh is the normal path rather than an edge case.
  */
 @Component
 class SocketAuthorization(
     private val valtimo: ValtimoClient,
 ) {
-    /** Stateless and thread-safe; constructed here because nothing else refreshes off-request. */
     private val refresh = RefreshTokenOAuth2AuthorizedClientProvider()
 
     fun check(
@@ -68,11 +64,7 @@ class SocketAuthorization(
         }
     }
 
-    /**
-     * A Valtimo that cannot be reached has not denied anybody, so the socket survives to the next
-     * pass. The backstop holds regardless: `Versie vastleggen` goes through Valtimo, so nothing a
-     * lapsed user typed can reach the system of record.
-     */
+    /** A Valtimo that cannot be reached has denied nobody, so the socket survives to the next pass. */
     private fun unreachable(
         identity: SocketIdentity,
         caseId: String,
@@ -84,8 +76,7 @@ class SocketAuthorization(
 
     /**
      * The access token to ask with, refreshed in place if Keycloak has aged it out. Null means the
-     * portal can no longer speak for this user, which is not a denial and must not be reported as
-     * one — the caller turns it into "re-authenticate".
+     * portal can no longer speak for this user, which is not a denial.
      */
     private fun bearer(identity: SocketIdentity): String? {
         val context =
@@ -126,9 +117,6 @@ enum class SocketVerdict {
     /** Valtimo no longer returns this case for this user: they are off the case. */
     DENIED,
 
-    /**
-     * The portal cannot speak for this user any more — the access token has expired and the
-     * refresh was refused. Says nothing about the case; the answer is to re-authenticate.
-     */
+    /** The access token expired and the refresh was refused. Says nothing about the case. */
     UNPROVABLE,
 }

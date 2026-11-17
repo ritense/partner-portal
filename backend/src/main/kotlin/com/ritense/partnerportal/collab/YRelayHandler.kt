@@ -26,15 +26,13 @@ import org.springframework.web.socket.handler.ConcurrentWebSocketSessionDecorato
 import java.util.UUID
 
 /**
- * The whole backend collaboration surface: a relay that reads the first two varints of a frame and
- * nothing else. Yjs convergence is a property of the data structure, so a server that never merges
- * anything is still correct as long as every frame reaches every peer and the log survives a
- * restart. The cost is that the server can never render the document, so serialising to HTML
- * happens in the browser.
+ * A relay that reads the first two varints of a frame and nothing else. Yjs convergence is a
+ * property of the data structure, so a server that never merges anything is still correct as long
+ * as every frame reaches every peer and the log survives a restart. The cost is that the server
+ * can never render the document, so serialising to HTML happens in the browser.
  *
- * Authorization is not here: it happens once at the handshake, inside the filter chain where there
- * is still a security context to ask with (see [CollabHandshakeInterceptor]). This handler only
- * enforces the verdict the interceptor recorded.
+ * Authorization happens once at the handshake, where there is still a security context to ask with
+ * (see [CollabHandshakeInterceptor]); this handler only enforces the verdict it recorded.
  */
 @Component
 class YRelayHandler(
@@ -48,9 +46,8 @@ class YRelayHandler(
             session.close(DENIED)
             return
         }
-        // A raw WebSocketSession is not safe for concurrent sends: two people typing at once are
-        // two container threads writing one socket, and Tomcat answers the second with "the remote
-        // endpoint was in state [BINARY_PARTIAL_WRITING]".
+        // A raw WebSocketSession is not safe for concurrent sends, and fan-out is exactly that:
+        // Tomcat answers the second writer with "state [BINARY_PARTIAL_WRITING]".
         val sender = ConcurrentWebSocketSessionDecorator(session, SEND_TIME_LIMIT_MS, SEND_BUFFER_LIMIT_BYTES)
         session.attributes[ATTR_SENDER] = sender
         rooms.join(documentId, sender)
@@ -66,8 +63,7 @@ class YRelayHandler(
         val bytes = ByteArray(message.payload.remaining()).also { message.payload.get(it) }
 
         when (val frame = YFrames.parse(bytes)) {
-            // Awareness is ephemeral by protocol — a heartbeat and a timeout — so persisting it
-            // would only resurrect people who left.
+            // Presence is ephemeral by protocol; persisting it would only resurrect people who left.
             is YFrames.Frame.Ephemeral -> rooms.broadcast(documentId, bytes, except = sender)
 
             is YFrames.Frame.Sync ->
@@ -93,9 +89,7 @@ class YRelayHandler(
 
     /**
      * The answer to `syncStep1`. With no CRDT to compute a difference with, the entire log is
-     * replayed as update frames — correct, because applying updates is idempotent and commutative,
-     * just not minimal — followed by a `syncStep2`, which is the only frame that flips
-     * `y-websocket` to `synced` and lets Tiptap accept input.
+     * replayed — correct, because applying updates is idempotent and commutative, just not minimal.
      *
      * No `syncStep1` is sent back: an empty state vector would make every client answer with its
      * whole document, appending a full snapshot to the log on every connection. The price is that
@@ -118,20 +112,16 @@ class YRelayHandler(
     private fun WebSocketSession.sender(): WebSocketSession = attributes[ATTR_SENDER] as? WebSocketSession ?: this
 
     companion object {
-        /** RFC 6455 "policy violation" — the front end reads this as "you are off this case". */
+        /** The front end reads this as "you are off this case". */
         val DENIED: CloseStatus = CloseStatus.POLICY_VIOLATION
 
         /**
-         * The socket's version of a 401: the portal can no longer prove who you are, so sign in
-         * again. Distinct from [DENIED] because the two ask the reader for opposite things. 4401
-         * sits in the 4400-4499 band `y-websocket` treats as permanent, so its client stops
-         * reconnecting and lets the page decide.
+         * The socket's version of a 401: sign in again, rather than [DENIED]'s "you lost access".
+         * 4401 is in the band `y-websocket` treats as permanent, so its client stops reconnecting.
          */
         val EXPIRED: CloseStatus = CloseStatus(4401, "authorization expired")
 
         private const val ATTR_SENDER = "pp.sender"
-
-        /** A peer that cannot absorb a frame in a second is a peer the typists wait on. */
         private const val SEND_TIME_LIMIT_MS = 1_000
 
         /** Roughly a document's worth of backlog before a stalled socket is given up on. */

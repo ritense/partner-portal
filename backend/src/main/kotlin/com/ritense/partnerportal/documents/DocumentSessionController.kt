@@ -26,11 +26,7 @@ interface DocumentSessionApi :
     OpenDocumentSession.Handler,
     ClaimDocumentSeed.Handler
 
-/**
- * The REST half of opening a document. Both of these are POSTs with no body and both change state,
- * which is why they are POSTs: opening creates a row the first time, and claiming is the write
- * whose whole purpose is that exactly one caller wins it.
- */
+/** Both are bodyless POSTs because both change state: opening creates a row, claiming is a write. */
 @RestController
 class DocumentSessionController(
     private val sessions: DocumentSessionService,

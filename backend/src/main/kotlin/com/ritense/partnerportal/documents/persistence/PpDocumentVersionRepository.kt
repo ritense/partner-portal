@@ -24,11 +24,8 @@ interface PpDocumentVersionRepository : JpaRepository<PpDocumentVersion, UUID> {
     fun findAllByDocumentIdOrderByVersionAsc(documentId: UUID): List<PpDocumentVersion>
 
     /**
-     * Every snapshot belonging to the live documents of one case, for the Documenten tab.
-     *
-     * The tab reads Valtimo's `relatedFiles`, where a snapshot is just another file; this is what
-     * tells it which of those rows are snapshots, so they are listed with the version they are
-     * and are not offered as something to type into.
+     * The Documenten tab reads Valtimo's `relatedFiles`, where a snapshot is just another file;
+     * this is what tells it which rows are snapshots, so they are not offered as editable.
      */
     fun findAllByDocumentIdIn(documentIds: Collection<UUID>): List<PpDocumentVersion>
 }

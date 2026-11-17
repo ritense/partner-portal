@@ -24,15 +24,12 @@ import java.time.Instant
 import java.util.UUID
 
 /**
- * One comment. Text, an author and a time — and nothing pointing into the document.
+ * One comment, with nothing pointing into the document. That absence is the design: a flat
+ * chronological list means a comment never has to decide what it means after somebody else
+ * rewrote the paragraph it was about, which against a CRDT would be a permanent question.
  *
- * That absence is the design: the panel is a flat chronological list, as drawn, so a comment
- * never has to decide what it means after somebody else rewrote the paragraph it was about. An
- * anchored comment would, permanently, because a CRDT keeps merging.
- *
- * `@organisatie` lives in [body] as plain text. Nothing here parses it; the browser renders it
- * against the case's own participating organisations, which is also the only list it could
- * honestly be checked against.
+ * `@organisatie` lives in [body] as plain text; the browser renders it against the case's own
+ * participating organisations.
  */
 @Entity
 @Table(name = "pp_message")
@@ -51,18 +48,12 @@ class PpMessage(
     val createdOn: Instant,
     /**
      * What the document had reached when this was written, for the `Bij versie 1.0:` prefix.
-     * `null` means it was written against the concept. Recorded at write time rather than looked
-     * up at read time on purpose: a remark about the text as it stood should not re-label itself
-     * the next time somebody commits.
+     * Recorded at write time rather than read time, so a remark about the text as it stood does
+     * not re-label itself the next time somebody commits.
      */
     @Column(name = "committed_version")
     val committedVersion: Int? = null,
-    /**
-     * Unused, and explicitly so. The baseline migration's only file reference; this slice's
-     * comments are text, because the prototype's panel draws no attachment affordance and a file
-     * on a comment is a file on the case by another name. Kept rather than dropped so the column
-     * and the entity do not disagree.
-     */
+    /** Unused. The baseline migration's column, kept so it and the entity do not disagree. */
     @Column(name = "attachment_resource_id")
     val attachmentResourceId: UUID? = null,
 )

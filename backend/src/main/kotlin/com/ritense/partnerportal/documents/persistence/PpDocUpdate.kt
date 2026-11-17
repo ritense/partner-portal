@@ -26,16 +26,12 @@ import java.time.Instant
 import java.util.UUID
 
 /**
- * One Yjs update frame's payload, in arrival order.
+ * One Yjs update's payload, in arrival order. [payload] is the raw update with the protocol
+ * framing stripped — the same shape `Y.encodeStateAsUpdate(doc)` produces, so a future compaction
+ * baseline and a keystroke are the same kind of row and replay need not know which it is reading.
  *
- * [payload] is the raw Yjs update binary with the protocol framing stripped — not the bytes that
- * arrived on the wire. That is deliberate: it is the same shape `Y.encodeStateAsUpdate(doc)`
- * produces, so a compaction baseline and a keystroke are the same kind of row and replay does not
- * have to know which it is reading.
- *
- * Nothing in this backend can interpret it, and nothing needs to. `Y.applyUpdate` is commutative,
- * associative and idempotent, so replaying the whole log in `seq` order converges on exactly the
- * document the last person left behind.
+ * Nothing in this backend can interpret it, and nothing needs to: `Y.applyUpdate` is commutative,
+ * associative and idempotent, so replaying the log in `seq` order converges.
  */
 @Entity
 @Table(name = "pp_doc_update")
@@ -46,8 +42,8 @@ class PpDocUpdate(
     val payload: ByteArray,
     @Column(name = "created_on", nullable = false)
     val createdOn: Instant,
-    // BIGSERIAL: Postgres assigns it, which is what makes arrival order a total order even with
-    // several sockets appending at once.
+    // BIGSERIAL: Postgres assigns it, which is what makes arrival order total even with several
+    // sockets appending at once.
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "seq", nullable = false)

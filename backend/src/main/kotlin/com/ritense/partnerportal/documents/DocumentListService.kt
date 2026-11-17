@@ -30,16 +30,12 @@ import org.springframework.stereotype.Service
 import java.util.UUID
 
 /**
- * The Documenten tab's list, which is Valtimo's `relatedFiles` and nothing else. There is no
- * second source to merge: a file put on the case through Valtimo and a file uploaded in the
- * portal are the same row in the same registry, which is the whole point of the arrangement.
+ * The Documenten tab's list, which is Valtimo's `relatedFiles` and nothing else: a file put on the
+ * case through Valtimo and a file uploaded in the portal are the same row in the same registry.
  *
- * What the portal adds on top is the only thing Valtimo has no word for: which of those files is
- * a live document somebody is typing into, which version it has reached, and which are the
- * immutable snapshots of it. Both come out of `pp_document` / `pp_document_version` — two
- * queries per listing — and neither changes who may see what. `editable` is still decided by the
- * file's extension, because extension is all `relatedFiles` carries, with one subtraction: a
- * committed snapshot is never editable, whatever it is called.
+ * What the portal adds is what Valtimo has no word for — which files are live documents, which
+ * version they have reached, and which are immutable snapshots. None of it changes who may see
+ * what. `editable` is decided by extension, with one subtraction: a snapshot is never editable.
  */
 @Service
 class DocumentListService(
@@ -55,11 +51,9 @@ class DocumentListService(
     }
 
     /**
-     * Valtimo's files for one case, annotated with what the portal knows about them.
-     *
-     * Every caller below goes through here rather than through [ValtimoClient.caseFiles]
-     * directly, so there is exactly one answer to "is this file editable" — otherwise a snapshot
-     * would be read-only in the table and openable by URL.
+     * Valtimo's files for one case, annotated with what the portal knows about them. Callers go
+     * through here rather than [ValtimoClient.caseFiles] so there is one answer to "is this
+     * editable" — otherwise a snapshot would be read-only in the table and openable by URL.
      */
     private fun rows(caseId: String): List<CaseDocumentDto> {
         val known = versionsOn(caseId)
@@ -69,10 +63,7 @@ class DocumentListService(
             .map { it.toDto(known[it.fileId]) }
     }
 
-    /**
-     * resource id → what this file is, for every file on the case the portal has an opinion
-     * about. Files it has never been asked to open are simply absent, and read as `concept`.
-     */
+    /** Files the portal has never been asked to open are absent, and read as `concept`. */
     private fun versionsOn(caseId: String): Map<String, FileVersion> {
         val caseUuid = runCatching { UUID.fromString(caseId) }.getOrNull() ?: return emptyMap()
         val live = documents.findAllByCaseId(caseUuid)
@@ -88,14 +79,9 @@ class DocumentListService(
     }
 
     /**
-     * The bytes, with the case-scoped check Valtimo does not perform.
-     *
-     * `GET /api/v1/resource/{id}` applies no PBAC: a resource id is enough for any authenticated
-     * Valtimo user to resolve it. So this asserts twice — that the caller may see the case, and
-     * that the resource is actually one of that case's files — before fetching anything. Without
-     * the second assertion the portal would happily serve any file in the system to anyone
-     * holding one case id and one guessed resource id. This is a security requirement, not an
-     * optimisation.
+     * The bytes, with the case-scoped check Valtimo does not perform. `GET /api/v1/resource/{id}`
+     * applies no PBAC, so without the second assertion here the portal would serve any file in the
+     * system to anyone holding one case id and one guessed resource id.
      */
     fun download(
         caseId: String,
@@ -108,12 +94,9 @@ class DocumentListService(
     }
 
     /**
-     * The same two assertions as [download], plus one: the portal can actually open this file.
-     *
-     * "Editable" is this portal's word, not Valtimo's — it means the live working copy is a CRDT
-     * the browser can render, which the extension decides. Asking for an editing session on a PDF
-     * is refused rather than quietly answered with an empty document, because an empty document
-     * is what the user would then save over their file.
+     * The same two assertions as [download], plus one: the portal can open this file type. An
+     * editing session on a PDF is refused rather than answered with an empty document, which is
+     * what the user would then commit over their file.
      */
     fun requireEditable(
         caseId: String,
@@ -130,12 +113,9 @@ class DocumentListService(
     }
 
     /**
-     * One row, re-read from the registry after a write.
-     *
-     * [DocumentUploadService] could assemble this from what it just sent, but `createdOn` and
-     * `createdBy` are Valtimo's to decide, and a row the table shows should be the row the
-     * registry holds. No visibility check here: the only caller has already made one, and this
-     * is not reachable from a controller.
+     * One row, re-read from the registry after a write rather than assembled from what was sent:
+     * `createdOn` and `createdBy` are Valtimo's to decide. The only caller has already checked
+     * visibility, and this is not reachable from a controller.
      */
     internal fun row(
         caseId: String,
@@ -157,20 +137,18 @@ class DocumentListService(
         )
 
     /**
-     * What the portal knows about one file: which version it is or has reached, and whether it is
-     * a snapshot — because a snapshot is immutable by definition and opening an editing session
-     * on one would quietly contradict the word "vastgelegd".
+     * Which version a file is or has reached, and whether it is a snapshot — snapshots are
+     * immutable, so opening an editing session on one would contradict the word "vastgelegd".
      */
     private data class FileVersion(
         val version: Int,
         val snapshot: Boolean,
     ) {
-        /** `1.0`, `2.0` — one integer per commit, as decided; `concept` until the first one. */
+        /** One integer per commit, displayed `1.0`, `2.0`. */
         val label: String get() = if (version > 0) "$version.0" else CONCEPT_VERSION
     }
 
     companion object {
-        /** A document nobody has committed yet. The column says so rather than inventing a number. */
         const val CONCEPT_VERSION = "concept"
     }
 }
