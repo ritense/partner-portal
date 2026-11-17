@@ -114,12 +114,15 @@ minutes beforehand and the list of things this build deliberately does not do.
 
 ## Personas
 
-| Login | Organisatie | Dossiers |
-|---|---|---|
-| `j.jansen@farmabv.nl` | Farma BV | 3 |
-| `m.devries@neurologie.nl` | Beroepsvereniging Neurologie | 3 |
-| `s.bakker@zn.nl` | Zorgverzekeraars Nederland | 3 |
-| `p.willems@hoofdpijnvereniging.nl` | Patiëntenvereniging Hoofdpijn | 2 |
+| Login | Organisatie | Team | Dossiers |
+|---|---|---|---|
+| `j.jansen@farmabv.nl` | Farma BV | `farma` | 3 |
+| `m.devries@neurologie.nl` | Beroepsvereniging Neurologie | `fms` | 3 |
+| `s.bakker@zn.nl` | Zorgverzekeraars Nederland | `zn` | 3 |
+| `p.willems@hoofdpijnvereniging.nl` | Patiëntenvereniging Hoofdpijn | `patienten` | 2 |
+
+Each organisation is a Valtimo team (`valtimo-bootstrap/teams.json`); a task offered to the
+team can be claimed by any of its members.
 
 Password for all four: `demo`. There is no persona switcher — run them in separate browser
 profiles side by side, which shows two partners' views at the same time instead of alternating.

@@ -90,6 +90,14 @@ echo
 #    in. Visibility is unchanged, the portal exposes no content-modify endpoint, and the browser
 #    never holds a Valtimo token. Narrowing it needs an action distinct from MODIFY, which does
 #    not exist in 13.53.0.
+#
+#    Tasks are offered to an organisation's team (step 3d). Claiming one is
+#    POST /api/v1/task/{id}/assign with the user's own Keycloak id, and 13.53.0 compares that id
+#    with the *username*, so the `claim` branch never matches and Valtimo falls back to `assign`
+#    + `assignable` — hence those two, scoped to tasks whose candidate group is one of the user's
+#    teams. `assignable` resolves ${currentUserTeams} for the acting user, not the assignee, so
+#    a team member could also hand a team task to anyone; the portal only ever self-claims.
+#    `complete` is scoped to the assignee: Valtimo's form submission checks nothing else.
 echo "→ pushing permissions"
 api -X PUT -H 'Content-Type: application/json' \
     --data-binary @permissions/role-external-partner.json \
@@ -128,6 +136,78 @@ for u in json.load(sys.stdin):
          "$KEYCLOAK/admin/realms/valtimo/users/$uid/role-mappings/realm" > /dev/null
       echo "   $username"
     done
+
+# 3c. Team management for the admin.
+#
+#     The image's default PBAC (config/pbac/all.permission.json) gives ROLE_ADMIN no rows on
+#     Team at all, so even the admin gets 403 on POST /api/v1/team. ROLE_ADMIN's rows are a full
+#     replace like any role's, so read them, append what is missing and write the whole set back
+#     — and only when something was missing, so a re-run changes nothing. The shape is checked
+#     before writing: a PUT of anything unexpected would strip the admin of its permissions.
+echo "→ ensuring team management for ROLE_ADMIN"
+api "$VALTIMO/api/management/v1/roles/ROLE_ADMIN/permissions" > /tmp/$KEY.admin-permissions.json
+python3 - /tmp/$KEY.admin-permissions.json <<'PY'
+import json, sys
+path = sys.argv[1]
+rows = json.load(open(path))
+if not isinstance(rows, list) or not rows or not all(
+        isinstance(r, dict) and "resourceType" in r and r.get("actions") for r in rows):
+    sys.exit("   unexpected ROLE_ADMIN permission format, not touching it: %s" % json.dumps(rows)[:200])
+team = "com.ritense.team.domain.Team"
+have = {a for r in rows if r["resourceType"] == team for a in r["actions"]}
+missing = [a for a in ("view", "view_list", "create", "modify", "delete", "assign") if a not in have]
+if missing:
+    rows.append({"resourceType": team, "actions": missing, "conditions": []})
+json.dump(rows if missing else None, open(path, "w"))
+print("   adding %s" % ", ".join(missing) if missing else "   already in place")
+PY
+if [ "$(cat /tmp/$KEY.admin-permissions.json)" != "null" ]; then
+  api -X PUT -H 'Content-Type: application/json' \
+      --data-binary @/tmp/$KEY.admin-permissions.json \
+      "$VALTIMO/api/management/v1/roles/ROLE_ADMIN/permissions" > /dev/null
+fi
+
+# 3d. One Valtimo team per partner organisation, from teams.json.
+#
+#     A task is offered to an organisation by naming its team key as the user task's candidate
+#     group; with autoAssignTasks on the case definition Valtimo then sets the task's team when
+#     the task is created. So the teams must exist before step 5 seeds, and tasks created before
+#     a team existed never get one. Teams are importable but their members are not, so both go
+#     through the REST API — create-or-update the team, then add whichever members are missing.
+echo "→ ensuring the partner teams"
+python3 - "$VALTIMO" "$ADMIN" teams.json <<'PY'
+import json, sys, urllib.request, urllib.error
+valtimo, token, teams_file = sys.argv[1:4]
+def call(method, path, body=None):
+    req = urllib.request.Request(valtimo + path, method=method,
+                                 data=None if body is None else json.dumps(body).encode(),
+                                 headers={"Authorization": "Bearer " + token,
+                                          "Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req) as r:
+            raw = r.read()
+            return r.status, json.loads(raw) if raw else None
+    except urllib.error.HTTPError as e:
+        return e.code, None
+for t in json.load(open(teams_file)):
+    status, _ = call("GET", "/api/v1/team/%s" % t["key"])
+    if status == 200:
+        status, _ = call("PUT", "/api/v1/team/%s" % t["key"], {"key": t["key"], "title": t["title"]})
+    else:
+        status, _ = call("POST", "/api/v1/team", {"key": t["key"], "title": t["title"]})
+    if status not in (200, 201):
+        sys.exit("   could not create or update team %s (HTTP %s)" % (t["key"], status))
+    status, page = call("GET", "/api/v1/team/%s/user?page=0&size=200" % t["key"])
+    if status != 200:
+        sys.exit("   could not list the members of team %s (HTTP %s)" % (t["key"], status))
+    present = {u["username"] for u in page["content"]}
+    for username in t["members"]:
+        if username not in present:
+            status, _ = call("POST", "/api/v1/team/%s/user" % t["key"], {"username": username})
+            if status not in (200, 201):
+                sys.exit("   could not add %s to team %s (HTTP %s)" % (username, t["key"], status))
+    print("   %s (%s): %s" % (t["key"], t["title"], ", ".join(t["members"])))
+PY
 
 # 4. Reset: delete any documents already seeded for this case definition, so re-running this
 #    script (the demo reset) always ends on the same four cases instead of accumulating more
