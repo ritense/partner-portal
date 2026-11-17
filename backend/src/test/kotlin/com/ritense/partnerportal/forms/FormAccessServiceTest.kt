@@ -35,10 +35,11 @@ import tools.jackson.module.kotlin.jacksonObjectMapper
 import java.time.Instant
 
 /**
- * The confidentiality claim, stated as a table: four partners against the six compartments of a
- * case running all four sections. What makes this a real test rather than a restatement of the
- * definition file is that every row is resolved from the case's own data — who is on it, and who
- * `secties.<key>.behandelaar` names.
+ * The confidentiality claim, stated as a table: four partners and a coordinator against the seven
+ * compartments of a case running all four sections. What makes this a real test rather than a
+ * restatement of the definition file is that every row is resolved from the case's own data — who
+ * is on it, who `secties.<key>.behandelaar` names — or, for the coordinator, from a realm role
+ * nobody on the case carries.
  */
 class FormAccessServiceTest {
     private val mapper: ObjectMapper = jacksonObjectMapper()
@@ -49,6 +50,11 @@ class FormAccessServiceTest {
     private val beroepsvereniging = "m.devries@neurologie.nl"
     private val verzekeraar = "s.bakker@zn.nl"
     private val patienten = "p.willems@hoofdpijnvereniging.nl"
+    private val partners = listOf(farmaceut, beroepsvereniging, verzekeraar, patienten)
+
+    private val coordinator = "r.dekker@zinl.nl"
+    private val coordinatorRoles = setOf("ROLE_USER", "ROLE_ZIN_COORDINATOR")
+    private val secties = listOf("fms", "zn", "farma", "patienten")
 
     private val definition =
         FormDefinitionLoader.parse(
@@ -84,15 +90,16 @@ class FormAccessServiceTest {
     private fun access(
         compartment: String,
         username: String,
-        sections: List<String> = listOf("fms", "zn", "farma", "patienten"),
-    ): FormAccess? = service.accessFor(checkNotNull(definition.compartment(compartment)), contextOf(sections), username)
+        roles: Set<String> = emptySet(),
+        sections: List<String> = secties,
+    ): FormAccess? = service.accessFor(checkNotNull(definition.compartment(compartment)), contextOf(sections), username, roles)
 
     @AfterEach
     fun tearDown() = SecurityContextHolder.clearContext()
 
     @Test
     fun `every partner reads the product profile and none of them writes it`() {
-        listOf(farmaceut, beroepsvereniging, verzekeraar, patienten).forEach { persona ->
+        partners.forEach { persona ->
             withClue("$persona on profiel") { access("profiel", persona) shouldBe FormAccess.READ }
         }
     }
@@ -117,8 +124,46 @@ class FormAccessServiceTest {
 
     @Test
     fun `the shared control actions are writable by every participant`() {
-        listOf(farmaceut, beroepsvereniging, verzekeraar, patienten).forEach { persona ->
+        partners.forEach { persona ->
             withClue("$persona on acties") { access("acties", persona) shouldBe FormAccess.WRITE }
+        }
+    }
+
+    @Test
+    fun `the coordinator writes the product profile, the shared actions and the internal one`() {
+        listOf("profiel", "acties", "intern").forEach { compartment ->
+            withClue("the coordinator on $compartment") {
+                access(compartment, coordinator, coordinatorRoles) shouldBe FormAccess.WRITE
+            }
+        }
+    }
+
+    @Test
+    fun `the coordinator reads every partner section and writes none of them`() {
+        // Read, not write: the section belongs to the party that was asked for it, and the
+        // coordinator sending it back is a withdrawal rather than an edit.
+        secties.forEach { sectie ->
+            withClue("the coordinator on $sectie") {
+                access(sectie, coordinator, coordinatorRoles) shouldBe FormAccess.READ
+            }
+        }
+    }
+
+    @Test
+    fun `the internal compartment is invisible to every partner`() {
+        partners.forEach { persona ->
+            withClue("$persona on intern") { access("intern", persona) shouldBe FormAccess.NONE }
+        }
+    }
+
+    @Test
+    fun `the role is what makes a coordinator, not the username`() {
+        // The same person without the realm role is a stranger to every compartment: nothing in
+        // the case document names them, which is the whole point of the second role.
+        definition.compartments.forEach { compartment ->
+            withClue("an unroled ${compartment.key}") {
+                access(compartment.key, coordinator) shouldBe FormAccess.NONE
+            }
         }
     }
 
@@ -126,8 +171,7 @@ class FormAccessServiceTest {
     fun `somebody who is not on the case gets nothing anywhere`() {
         definition.compartments.forEach { compartment ->
             withClue("an outsider on ${compartment.key}") {
-                service.accessFor(compartment, contextOf(listOf("fms", "zn", "farma", "patienten")), "nobody@example.org") shouldBe
-                    FormAccess.NONE
+                service.accessFor(compartment, contextOf(secties), "nobody@example.org", emptySet()) shouldBe FormAccess.NONE
             }
         }
     }

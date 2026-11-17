@@ -5,11 +5,12 @@
 # Logs in as each persona through the real browser-facing origin — the full
 # authorization-code flow, with a cookie jar standing in for the browser — and asserts that
 # each one sees exactly their own cases, can open one of them, sees the files on it, and can
-# add one that the next participant sees. One URL, four tokens, four different answers.
+# add one that the next participant sees. One URL, five tokens, five different answers.
 #
 # Nothing here knows *why* the lists differ. The portal doesn't either: Valtimo's PBAC
-# compiled the participants rule into the search SQL. If this script passes, the thing the
-# demo claims is true.
+# compiled the participants rule into the search SQL. The fifth persona is the coordinator,
+# whose permissions carry no condition at all, so their list is a superset rather than another
+# slice. If this script passes, the thing the demo claims is true.
 #
 # Usage:  ./scripts/smoke.sh            # against http://localhost:3000
 #         PP_URL=http://host:3000 ./scripts/smoke.sh
@@ -23,6 +24,7 @@ PERSONAS=(
     "m.devries@neurologie.nl:3"
     "s.bakker@zn.nl:3"
     "p.willems@hoofdpijnvereniging.nl:2"
+    "r.dekker@zinl.nl:4"
 )
 PASSWORD=demo
 
@@ -36,6 +38,8 @@ CASE_NAME="Velatrimab"
 MEMBER=j.jansen@farmabv.nl
 OTHER_MEMBER=m.devries@neurologie.nl
 OUTSIDER=p.willems@hoofdpijnvereniging.nl
+# On no case's participants at all — the Zorginstituut reaches every one of them by role.
+COORDINATOR=r.dekker@zinl.nl
 
 # as <persona> <curl args...>  — a request with that persona's session cookie, body on stdout.
 as() { local user=$1; shift; curl -fsS -b "$jar_dir/$user.jar" "$@"; }
@@ -143,6 +147,36 @@ if [ "$distinct" -lt 2 ]; then
     failures=$((failures + 1))
 else
     echo "✓ $distinct distinct case lists across ${#ROWS_SEEN[@]} personas"
+fi
+
+# Looks a persona's comma-joined zaaknummers up by email from the index-aligned arrays above.
+rows_for() {
+    local want=$1 i=0
+    while [ "$i" -lt "${#USERS_SEEN[@]}" ]; do
+        if [ "${USERS_SEEN[$i]}" = "$want" ]; then
+            printf '%s' "${ROWS_SEEN[$i]}"
+            return 0
+        fi
+        i=$((i + 1))
+    done
+    return 1
+}
+
+# The coordinator's answer to the same question is a different kind of answer: their permissions
+# carry no condition, so the list is every case of the definition rather than another slice of it.
+# Asserted against two partners already known to see different sets, so a coordinator who could
+# only see what those two share would fail this rather than pass it.
+superset=$(python3 -c '
+import sys
+zin, first, second = (set(a.split(",")) - {""} for a in sys.argv[1:])
+print("yes" if zin > first | second and first != second else "no")' \
+    "$(rows_for "$COORDINATOR")" "$(rows_for "$MEMBER")" "$(rows_for "$OUTSIDER")")
+
+if [ "$superset" = "yes" ]; then
+    echo "✓ $COORDINATOR — sees every case both partners do, and more"
+else
+    echo "✗ $COORDINATOR — $(rows_for "$COORDINATOR") is not a strict superset of the partner lists"
+    failures=$((failures + 1))
 fi
 
 # An authenticated user outside the partner role must see nothing rather than be refused:
@@ -823,6 +857,77 @@ WSPROBE
     else
         echo "✗ $INSURER — the zn room answered '$zn_ws', expected a binary frame"
         failures=$((failures + 1))
+    fi
+
+    # -----------------------------------------------------------------------------------------
+    # The coordinator, and the compartment nobody else is in.
+    #
+    # Every audience so far is a fact about the case — who is on it, who handles a section. The
+    # internal control actions are not: they are a realm-role test, resolved against the ID token,
+    # and they are the one compartment whose audience no partner can ever match. So the same
+    # assertion the farma block makes is made again from the other end — the values exist, one
+    # persona has them, and none of the four partners' responses contain them anywhere.
+    # -----------------------------------------------------------------------------------------
+
+    coordinator_form=$(as "$COORDINATOR" "$PP/api/v1/cases/$CASE_ID/form" || true)
+    read -r zin_intern zin_profiel zin_fms <<<"$(printf '%s' "$coordinator_form" | python3 -c '
+import sys, json
+c = {x["key"]: x for x in json.load(sys.stdin)["compartments"]}
+print(c["intern"]["access"], c["profiel"]["access"], c["fms"]["access"])' || true)"
+
+    if [ "${zin_intern:-}" = "write" ] && [ "${zin_profiel:-}" = "write" ] && [ "${zin_fms:-}" = "read" ]; then
+        echo "✓ $COORDINATOR — writes intern and the product profile, reads the fms section"
+    else
+        echo "✗ $COORDINATOR — intern '${zin_intern:-}', profiel '${zin_profiel:-}', fms '${zin_fms:-}'," \
+             "expected write, write and read"
+        failures=$((failures + 1))
+    fi
+
+    # Read from the coordinator's own view rather than from the seed file, so this cannot quietly
+    # stop testing anything. Every cell of every internal row, since any of them would be a leak.
+    intern_values=$(printf '%s' "$coordinator_form" | python3 -c '
+import sys, json
+c = {x["key"]: x for x in json.load(sys.stdin)["compartments"]}
+rows = json.loads(c["intern"]["waarden"]).get("controlActionsIntern") or []
+print("\n".join(v for row in rows for v in row.values() if isinstance(v, str) and v.strip()))' || true)
+
+    if [ -z "$intern_values" ]; then
+        echo "✗ $COORDINATOR — the intern compartment is empty; the seed has changed"
+        failures=$((failures + 1))
+    else
+        intern_leaks=0
+        intern_scanned=0
+        for partner in "${USERS_SEEN[@]}"; do
+            [ "$partner" = "$COORDINATOR" ] && continue
+            # A partner off this case is refused the form outright, which is a stronger answer
+            # still — and the body of that refusal is not a form to scan.
+            [ "$(fetch_status "$partner" "/api/v1/cases/$CASE_ID/form")" = "200" ] || continue
+            partner_form=$(cat "$jar_dir/last.json")
+
+            partner_intern=$(printf '%s' "$partner_form" | python3 -c '
+import sys, json
+c = {x["key"]: x for x in json.load(sys.stdin)["compartments"]}
+print(c["intern"]["access"] if "intern" in c else "absent")' || true)
+            if [ "$partner_intern" != "none" ]; then
+                echo "✗ $partner — intern reads '$partner_intern', expected none"
+                failures=$((failures + 1))
+            fi
+
+            intern_scanned=$((intern_scanned + 1))
+            while IFS= read -r value; do
+                [ -z "$value" ] && continue
+                case "$partner_form" in *"$value"*) intern_leaks=$((intern_leaks + 1)) ;; esac
+            done <<<"$intern_values"
+        done
+
+        if [ "$intern_leaks" -eq 0 ] && [ "$intern_scanned" -gt 0 ]; then
+            echo "✓ none of $(printf '%s\n' "$intern_values" | wc -l | tr -d ' ') internal values" \
+                 "appear in any of $intern_scanned partner form responses"
+        else
+            echo "✗ $intern_leaks internal value(s) reached a partner's form response," \
+                 "over $intern_scanned response(s)"
+            failures=$((failures + 1))
+        fi
     fi
 
     # -----------------------------------------------------------------------------------------

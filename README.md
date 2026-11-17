@@ -85,12 +85,12 @@ Either way, run the bootstrap once the world is up:
 ```
 
 `smoke.sh` is the acceptance test for the whole slice: if it prints `All checks passed`, the
-claim the demo makes is true of the running system. It drives the real Keycloak login for all four
+claim the demo makes is true of the running system. It drives the real Keycloak login for all five
 personas and then asserts, end to end against the running stack:
 
 | | |
 |---|---|
-| the case list | each persona sees exactly their own cases, at least two see *different* ones, an anonymous request is 401 |
+| the case list | each partner sees exactly their own cases, at least two see *different* ones, the coördinator sees a strict superset of both, an anonymous request is 401 |
 | case detail | a participant opens a case and gets its `Betrokken:` line; a non-participant is 403; anonymous is 401 |
 | the Documenten tab | the seeded files are listed, download byte for byte, and a resource id is refused through a case it is not attached to |
 | upload | a partner uploads, a *second* partner sees the row in their own session, the same POST without `X-XSRF-TOKEN` is refused, and a non-participant cannot upload at all |
@@ -120,9 +120,14 @@ minutes beforehand and the list of things this build deliberately does not do.
 | `m.devries@neurologie.nl` | Beroepsvereniging Neurologie | 3 |
 | `s.bakker@zn.nl` | Zorgverzekeraars Nederland | 3 |
 | `p.willems@hoofdpijnvereniging.nl` | Patiëntenvereniging Hoofdpijn | 2 |
+| `r.dekker@zinl.nl` | Zorginstituut Nederland (coördinator) | 4 |
 
-Password for all four: `demo`. There is no persona switcher — run them in separate browser
-profiles side by side, which shows two partners' views at the same time instead of alternating.
+Password for all five: `demo`. The coördinator is on no case's `participants`: they see every case
+of the definition through a second Valtimo role whose permissions carry no condition at all, which
+is why their list is a superset of everyone else's rather than another slice of it.
+
+There is no persona switcher — run them in separate browser profiles side by side, which shows two
+partners' views at the same time instead of alternating.
 
 In the demo profile, `POST /api/demo/reset` re-runs the bootstrap script from inside the
 `pp-backend` container, restoring the seed data after cases have been changed in the Valtimo UI —
@@ -140,14 +145,14 @@ the route does not exist outside the demo image. Every other non-GET in the app 
 
 Every secret here is a throwaway fixture, committed on purpose so that one `docker compose up`
 reproduces the demo with no out-of-band setup: the Keycloak realm export
-(`imports/keycloak/realm.json`) carries the `partner-portal` client secret and all four persona
+(`imports/keycloak/realm.json`) carries the `partner-portal` client secret and all five persona
 passwords, `docker-compose.yaml` carries Valtimo's m2m client secret, the plugin encryption key
 and the object store's access and secret keys, and `backend/src/main/resources/application.yml`
 repeats the client secret as a default. None of them is a credential for anything that exists
 outside this repository, and none of them is reachable from outside a developer's laptop.
 
 They are also the reason this is not a template for anything real. A deployment would take all
-of them from the environment (every one is already `${VAR:-default}`-shaped), and the four
+of them from the environment (every one is already `${VAR:-default}`-shaped), and the five
 personas, the case definition and the seed cases under `valtimo-bootstrap/` are invented — see
 `docs/demo.md`. The portal is a POC for the ZIN IMS/TSG tender and is meant to be thrown away.
 

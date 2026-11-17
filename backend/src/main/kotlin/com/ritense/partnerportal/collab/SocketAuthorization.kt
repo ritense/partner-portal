@@ -57,7 +57,8 @@ class SocketAuthorization(
 
         return try {
             val case = valtimo.searchCasesAs(token).firstOrNull { it.id == caseId } ?: return SocketVerdict.DENIED
-            if (access.recheck(room, case, CurrentUser.usernameOf(identity.principal), token) == FormAccess.NONE) {
+            val username = CurrentUser.usernameOf(identity.principal)
+            if (access.recheck(room, case, username, CurrentUser.realmRolesOf(identity.principal), token) == FormAccess.NONE) {
                 SocketVerdict.DENIED
             } else {
                 SocketVerdict.ALLOWED

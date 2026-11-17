@@ -75,6 +75,25 @@
           ]
         }
       ]
+    },
+    {
+      "key": "intern",
+      "titel": "Beheersacties intern",
+      "audience": {"write": ["role:ROLE_ZIN_COORDINATOR"], "read": []},
+      "velden": [
+        {
+          "key": "controlActionsIntern",
+          "pointer": "/controlActionsIntern",
+          "label": "Beheersacties intern",
+          "type": "rijen",
+          "kolommen": [
+            {"key": "actie", "label": "Actie"},
+            {"key": "eigenaar", "label": "Eigenaar"},
+            {"key": "status", "label": "Status"},
+            {"key": "deadline", "label": "Deadline"}
+          ]
+        }
+      ]
     }
   ]
 }

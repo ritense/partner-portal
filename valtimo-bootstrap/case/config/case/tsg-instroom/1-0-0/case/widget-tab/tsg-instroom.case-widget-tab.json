@@ -562,6 +562,52 @@
                         }
                     ]
                 }
+            },
+            {
+                "key": "intern-controlActionsIntern",
+                "type": "table",
+                "title": "Beheersacties intern (portaal)",
+                "width": 4,
+                "highContrast": false,
+                "properties": {
+                    "collection": "doc:/controlActionsIntern",
+                    "defaultPageSize": 200,
+                    "firstColumnAsTitle": true,
+                    "columns": [
+                        {
+                            "key": "actie",
+                            "title": "Actie",
+                            "value": "actie",
+                            "displayProperties": {
+                                "type": "text"
+                            }
+                        },
+                        {
+                            "key": "eigenaar",
+                            "title": "Eigenaar",
+                            "value": "eigenaar",
+                            "displayProperties": {
+                                "type": "text"
+                            }
+                        },
+                        {
+                            "key": "status",
+                            "title": "Status",
+                            "value": "status",
+                            "displayProperties": {
+                                "type": "text"
+                            }
+                        },
+                        {
+                            "key": "deadline",
+                            "title": "Deadline",
+                            "value": "deadline",
+                            "displayProperties": {
+                                "type": "text"
+                            }
+                        }
+                    ]
+                }
             }
         ]
     }

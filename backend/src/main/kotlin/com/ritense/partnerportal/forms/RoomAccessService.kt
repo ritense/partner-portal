@@ -56,7 +56,7 @@ class RoomAccessService(
 
         return runCatching {
             val case = access.requireVisible(room.caseId.toString())
-            forCompartment(case, compartmentKey, CurrentUser.username(), valtimo.formValues(case.id))
+            forCompartment(case, compartmentKey, CurrentUser.username(), CurrentUser.realmRoles(), valtimo.formValues(case.id))
         }.onFailure { logger.info { "Refusing a socket on compartment $compartmentKey of room $roomId: ${it.message}" } }
             .getOrDefault(FormAccess.NONE)
     }
@@ -70,21 +70,23 @@ class RoomAccessService(
         room: PpRoom,
         case: ValtimoCaseRow,
         username: String,
+        roles: Set<String>,
         accessToken: String,
     ): FormAccess {
         val compartmentKey = room.compartmentKey ?: return FormAccess.WRITE
-        return forCompartment(case, compartmentKey, username, valtimo.formValuesAs(case.id, accessToken))
+        return forCompartment(case, compartmentKey, username, roles, valtimo.formValuesAs(case.id, accessToken))
     }
 
     private fun forCompartment(
         case: ValtimoCaseRow,
         compartmentKey: String,
         username: String,
+        roles: Set<String>,
         values: JsonNode,
     ): FormAccess {
         val definition = definitions.forCaseDefinition(props.case.definitionKey)
         val compartment = definition.compartment(compartmentKey) ?: return FormAccess.NONE
-        return access.accessFor(compartment, access.contextOf(case, definition, values), username) ?: FormAccess.NONE
+        return access.accessFor(compartment, access.contextOf(case, definition, values), username, roles) ?: FormAccess.NONE
     }
 
     private companion object {

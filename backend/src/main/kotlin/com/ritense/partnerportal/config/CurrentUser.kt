@@ -39,5 +39,21 @@ object CurrentUser {
             ?: authentication?.name
             ?: UNKNOWN
 
+    /** What a `role:` audience clause is tested against. */
+    fun realmRoles(): Set<String> = realmRolesOf(SecurityContextHolder.getContext().authentication)
+
+    /**
+     * Keycloak's realm roles, off the ID token's `realm_access.roles`. An absent claim is an
+     * empty set rather than a failure: every caller's next question is "is this one role in
+     * there", and for a partner the honest answer to that is no.
+     */
+    fun realmRolesOf(authentication: Authentication?): Set<String> {
+        val realmAccess = (authentication?.principal as? OidcUser)?.claims?.get(REALM_ACCESS) as? Map<*, *> ?: return emptySet()
+        val roles = realmAccess[ROLES] as? Collection<*> ?: return emptySet()
+        return roles.filterIsInstance<String>().toSet()
+    }
+
     private const val UNKNOWN = "unknown"
+    private const val REALM_ACCESS = "realm_access"
+    private const val ROLES = "roles"
 }

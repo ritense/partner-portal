@@ -70,14 +70,21 @@ rm -f /tmp/$KEY.case.zip
 api -X POST -F "file=@/tmp/$KEY.case.zip" "$VALTIMO/api/management/v1/case/import"
 echo
 
-# 2. The role. 409 when it already exists, which is fine.
-echo "→ creating ROLE_EXTERNAL_PARTNER"
-api -X POST -H 'Content-Type: application/json' \
-    -d '{"roleKey":"ROLE_EXTERNAL_PARTNER"}' \
-    "$VALTIMO/api/management/v1/roles" || true
-echo
+# 2. The roles. 409 when one already exists, which is fine.
+#
+#    Two of them, and they answer the case-visibility question differently: a partner sees the
+#    cases that name them, a coordinator sees every case of the definition. That difference is
+#    the empty `conditions` in role-zin-coordinator.json, and it is the first thing in this stack
+#    that $.participants does not decide.
+echo "→ creating the portal roles"
+for role in ROLE_EXTERNAL_PARTNER ROLE_ZIN_COORDINATOR; do
+  api -X POST -H 'Content-Type: application/json' \
+      -d "{\"roleKey\":\"$role\"}" \
+      "$VALTIMO/api/management/v1/roles" > /dev/null || true
+  echo "   $role"
+done
 
-# 3. Its permissions. Full replace of this role's rows only, in one transaction.
+# 3. Their permissions. Full replace of one role's rows per call, each in one transaction.
 #
 #    `modify` on JsonSchemaDocument is what lets a partner put a file on a case:
 #    POST /api/v1/document/{id}/resource/{id} authorizes MODIFY on the *document*, not on any
@@ -94,37 +101,83 @@ echo "→ pushing permissions"
 api -X PUT -H 'Content-Type: application/json' \
     --data-binary @permissions/role-external-partner.json \
     "$VALTIMO/api/management/v1/roles/ROLE_EXTERNAL_PARTNER/permissions" > /dev/null
+api -X PUT -H 'Content-Type: application/json' \
+    --data-binary @permissions/role-zin-coordinator.json \
+    "$VALTIMO/api/management/v1/roles/ROLE_ZIN_COORDINATOR/permissions" > /dev/null
 
-# 3b. ROLE_USER on each partner persona.
+# 3b. The Keycloak side: the personas, their realm roles, and the claim that carries them.
 #
-#     Valtimo's s3-resource module gates its whole REST surface — the pre-signed URL, the
-#     registration and the resource lookup — on hasAuthority('ROLE_USER') at the HTTP layer,
-#     before PBAC is consulted at all. Without it a partner's token gets a bare 403 that no
-#     permission entry can lift. ROLE_USER carries no PBAC rows of its own in this stack, so it
-#     grants route access and nothing else; every case-scoped decision stays with
-#     ROLE_EXTERNAL_PARTNER.
+#     imports/keycloak/realm.json already describes all of it, but --import-realm only imports
+#     into an empty Keycloak database, so an existing stack would never pick any of it up.
+#     Everything below is reconciled here instead, and every call is idempotent.
 #
-#     imports/keycloak/realm.json already lists the role on all four personas, but
-#     --import-realm only imports into an empty Keycloak database, so an existing stack would
-#     never pick it up. Reconciling here keeps one command enough.
-echo "→ ensuring ROLE_USER on the partner personas"
+#     ROLE_USER is what gets a persona past Valtimo's s3-resource module, which gates its whole
+#     REST surface — the pre-signed URL, the registration and the resource lookup — on
+#     hasAuthority('ROLE_USER') at the HTTP layer, before PBAC is consulted at all. Without it a
+#     token gets a bare 403 that no permission entry can lift. It carries no PBAC rows of its own
+#     in this stack, so it grants route access and nothing else; every case-scoped decision stays
+#     with the two roles above.
+echo "→ ensuring the portal personas in Keycloak"
 KC_ADMIN=$(curl -fsS -d client_id=admin-cli -d grant_type=password \
              -d "username=${KEYCLOAK_ADMIN:-admin}" -d "password=${KEYCLOAK_ADMIN_PASSWORD:-admin}" \
              "$KEYCLOAK/realms/master/protocol/openid-connect/token" \
            | python3 -c 'import sys,json;print(json.load(sys.stdin)["access_token"])')
 kc() { curl -fsS -H "Authorization: Bearer $KC_ADMIN" "$@"; }
+
+# kc_create <what> <url> <json>  — a POST that is allowed to find its object already there, and
+# allowed nothing else: 409 is the ordinary answer on every run but the first, while a 401 or a
+# 400 would otherwise sail past and leave a persona nobody can log in as.
+kc_create() {
+  local what=$1 url=$2 body=$3 code
+  code=$(curl -sS -o /dev/null -w '%{http_code}' -X POST \
+         -H "Authorization: Bearer $KC_ADMIN" -H 'Content-Type: application/json' \
+         -d "$body" "$url")
+  case "$code" in
+    200|201|204|409) ;;
+    *) echo "   could not create $what (HTTP $code)" >&2; exit 1 ;;
+  esac
+}
+
+kc_create "ROLE_ZIN_COORDINATOR" "$KEYCLOAK/admin/realms/valtimo/roles" \
+  '{"name":"ROLE_ZIN_COORDINATOR","description":"Zorginstituut coordinator in the Partner Portal"}'
+
+kc_create "the coordinator persona" "$KEYCLOAK/admin/realms/valtimo/users" \
+  '{"username":"r.dekker@zinl.nl","email":"r.dekker@zinl.nl","firstName":"Ruben",
+    "lastName":"Dekker","enabled":true,"emailVerified":true,
+    "attributes":{"organisatie":["Zorginstituut Nederland"]},
+    "credentials":[{"type":"password","value":"demo","temporary":false}]}'
+
+# The portal reads a coordinator's role off the ID token, because that is the only token it holds
+# as claims: it makes no userinfo call. Keycloak's stock `realm roles` mapper writes
+# realm_access.roles into the *access* token alone, so the portal's own client needs a second
+# mapper for the same claim. Without it `role:` matches nobody and the coordinator opens a form
+# with no writable compartment in it.
+PP_CLIENT=$(kc "$KEYCLOAK/admin/realms/valtimo/clients?clientId=partner-portal" \
+          | python3 -c 'import sys,json;print(json.load(sys.stdin)[0]["id"])')
+kc_create "the realm-roles id-token mapper" \
+  "$KEYCLOAK/admin/realms/valtimo/clients/$PP_CLIENT/protocol-mappers/models" \
+  '{"name":"realm roles (id token)","protocol":"openid-connect",
+    "protocolMapper":"oidc-usermodel-realm-role-mapper",
+    "config":{"claim.name":"realm_access.roles","jsonType.label":"String",
+              "multivalued":"true","id.token.claim":"true","access.token.claim":"false"}}'
+
 ROLE_USER_JSON=$(kc "$KEYCLOAK/admin/realms/valtimo/roles/ROLE_USER")
+ROLE_EXTERNAL_PARTNER_JSON=$(kc "$KEYCLOAK/admin/realms/valtimo/roles/ROLE_EXTERNAL_PARTNER")
+ROLE_ZIN_COORDINATOR_JSON=$(kc "$KEYCLOAK/admin/realms/valtimo/roles/ROLE_ZIN_COORDINATOR")
 kc "$KEYCLOAK/admin/realms/valtimo/users?max=200" \
   | python3 -c 'import sys,json
 for u in json.load(sys.stdin):
     print(u["id"], u["username"])' \
   | while read -r uid username; do
       case "$username" in
-        *@farmabv.nl|*@neurologie.nl|*@zn.nl|*@hoofdpijnvereniging.nl) ;;
+        *@farmabv.nl|*@neurologie.nl|*@zn.nl|*@hoofdpijnvereniging.nl)
+          portal_role=$ROLE_EXTERNAL_PARTNER_JSON ;;
+        *@zinl.nl)
+          portal_role=$ROLE_ZIN_COORDINATOR_JSON ;;
         *) continue ;;
       esac
-      # Idempotent: Keycloak answers 204 whether or not the mapping was already there.
-      kc -X POST -H 'Content-Type: application/json' -d "[$ROLE_USER_JSON]" \
+      # Idempotent: Keycloak answers 204 whether or not the mappings were already there.
+      kc -X POST -H 'Content-Type: application/json' -d "[$ROLE_USER_JSON,$portal_role]" \
          "$KEYCLOAK/admin/realms/valtimo/users/$uid/role-mappings/realm" > /dev/null
       echo "   $username"
     done

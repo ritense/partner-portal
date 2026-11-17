@@ -79,27 +79,30 @@ class FormAccessService(
         compartment: FormCompartment,
         context: FormContext,
         username: String,
+        roles: Set<String>,
     ): FormAccess? {
         if (compartment.sectie != null && compartment.sectie !in context.sections) return null
 
         return when {
-            compartment.audience.write.any { matches(it, compartment, context, username) } -> FormAccess.WRITE
-            compartment.audience.read.any { matches(it, compartment, context, username) } -> FormAccess.READ
+            compartment.audience.write.any { matches(it, compartment, context, username, roles) } -> FormAccess.WRITE
+            compartment.audience.read.any { matches(it, compartment, context, username, roles) } -> FormAccess.READ
             else -> FormAccess.NONE
         }
     }
 
-    // A `role:` clause matches nobody: the portal has one Valtimo role and it is not a coordinator
-    // one, so the compartments reserved for the Zorginstituut currently have no writer at all.
+    // The realm roles come off the token rather than out of the case: a coordinator is not a
+    // participant of anything, which is the whole difference between the two roles.
     private fun matches(
         clause: String,
         compartment: FormCompartment,
         context: FormContext,
         username: String,
+        roles: Set<String>,
     ): Boolean =
-        when (clause) {
-            FormAudience.OWNER -> context.behandelaars[compartment.sectie] == username
-            FormAudience.PARTICIPANTS -> username in context.participants
+        when {
+            clause == FormAudience.OWNER -> context.behandelaars[compartment.sectie] == username
+            clause == FormAudience.PARTICIPANTS -> username in context.participants
+            clause.startsWith(FormAudience.ROLE_PREFIX) -> clause.removePrefix(FormAudience.ROLE_PREFIX) in roles
             else -> false
         }
 }

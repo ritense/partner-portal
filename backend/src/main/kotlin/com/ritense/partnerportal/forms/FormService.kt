@@ -63,7 +63,7 @@ class FormService(
         return CaseFormDto(
             compartments =
                 form.definition.compartments.mapNotNull { compartment ->
-                    val granted = access.accessFor(compartment, form.context, form.username) ?: return@mapNotNull null
+                    val granted = access.accessFor(compartment, form.context, form.username, form.roles) ?: return@mapNotNull null
                     val room = roomFor(form.caseUuid, compartment.key)
                     toDto(form, compartment, granted, room, room.readyOn, room.readyBy)
                 },
@@ -128,6 +128,7 @@ class FormService(
             values = values,
             context = access.contextOf(case, definition, values),
             username = CurrentUser.username(),
+            roles = CurrentUser.realmRoles(),
         )
     }
 
@@ -139,7 +140,7 @@ class FormService(
         // A section this form does not have makes the whole path a 404, answered with the same
         // neutral body a case nobody may see gets.
         val compartment = form.definition.compartment(sectionKey) ?: throw CaseNotFoundException(caseId)
-        val granted = access.accessFor(compartment, form.context, form.username)
+        val granted = access.accessFor(compartment, form.context, form.username, form.roles)
         if (granted != FormAccess.WRITE) {
             throw AccessDeniedException("$sectionKey is not writable by the current user")
         }
@@ -259,6 +260,7 @@ class FormService(
         val values: JsonNode,
         val context: FormContext,
         val username: String,
+        val roles: Set<String>,
     )
 
     private companion object {

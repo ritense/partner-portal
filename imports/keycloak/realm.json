@@ -195,6 +195,12 @@
         "description": "External partner in the Partner Portal",
         "composite": true,
         "composites": { "realm": ["ROLE_USER"] }
+      },
+      {
+        "name": "ROLE_ZIN_COORDINATOR",
+        "description": "Zorginstituut coordinator in the Partner Portal",
+        "composite": true,
+        "composites": { "realm": ["ROLE_USER"] }
       }
     ],
     "client": {
@@ -1008,6 +1014,31 @@
         "ROLE_USER",
         "default-roles-valtimo"
       ]
+    },
+    {
+      "username": "r.dekker@zinl.nl",
+      "email": "r.dekker@zinl.nl",
+      "firstName": "Ruben",
+      "lastName": "Dekker",
+      "emailVerified": true,
+      "enabled": true,
+      "attributes": {
+        "organisatie": [
+          "Zorginstituut Nederland"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "demo",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "ROLE_ZIN_COORDINATOR",
+        "ROLE_USER",
+        "default-roles-valtimo"
+      ]
     }
   ],
   "scopeMappings": [
@@ -1514,6 +1545,19 @@
             "id.token.claim": "true",
             "access.token.claim": "true",
             "userinfo.token.claim": "true"
+          }
+        },
+        {
+          "name": "realm roles (id token)",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "claim.name": "realm_access.roles",
+            "jsonType.label": "String",
+            "multivalued": "true",
+            "id.token.claim": "true",
+            "access.token.claim": "false"
           }
         }
       ]

@@ -137,6 +137,11 @@ partnerportal:
             { organisation: "Zorgverzekeraars Nederland", role: "zorgverzekeraars", name: "S. Bakker" }
         "[p.willems@hoofdpijnvereniging.nl]":
             { organisation: "Patiëntenvereniging Hoofdpijn", role: "patiëntenorganisatie", name: "P. Willems" }
+        # Not on any case's `$.participants` — a coordinator sees every case of the definition
+        # through their role instead, so this entry only ever names them, in the presence bar and
+        # in a gereedmelding. The `Betrokken:` line is unaffected: it reads the document.
+        "[r.dekker@zinl.nl]":
+            { organisation: "Zorginstituut Nederland", role: "coördinator", name: "R. Dekker" }
 
 management:
     endpoints:
