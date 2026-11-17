@@ -13,15 +13,17 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import {useCallback, useMemo, useRef} from 'react'
+import {useCallback, useMemo, useRef, useState} from 'react'
 import {useTranslation} from 'react-i18next'
 import {SkeletonText} from '@carbon/react'
 import * as Y from 'yjs'
+import {useCaseDetail} from '@/api/cases'
 import {useCurrentUser} from '@/api/currentUser'
 import {finaliseCaseForm, useCaseForm, useRefreshCaseForm} from '@/api/forms'
 import {EmptyState} from '@/components/EmptyState'
 import {ErrorState} from '@/components/ErrorState'
 import {baselineOf} from '@/pages/case-detail/baseline'
+import {CommentPanel} from '@/pages/case-detail/CommentPanel'
 import {FinaliseFormPanel} from '@/pages/case-detail/FinaliseFormPanel'
 import {FormCompartment} from '@/pages/case-detail/FormCompartment'
 import {LockedCompartment} from '@/pages/case-detail/LockedCompartment'
@@ -41,7 +43,8 @@ interface FormTabPanelProps {
 export function FormTabPanel({caseId}: FormTabPanelProps) {
     const {t} = useTranslation()
     const form = useCaseForm(caseId)
-    const refresh = useRefreshCaseForm(caseId)
+    const refreshForm = useRefreshCaseForm(caseId)
+    const caseDetail = useCaseDetail(caseId)
 
     const {user} = useCurrentUser()
     const me = useMemo<CollabUser | undefined>(
@@ -51,6 +54,20 @@ export function FormTabPanel({caseId}: FormTabPanelProps) {
                 : undefined,
         [user],
     )
+
+    const organisations = useMemo(
+        () => [...new Set((caseDetail.data?.participants ?? []).map((p) => p.organisation))],
+        [caseDetail.data],
+    )
+
+    // One counter for every room: a nudge says only that something changed.
+    const [revision, setRevision] = useState(0)
+    const refresh = useCallback(() => {
+        refreshForm()
+        setRevision((previous) => previous + 1)
+    }, [refreshForm])
+
+    const [discussing, setDiscussing] = useState<string>()
 
     // A ref rather than state: a room arriving must not re-render the compartments and drop a doc.
     const rooms = useRef(new Map<string, RoomState>())
@@ -86,6 +103,9 @@ export function FormTabPanel({caseId}: FormTabPanelProps) {
         return <EmptyState title={t('caseDetail.risicoduiding.empty')} />
     }
 
+    const joined = form.data.compartments.filter((compartment) => compartment.access !== 'none')
+    const active = joined.find((compartment) => compartment.key === discussing) ?? joined[0]
+
     return (
         <div className="form-tab">
             <div className="form-tab__heading">
@@ -105,26 +125,46 @@ export function FormTabPanel({caseId}: FormTabPanelProps) {
                 </p>
             )}
 
-            {form.data.compartments.map((compartment) =>
-                // Two components, not one branching inside: a hook cannot be skipped, and the
-                // claim rests on this browser never opening that compartment's socket.
-                compartment.access === 'none' ? (
-                    <LockedCompartment key={compartment.roomId} compartment={compartment} />
-                ) : (
-                    <FormCompartment
-                        key={compartment.roomId}
-                        caseId={caseId}
-                        compartment={compartment}
-                        me={me}
-                        onChanged={refresh}
-                        onRoom={register}
+            <div className="form-tab__body">
+                <div className="form-tab__compartments">
+                    {form.data.compartments.map((compartment) =>
+                        // Two components, not one branching inside: a hook cannot be skipped, and
+                        // the claim rests on this browser never opening that compartment's socket.
+                        compartment.access === 'none' ? (
+                            <LockedCompartment key={compartment.roomId} compartment={compartment} />
+                        ) : (
+                            <FormCompartment
+                                key={compartment.roomId}
+                                caseId={caseId}
+                                compartment={compartment}
+                                me={me}
+                                discussing={compartment.key === active?.key}
+                                onChanged={refresh}
+                                onDiscuss={setDiscussing}
+                                onRoom={register}
+                            />
+                        ),
+                    )}
+
+                    {form.data.mayFinalise && (
+                        <FinaliseFormPanel form={form.data} onFinalise={finalise} />
+                    )}
+
+                    <p className="form-tab__note">{t('caseDetail.risicoduiding.note')}</p>
+                </div>
+
+                {active && (
+                    <CommentPanel
+                        // Keyed on the room, so a half-typed remark does not follow the reader to
+                        // another compartment — where a different audience would read it.
+                        key={active.roomId}
+                        roomId={active.roomId}
+                        organisations={organisations}
+                        revision={revision}
+                        scope={active.titel}
                     />
-                ),
-            )}
-
-            {form.data.mayFinalise && <FinaliseFormPanel form={form.data} onFinalise={finalise} />}
-
-            <p className="form-tab__note">{t('caseDetail.risicoduiding.note')}</p>
+                )}
+            </div>
         </div>
     )
 }

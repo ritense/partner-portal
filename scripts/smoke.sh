@@ -647,7 +647,7 @@ print(snap.get("versie", "-"), snap.get("editable", "-"), live.get("versie", "-"
             --data-binary "$(python3 -c '
 import json, sys
 print(json.dumps({"body": sys.argv[1]}))' "$COMMENT_BODY")" \
-            "$PP/api/v1/documents/$first/comments")
+            "$PP/api/v1/rooms/$first/comments")
 
         if [ "$posted" = "201" ]; then
             read -r comment_author comment_label <<<"$(python3 -c '
@@ -667,7 +667,7 @@ print(d["author"], d["authorLabel"].replace(" ", "_"))' "$jar_dir/comment.json")
             failures=$((failures + 1))
         fi
 
-        read -r seen unread <<<"$(as "$OTHER_MEMBER" "$PP/api/v1/documents/$first/comments" \
+        read -r seen unread <<<"$(as "$OTHER_MEMBER" "$PP/api/v1/rooms/$first/comments" \
             | python3 -c '
 import sys, json
 d = json.load(sys.stdin)
@@ -680,12 +680,12 @@ print(len(d["comments"]), d["unreadCount"])' || echo "0 0")"
         fi
 
         as "$OTHER_MEMBER" -o /dev/null -X POST -H "X-XSRF-TOKEN: $(csrf "$OTHER_MEMBER")" \
-            "$PP/api/v1/documents/$first/comments/read"
-        after_read=$(as "$OTHER_MEMBER" "$PP/api/v1/documents/$first/comments" \
+            "$PP/api/v1/rooms/$first/comments/read"
+        after_read=$(as "$OTHER_MEMBER" "$PP/api/v1/rooms/$first/comments" \
             | python3 -c 'import sys,json;print(json.load(sys.stdin)["unreadCount"])' || echo -1)
         # And unread for one reader is not unread for everyone: the author's own count was never
         # anything but zero, because writing something is reading it.
-        author_unread=$(as "$MEMBER" "$PP/api/v1/documents/$first/comments" \
+        author_unread=$(as "$MEMBER" "$PP/api/v1/rooms/$first/comments" \
             | python3 -c 'import sys,json;print(json.load(sys.stdin)["unreadCount"])' || echo -1)
         if [ "$after_read" = "0" ] && [ "$author_unread" = "0" ]; then
             echo "✓ marking the thread read clears it for that reader alone"
@@ -695,11 +695,11 @@ print(len(d["comments"]), d["unreadCount"])' || echo "0 0")"
             failures=$((failures + 1))
         fi
 
-        outsider_comments=$(status "$OUTSIDER" "/api/v1/documents/$first/comments")
+        outsider_comments=$(status "$OUTSIDER" "/api/v1/rooms/$first/comments")
         outsider_post=$(curl -sS -o /dev/null -w '%{http_code}' -X POST \
             -b "$jar_dir/$OUTSIDER.jar" -H "X-XSRF-TOKEN: $(csrf "$OUTSIDER")" \
             -H 'Content-Type: application/json' --data-binary '{"body":"mag ik meelezen?"}' \
-            "$PP/api/v1/documents/$first/comments")
+            "$PP/api/v1/rooms/$first/comments")
         if [ "$outsider_comments" = "403" ] && [ "$outsider_post" = "403" ]; then
             echo "✓ $OUTSIDER — can neither read nor write the thread ($outsider_comments/$outsider_post)"
         else
@@ -851,6 +851,58 @@ WSPROBE
         echo "✓ $INSURER — their own zn room syncs ($zn_ws)"
     else
         echo "✗ $INSURER — the zn room answered '$zn_ws', expected a binary frame"
+        failures=$((failures + 1))
+    fi
+
+    # -----------------------------------------------------------------------------------------
+    # The discussion inherits the compartment's audience.
+    #
+    # A thread hangs off a room, so "may I read this thread" is "am I in this room" — the question
+    # the handshake above just answered with a 1008. All three directions, because a read path and
+    # a write path that disagree is exactly how a confidential remark leaks, and two controls
+    # beside them, because three refusals on their own would also pass if nothing worked at all.
+    # -----------------------------------------------------------------------------------------
+
+    # comments_status <persona> <room> <list|post|read> [body] — the HTTP status of that call.
+    comments_status() {
+        case "$3" in
+            list) status "$1" "/api/v1/rooms/$2/comments" ;;
+            post)
+                curl -sS -o /dev/null -w '%{http_code}' -X POST -b "$jar_dir/$1.jar" \
+                    -H "X-XSRF-TOKEN: $(csrf "$1")" -H 'Content-Type: application/json' \
+                    --data-binary "$(python3 -c '
+import json, sys
+print(json.dumps({"body": sys.argv[1]}))' "${4:-mag ik meelezen?}")" \
+                    "$PP/api/v1/rooms/$2/comments"
+                ;;
+            read)
+                curl -sS -o /dev/null -w '%{http_code}' -X POST -b "$jar_dir/$1.jar" \
+                    -H "X-XSRF-TOKEN: $(csrf "$1")" "$PP/api/v1/rooms/$2/comments/read"
+                ;;
+        esac
+    }
+
+    farma_thread="$(comments_status "$INSURER" "$farma_room" list)/$(comments_status "$INSURER" "$farma_room" post)/$(comments_status "$INSURER" "$farma_room" read)"
+    if [ "$farma_thread" = "403/403/403" ]; then
+        echo "✓ $INSURER — refused the farma thread reading, writing and read-marking ($farma_thread)"
+    else
+        echo "✗ $INSURER — the farma thread answered $farma_thread, expected 403 three times"
+        failures=$((failures + 1))
+    fi
+
+    zn_thread="$(comments_status "$INSURER" "$zn_room" post "smoke.sh over de sectie zorgverzekeraar")/$(comments_status "$INSURER" "$zn_room" list)"
+    if [ "$zn_thread" = "201/200" ]; then
+        echo "✓ $INSURER — posts and reads in their own zn section's thread ($zn_thread)"
+    else
+        echo "✗ $INSURER — their own zn thread answered $zn_thread, expected 201/200"
+        failures=$((failures + 1))
+    fi
+
+    zin_farma_thread=$(comments_status "$COORDINATOR" "$farma_room" list)
+    if [ "$zin_farma_thread" = "200" ]; then
+        echo "✓ $COORDINATOR — reads the farma thread the insurer cannot ($zin_farma_thread)"
+    else
+        echo "✗ $COORDINATOR — the farma thread answered $zin_farma_thread, expected 200"
         failures=$((failures + 1))
     fi
 

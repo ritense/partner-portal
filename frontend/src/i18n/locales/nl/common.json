@@ -168,7 +168,7 @@
       "reply": "Reageren",
       "post": "Plaatsen",
       "mentionHint": "Typ @ om een organisatie te noemen",
-      "empty": "Er zijn nog geen opmerkingen bij dit document.",
+      "empty": "Er zijn hier nog geen opmerkingen.",
       "failed": "De opmerking kon niet worden geplaatst."
     },
     "errors": {

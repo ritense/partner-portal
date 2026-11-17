@@ -15,6 +15,7 @@
  */
 import {useEffect, useRef} from 'react'
 import {useTranslation} from 'react-i18next'
+import {Chat} from '@carbon/react/icons'
 import * as Y from 'yjs'
 import {claimDocumentImport} from '@/api/documentSession'
 import {markReady, withdrawReady} from '@/api/forms'
@@ -31,12 +32,23 @@ interface FormCompartmentProps {
     caseId: string
     compartment: FormCompartmentDto
     me: CollabUser | undefined
+    /** Whether the one comment panel beside the form is currently showing this room's thread. */
+    discussing: boolean
     onChanged: () => void
+    onDiscuss: (key: string) => void
     onRoom: (key: string, room: {doc: Y.Doc; values: Y.Map<unknown>} | undefined) => void
 }
 
 /** Nothing is writable before `synced`: Yjs merges the replay rather than replacing it. */
-export function FormCompartment({caseId, compartment, me, onChanged, onRoom}: FormCompartmentProps) {
+export function FormCompartment({
+    caseId,
+    compartment,
+    me,
+    discussing,
+    onChanged,
+    onDiscuss,
+    onRoom,
+}: FormCompartmentProps) {
     const {t} = useTranslation()
     const {values, doc, status, synced, peers, focus} = useCollaborativeForm(
         compartment.roomId,
@@ -57,7 +69,7 @@ export function FormCompartment({caseId, compartment, me, onChanged, onRoom}: Fo
     useClearReadyOnEdit(caseId, compartment, values, writable, onChanged)
 
     return (
-        <section className="form-compartment">
+        <section className={discussing ? 'form-compartment form-compartment--discussing' : 'form-compartment'}>
             <header className="form-compartment__header">
                 <h3>{compartment.titel}</h3>
                 <span className="form-compartment__status" role="status">
@@ -65,6 +77,15 @@ export function FormCompartment({caseId, compartment, me, onChanged, onRoom}: Fo
                         ? t('caseDetail.risicoduiding.readOnly')
                         : t(`caseDetail.risicoduiding.connection.${connectionKey(status, synced)}`)}
                 </span>
+                <button
+                    type="button"
+                    className="form-compartment__discuss"
+                    aria-pressed={discussing}
+                    onClick={() => onDiscuss(compartment.key)}
+                >
+                    <Chat size={16} />
+                    {t('caseDetail.opmerkingen.title')}
+                </button>
             </header>
 
             <div className="form-compartment__fields">

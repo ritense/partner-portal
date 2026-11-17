@@ -25,12 +25,12 @@ import com.ritense.partnerportal.api.generated.endpoint.GetCaseForm
 import com.ritense.partnerportal.api.generated.endpoint.GetCaseWidgetTab
 import com.ritense.partnerportal.api.generated.endpoint.GetCases
 import com.ritense.partnerportal.api.generated.endpoint.GetCurrentUser
-import com.ritense.partnerportal.api.generated.endpoint.ListDocumentComments
 import com.ritense.partnerportal.api.generated.endpoint.ListDocumentVersions
-import com.ritense.partnerportal.api.generated.endpoint.MarkDocumentCommentsRead
+import com.ritense.partnerportal.api.generated.endpoint.ListRoomComments
+import com.ritense.partnerportal.api.generated.endpoint.MarkRoomCommentsRead
 import com.ritense.partnerportal.api.generated.endpoint.MarkSectionReady
 import com.ritense.partnerportal.api.generated.endpoint.OpenDocumentSession
-import com.ritense.partnerportal.api.generated.endpoint.PostDocumentComment
+import com.ritense.partnerportal.api.generated.endpoint.PostRoomComment
 import com.ritense.partnerportal.api.generated.endpoint.WithdrawSectionReady
 import com.ritense.partnerportal.collab.CollabWebSocketConfig
 import com.ritense.partnerportal.documents.DocumentBinaryController
@@ -138,15 +138,15 @@ class SecurityConfig(
                     .authenticated()
                     .requestMatchers(HttpMethod.POST, CommitDocumentVersion.Handler.pathTemplate)
                     .authenticated()
-                    // Opmerkingen. Three calls against one document's thread, and `authenticated()`
-                    // is again all this chain decides — whether this user may see *this* case is
-                    // CommentService asking the one predicate, the same way every other endpoint
-                    // here does. The two POSTs carry the CSRF token like every other write.
-                    .requestMatchers(HttpMethod.GET, ListDocumentComments.Handler.pathTemplate)
+                    // Opmerkingen. Three calls against one room's thread, and `authenticated()`
+                    // is again all this chain decides — whether this user may be in *this* room is
+                    // CommentService asking, the same way every other endpoint here does. The two
+                    // POSTs carry the CSRF token like every other write.
+                    .requestMatchers(HttpMethod.GET, ListRoomComments.Handler.pathTemplate)
                     .authenticated()
-                    .requestMatchers(HttpMethod.POST, PostDocumentComment.Handler.pathTemplate)
+                    .requestMatchers(HttpMethod.POST, PostRoomComment.Handler.pathTemplate)
                     .authenticated()
-                    .requestMatchers(HttpMethod.POST, MarkDocumentCommentsRead.Handler.pathTemplate)
+                    .requestMatchers(HttpMethod.POST, MarkRoomCommentsRead.Handler.pathTemplate)
                     .authenticated()
                     // The Yjs relay. `authenticated()` is as far as this chain goes: whether this
                     // user may see *this* document's case is asked once at the handshake, inside

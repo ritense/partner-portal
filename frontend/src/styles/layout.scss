@@ -598,6 +598,35 @@
     background: var(--pp-nav-active-bg);
     font-size: 0.9375rem;
   }
+
+  // The thread sits beside the form, scoped to whichever compartment is selected.
+  &__body {
+    display: flex;
+    align-items: flex-start;
+    gap: 1.5rem;
+  }
+
+  &__compartments {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  // The list inside already bounds its own height, so this needs no max-height of its own.
+  .comment-panel {
+    position: sticky;
+    top: 1.5rem;
+  }
+
+  @media (max-width: 1056px) {
+    &__body {
+      flex-direction: column;
+    }
+
+    .comment-panel {
+      position: static;
+      align-self: stretch;
+    }
+  }
 }
 
 .finalise-form {
@@ -660,6 +689,31 @@
   &__status {
     font-size: 0.8125rem;
     color: var(--pp-text-muted);
+    margin-left: auto;
+  }
+
+  &__discuss {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.25rem 0.5rem;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    background: none;
+    font: inherit;
+    font-size: 0.8125rem;
+    color: var(--pp-link);
+    cursor: pointer;
+
+    &:hover {
+      background: var(--pp-nav-active-bg);
+    }
+
+    &[aria-pressed='true'] {
+      border-color: var(--pp-navy);
+      background: var(--pp-nav-active-bg);
+      color: var(--pp-navy);
+    }
   }
 
   &__fields {
@@ -667,6 +721,10 @@
     flex-direction: column;
     gap: 1.25rem;
     max-width: 48rem;
+  }
+
+  &--discussing {
+    border-color: var(--pp-navy);
   }
 
   &--locked {
@@ -1098,6 +1156,15 @@
     font-weight: 600;
     line-height: 1.5rem;
     text-align: center;
+  }
+
+  &__scope {
+    margin: 0;
+    padding: 0.5rem 1rem;
+    border-bottom: 1px solid var(--pp-border);
+    background: var(--pp-page-bg);
+    font-size: 0.8125rem;
+    color: var(--pp-text-muted);
   }
 
   &__badge {
