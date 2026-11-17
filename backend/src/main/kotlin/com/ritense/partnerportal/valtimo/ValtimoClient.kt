@@ -110,6 +110,32 @@ class ValtimoClient(
             .toBodilessEntity()
     }
 
+    /**
+     * Completes the task with its form data. Valtimo maps each field to the case through the
+     * form's own targetKeys and validates nothing else. A refusal is a 400 whose only content is
+     * "Unexpected error … referenceId", hence the errors list rather than a model.
+     */
+    fun submitTaskForm(
+        processLinkId: String,
+        documentId: String,
+        taskId: String,
+        data: JsonNode,
+    ): List<String> =
+        rest
+            .post()
+            .uri {
+                it
+                    .path("/api/v1/process-link/{id}/form/submission")
+                    .queryParam("documentId", documentId)
+                    .queryParam("taskInstanceId", taskId)
+                    .build(processLinkId)
+            }.contentType(MediaType.APPLICATION_JSON)
+            .body(data)
+            .retrieve()
+            .body(ValtimoSubmissionResult::class.java)
+            ?.errors
+            .orEmpty()
+
     /** The case audit's task completions: the only record of a finished task a partner may read. */
     fun completedTasks(caseId: String): List<ValtimoAuditEvent> =
         rest

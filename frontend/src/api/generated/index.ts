@@ -39,8 +39,10 @@ import type {
     GetCasesParams,
     GetTasksParams,
     PostCommentRequestDto,
+    SubmitTaskRequestDto,
     TaskDetailDto,
     TaskListDto,
+    TaskSubmittedDto,
 } from './models'
 
 import {customFetch} from '../mutator'
@@ -601,6 +603,139 @@ export const useClaimTask = <TError = ErrorResponseDto, TContext = unknown>(
     queryClient?: QueryClient,
 ): UseMutationResult<Awaited<ReturnType<typeof claimTask>>, TError, {taskId: string}, TContext> => {
     return useMutation(getClaimTaskMutationOptions(options), queryClient)
+}
+
+/**
+ * Completes the caller's own task. Only the keys of the task's own form are forwarded, and a file
+ value may only name a file the caller uploaded for this task. 409 when the task is not theirs
+ (yet); 422 when Valtimo refuses the submission.
+ */
+export type submitTaskResponse200 = {
+    data: TaskSubmittedDto
+    status: 200
+}
+
+export type submitTaskResponse400 = {
+    data: ErrorResponseDto
+    status: 400
+}
+
+export type submitTaskResponse403 = {
+    data: ErrorResponseDto
+    status: 403
+}
+
+export type submitTaskResponse404 = {
+    data: ErrorResponseDto
+    status: 404
+}
+
+export type submitTaskResponse409 = {
+    data: ErrorResponseDto
+    status: 409
+}
+
+export type submitTaskResponse422 = {
+    data: ErrorResponseDto
+    status: 422
+}
+
+export type submitTaskResponse500 = {
+    data: ErrorResponseDto
+    status: 500
+}
+
+export type submitTaskResponseSuccess = submitTaskResponse200 & {
+    headers: Headers
+}
+export type submitTaskResponseError = (
+    | submitTaskResponse400
+    | submitTaskResponse403
+    | submitTaskResponse404
+    | submitTaskResponse409
+    | submitTaskResponse422
+    | submitTaskResponse500
+) & {
+    headers: Headers
+}
+
+export type submitTaskResponse = submitTaskResponseSuccess | submitTaskResponseError
+
+export const getSubmitTaskUrl = (taskId: string) => {
+    return `/api/v1/tasks/${taskId}/submission`
+}
+
+export const submitTask = async (
+    taskId: string,
+    submitTaskRequestDto: SubmitTaskRequestDto,
+    options?: RequestInit,
+): Promise<submitTaskResponse> => {
+    return customFetch<submitTaskResponse>(getSubmitTaskUrl(taskId), {
+        ...options,
+        method: 'POST',
+        headers: {'Content-Type': 'application/json', ...options?.headers},
+        body: JSON.stringify(submitTaskRequestDto),
+    })
+}
+
+export const getSubmitTaskMutationOptions = <
+    TError = ErrorResponseDto,
+    TContext = unknown,
+>(options?: {
+    mutation?: UseMutationOptions<
+        Awaited<ReturnType<typeof submitTask>>,
+        TError,
+        {taskId: string; data: SubmitTaskRequestDto},
+        TContext
+    >
+    request?: SecondParameter<typeof customFetch>
+}): UseMutationOptions<
+    Awaited<ReturnType<typeof submitTask>>,
+    TError,
+    {taskId: string; data: SubmitTaskRequestDto},
+    TContext
+> => {
+    const mutationKey = ['submitTask']
+    const {mutation: mutationOptions, request: requestOptions} = options
+        ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+            ? options
+            : {...options, mutation: {...options.mutation, mutationKey}}
+        : {mutation: {mutationKey}, request: undefined}
+
+    const mutationFn: MutationFunction<
+        Awaited<ReturnType<typeof submitTask>>,
+        {taskId: string; data: SubmitTaskRequestDto}
+    > = (props) => {
+        const {taskId, data} = props ?? {}
+
+        return submitTask(taskId, data, requestOptions)
+    }
+
+    return {mutationFn, ...mutationOptions}
+}
+
+export type SubmitTaskMutationResult = NonNullable<Awaited<ReturnType<typeof submitTask>>>
+export type SubmitTaskMutationBody = SubmitTaskRequestDto
+export type SubmitTaskMutationError = ErrorResponseDto
+
+export const useSubmitTask = <TError = ErrorResponseDto, TContext = unknown>(
+    options?: {
+        mutation?: UseMutationOptions<
+            Awaited<ReturnType<typeof submitTask>>,
+            TError,
+            {taskId: string; data: SubmitTaskRequestDto},
+            TContext
+        >
+        request?: SecondParameter<typeof customFetch>
+    },
+    queryClient?: QueryClient,
+): UseMutationResult<
+    Awaited<ReturnType<typeof submitTask>>,
+    TError,
+    {taskId: string; data: SubmitTaskRequestDto},
+    TContext
+> => {
+    return useMutation(getSubmitTaskMutationOptions(options), queryClient)
 }
 
 export type getCurrentUserResponse200 = {

@@ -74,6 +74,11 @@ data class ValtimoTaskFormProperties(
 )
 
 @JsonIgnoreProperties(ignoreUnknown = true)
+data class ValtimoSubmissionResult(
+    val errors: List<String> = emptyList(),
+)
+
+@JsonIgnoreProperties(ignoreUnknown = true)
 data class ValtimoTeamRef(
     val key: String,
     val title: String,

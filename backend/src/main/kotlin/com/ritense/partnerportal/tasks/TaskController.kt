@@ -20,13 +20,15 @@ import com.ritense.partnerportal.api.generated.endpoint.ClaimTask
 import com.ritense.partnerportal.api.generated.endpoint.GetCaseTasks
 import com.ritense.partnerportal.api.generated.endpoint.GetTask
 import com.ritense.partnerportal.api.generated.endpoint.GetTasks
+import com.ritense.partnerportal.api.generated.endpoint.SubmitTask
 import org.springframework.web.bind.annotation.RestController
 
 interface TaskApi :
     GetTasks.Handler,
     GetCaseTasks.Handler,
     GetTask.Handler,
-    ClaimTask.Handler
+    ClaimTask.Handler,
+    SubmitTask.Handler
 
 @RestController
 class TaskController(
@@ -34,6 +36,9 @@ class TaskController(
     private val taskDetailService: TaskDetailService,
     private val taskActionService: TaskActionService,
 ) : TaskApi {
+    override suspend fun submitTask(request: SubmitTask.Request): SubmitTask.Response<*> =
+        SubmitTask.Response200(body = taskActionService.submit(request.path.taskId, request.body.data))
+
     override suspend fun claimTask(request: ClaimTask.Request): ClaimTask.Response<*> =
         ClaimTask.Response200(body = taskActionService.claim(request.path.taskId))
 

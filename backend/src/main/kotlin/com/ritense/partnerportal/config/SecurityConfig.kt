@@ -32,6 +32,7 @@ import com.ritense.partnerportal.api.generated.endpoint.ListDocumentVersions
 import com.ritense.partnerportal.api.generated.endpoint.MarkDocumentCommentsRead
 import com.ritense.partnerportal.api.generated.endpoint.OpenDocumentSession
 import com.ritense.partnerportal.api.generated.endpoint.PostDocumentComment
+import com.ritense.partnerportal.api.generated.endpoint.SubmitTask
 import com.ritense.partnerportal.collab.CollabWebSocketConfig
 import com.ritense.partnerportal.documents.DocumentBinaryController
 import com.ritense.partnerportal.tasks.TaskFileController
@@ -114,6 +115,8 @@ class SecurityConfig(
                     .requestMatchers(HttpMethod.GET, GetTask.Handler.pathTemplate)
                     .authenticated()
                     .requestMatchers(HttpMethod.POST, ClaimTask.Handler.pathTemplate)
+                    .authenticated()
+                    .requestMatchers(HttpMethod.POST, SubmitTask.Handler.pathTemplate)
                     .authenticated()
                     // Multipart, so hand-written like the document upload; the task's assignee
                     // check lives in TaskActionService.

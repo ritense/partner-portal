@@ -90,3 +90,27 @@ endpoint ClaimTask POST /api/v1/tasks/{taskId: String}/claim -> {
     409 -> ErrorResponseDto
     500 -> ErrorResponseDto
 }
+
+/* The form's data as a JSON object, in a string: Wirespec carries free-form JSON that way. */
+type SubmitTaskRequestDto {
+    data: String
+}
+
+type TaskSubmittedDto {
+    caseId: String
+}
+
+/*
+ Completes the caller's own task. Only the keys of the task's own form are forwarded, and a file
+ value may only name a file the caller uploaded for this task. 409 when the task is not theirs
+ (yet); 422 when Valtimo refuses the submission.
+*/
+endpoint SubmitTask POST SubmitTaskRequestDto /api/v1/tasks/{taskId: String}/submission -> {
+    200 -> TaskSubmittedDto
+    400 -> ErrorResponseDto
+    403 -> ErrorResponseDto
+    404 -> ErrorResponseDto
+    409 -> ErrorResponseDto
+    422 -> ErrorResponseDto
+    500 -> ErrorResponseDto
+}

@@ -22,6 +22,7 @@ import com.ritense.partnerportal.documents.VersionAlreadyCommittedException
 import com.ritense.partnerportal.tasks.TaskAlreadyClaimedException
 import com.ritense.partnerportal.tasks.TaskNotClaimedException
 import com.ritense.partnerportal.tasks.TaskNotFoundException
+import com.ritense.partnerportal.tasks.TaskSubmissionRefusedException
 import io.github.oshai.kotlinlogging.KotlinLogging
 import jakarta.servlet.http.HttpServletRequest
 import org.springframework.http.HttpStatus
@@ -182,6 +183,14 @@ class AppExceptionHandler {
     fun handleTaskNotClaimed(exception: TaskNotClaimedException): ResponseEntity<ErrorResponseDto> {
         logger.info { exception.message }
         return ResponseEntity.status(HttpStatus.CONFLICT).body(ErrorResponseDto(message = "Claim the task first"))
+    }
+
+    @ExceptionHandler(TaskSubmissionRefusedException::class)
+    fun handleSubmissionRefused(exception: TaskSubmissionRefusedException): ResponseEntity<ErrorResponseDto> {
+        logger.warn { exception.message }
+        return ResponseEntity
+            .status(HttpStatus.UNPROCESSABLE_CONTENT)
+            .body(ErrorResponseDto(message = "De taak kon niet worden afgerond"))
     }
 
     @ExceptionHandler(Exception::class)
