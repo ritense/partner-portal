@@ -4,29 +4,202 @@
   "title": "TSG-instroom",
   "type": "object",
   "properties": {
-    "naam":         { "type": "string", "maxLength": 255 },
-    "soort":        { "type": "string", "maxLength": 100 },
-    "geneesmiddel": { "type": "string", "maxLength": 255 },
-    "indicatie":    { "type": "string", "maxLength": 255 },
-    "startStatus":  { "type": "string", "maxLength": 100 },
-    "participants": { "type": "array", "items": { "type": "string" } },
+    "naam": {
+      "type": "string",
+      "maxLength": 255
+    },
+    "soort": {
+      "type": "string",
+      "maxLength": 100
+    },
+    "geneesmiddel": {
+      "type": "string",
+      "maxLength": 255
+    },
+    "indicatie": {
+      "type": "string",
+      "maxLength": 255
+    },
+    "werkzameStof": {
+      "type": "string"
+    },
+    "atcCode": {
+      "type": "string"
+    },
+    "toedieningsvorm": {
+      "type": "string"
+    },
+    "sterkte": {
+      "type": "string"
+    },
+    "aanvrager": {
+      "type": "string"
+    },
+    "registratiehouder": {
+      "type": "string"
+    },
+    "contactpersoon": {
+      "type": "string"
+    },
+    "ingediendOp": {
+      "type": "string",
+      "format": "date"
+    },
+    "doelgroep": {
+      "type": "string"
+    },
+    "statusEma": {
+      "type": "string"
+    },
+    "verwachtBesluitEc": {
+      "type": "string",
+      "format": "date"
+    },
+    "instroomroute": {
+      "type": "string"
+    },
+    "startStatus": {
+      "type": "string",
+      "maxLength": 100
+    },
+    "participants": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "betrokkenPartijen": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "naam": {
+            "type": "string"
+          },
+          "rol": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
     "formConfig": {
       "type": "object",
-      "properties": { "sections": { "type": "array", "items": { "type": "string" } } },
+      "properties": {
+        "sections": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
       "additionalProperties": false
     },
     "secties": {
       "type": "object",
       "properties": {
-        "fms":       { "type": "object", "properties": { "behandelaar": { "type": "string" } } },
-        "zn":        { "type": "object", "properties": { "behandelaar": { "type": "string" } } },
-        "farma":     { "type": "object", "properties": { "behandelaar": { "type": "string" } } },
-        "patienten": { "type": "object", "properties": { "behandelaar": { "type": "string" } } }
+        "fms": {
+          "type": "object",
+          "properties": {
+            "behandelaar": {
+              "type": "string"
+            }
+          }
+        },
+        "zn": {
+          "type": "object",
+          "properties": {
+            "behandelaar": {
+              "type": "string"
+            }
+          }
+        },
+        "farma": {
+          "type": "object",
+          "properties": {
+            "behandelaar": {
+              "type": "string"
+            }
+          }
+        },
+        "patienten": {
+          "type": "object",
+          "properties": {
+            "behandelaar": {
+              "type": "string"
+            }
+          }
+        }
       },
       "additionalProperties": false
     },
-    "horizonScan":    { "type": "object" },
-    "controlActions": { "type": "array", "items": { "type": "object" } }
+    "horizonScan": {
+      "type": "object",
+      "properties": {
+        "nummer": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "controlActions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "actie": {
+            "type": "string"
+          },
+          "eigenaar": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "deadline": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "rapidReview": {
+      "type": "object",
+      "properties": {
+        "planning": {
+          "type": "string"
+        },
+        "risicoprofiel": {
+          "type": "string"
+        },
+        "adviesRoute": {
+          "type": "string"
+        },
+        "betrokkenPartijen": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "kosten": {
+      "type": "object",
+      "properties": {
+        "aantalPatienten": {
+          "type": "string"
+        },
+        "budgetimpact": {
+          "type": "string"
+        },
+        "prijs": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    }
   },
   "additionalProperties": false
 }

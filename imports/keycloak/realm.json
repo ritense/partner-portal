@@ -192,7 +192,9 @@
       },
       {
         "name": "ROLE_EXTERNAL_PARTNER",
-        "description": "External partner in the Partner Portal"
+        "description": "External partner in the Partner Portal",
+        "composite": true,
+        "composites": { "realm": ["ROLE_USER"] }
       }
     ],
     "client": {

@@ -17,10 +17,8 @@
 package com.ritense.partnerportal.cases
 
 import com.ritense.partnerportal.api.generated.model.CaseDetailDto
-import com.ritense.partnerportal.api.generated.model.CaseStatusDto
 import com.ritense.partnerportal.api.generated.model.ParticipantDto
 import com.ritense.partnerportal.config.PartnerPortalProperties
-import com.ritense.partnerportal.domain.Zaaknummer
 import com.ritense.partnerportal.valtimo.ValtimoCaseRow
 import com.ritense.partnerportal.valtimo.ValtimoClient
 import org.springframework.security.access.AccessDeniedException
@@ -37,7 +35,15 @@ import org.springframework.stereotype.Service
  * refused upstream: there was simply no such row.
  *
  * [requireVisible] is that predicate on its own, so the document endpoints — and, from Phase 4,
- * the WebSocket room — ask the same question in the same way.
+ * the WebSocket room — ask the same question in the same way. That is what this class is for
+ * now; it is the 403 behind every `/cases/{id}/documents…` path.
+ *
+ * [detail] is the same lookup with the detail body attached, and it is **no longer what
+ * `GET /api/v1/cases/{id}` calls**: that endpoint went to [CaseListService.getById] in the tab
+ * merge, which answers a case the caller may not see with a neutral 404 rather than a 403 that
+ * would confirm the case exists. The two differ only in that status. Kept rather than deleted
+ * because its tests are the ones that cover the participant labelling, but it has no production
+ * caller — collapsing the two is a follow-up, not a merge decision.
  */
 @Service
 class CaseDetailService(
@@ -48,44 +54,52 @@ class CaseDetailService(
         valtimo.searchCases().firstOrNull { it.id == caseId }
             ?: throw AccessDeniedException("Case $caseId is not visible to the current user")
 
-    fun detail(caseId: String): CaseDetailDto {
-        val row = requireVisible(caseId)
-        val items = row.columns()
-        val status =
-            items
-                .text(props.case.columns.status)
-                .ifBlank { null }
-                ?.let { key -> valtimo.internalStatuses().firstOrNull { it.key == key } }
+    fun detail(caseId: String): CaseDetailDto = caseDetailDto(requireVisible(caseId), valtimo, props)
+}
 
-        return CaseDetailDto(
-            id = row.id,
-            naam = items.text(props.case.columns.naam),
-            zaaknummer =
-                Zaaknummer.of(
-                    props.case.zaaknummerPrefix,
-                    items.instant(props.case.columns.createdOn),
-                    items.long(props.case.columns.sequence),
-                    CASE_ZONE,
-                ),
-            soort = items.text(props.case.columns.soort),
-            status = status?.let { CaseStatusDto(key = it.key, title = it.title, color = it.color) },
-            participants = items.strings(props.case.columns.participants).map { it.toParticipantDto() },
-            // modifiedOn is null on a never-modified case.
-            bijgewerkt =
-                (
-                    items.instantOrNull(props.case.columns.modifiedOn)
-                        ?: items.instant(props.case.columns.createdOn)
-                ).toString(),
-        )
-    }
+/**
+ * The case detail body, built in exactly one place.
+ *
+ * Both entry points — [CaseDetailService.detail] and [CaseListService.getById] — perform their own
+ * visibility check first and then call this, so the two halves of the screen stay in step: the
+ * tabs the tab bar renders and the participants the Betrokken line names come from the same row,
+ * fetched once.
+ *
+ * `caseTabs` is reached only after the caller has established the case is visible. That matters:
+ * `GET /api/v1/document/{id}/tab` filters by the user's *role-level* `CaseTab` view permission
+ * only — verified against the running Valtimo, where a partner who is not on a case still gets
+ * that case's tab list — so it is the visibility check above, not Valtimo, that keeps one case's
+ * tabs away from a stranger.
+ */
+internal fun caseDetailDto(
+    row: ValtimoCaseRow,
+    valtimo: ValtimoClient,
+    props: PartnerPortalProperties,
+): CaseDetailDto {
+    val caseRow = row.toCaseRow(props)
+    val status = caseRow.statusKey?.let { key -> valtimo.internalStatuses().firstOrNull { it.key == key } }
+    return CaseDetailDto(
+        id = caseRow.id,
+        naam = caseRow.naam,
+        zaaknummer = caseRow.zaaknummer,
+        soort = caseRow.soort,
+        status = status?.toDto(),
+        bijgewerkt = caseRow.bijgewerkt.toString(),
+        participants =
+            row
+                .columns()
+                .strings(props.case.columns.participants)
+                .map { it.toParticipantDto(props) },
+        tabs = valtimo.caseTabs(caseRow.id).map { it.toDto() },
+    )
+}
 
-    /** An unmapped username renders as itself with no role, rather than disappearing. */
-    private fun String.toParticipantDto(): ParticipantDto {
-        val participant = props.participants[this]
-        return ParticipantDto(
-            username = this,
-            organisation = participant?.organisation ?: this,
-            role = participant?.role.orEmpty(),
-        )
-    }
+/** An unmapped username renders as itself with no role, rather than disappearing. */
+private fun String.toParticipantDto(props: PartnerPortalProperties): ParticipantDto {
+    val participant = props.participants[this]
+    return ParticipantDto(
+        username = this,
+        organisation = participant?.organisation ?: this,
+        role = participant?.role.orEmpty(),
+    )
 }

@@ -23,7 +23,7 @@ import {EditorContent, useEditor} from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import Collaboration from '@tiptap/extension-collaboration'
 import CollaborationCaret from '@tiptap/extension-collaboration-caret'
-import {useCaseDetail} from '@/api/caseDetail'
+import {useCaseDetail} from '@/api/cases'
 import {useCurrentUser} from '@/api/currentUser'
 import {claimDocumentImport, useDocumentSession} from '@/api/documentSession'
 import {useDocumentVersions} from '@/api/documentVersions'
@@ -34,16 +34,16 @@ import {Breadcrumbs} from '@/components/Breadcrumbs'
 import {ErrorState} from '@/components/ErrorState'
 import {useToast} from '@/contexts/ToastContext'
 import {carbonTagType} from '@/pages/dossiers/statusTag'
-import {CommentPanel} from '@/pages/caseDetail/CommentPanel'
-import {CommitVersionModal} from '@/pages/caseDetail/CommitVersionModal'
-import {EditorToolbar} from '@/pages/caseDetail/EditorToolbar'
-import {documentToHtml} from '@/pages/caseDetail/importDocument'
-import {PresenceBar} from '@/pages/caseDetail/PresenceBar'
-import {presenceColour} from '@/pages/caseDetail/presenceColour'
-import {versionLabel} from '@/pages/caseDetail/versionLabel'
-import {VersionSnapshotView} from '@/pages/caseDetail/VersionSnapshotView'
-import type {CollabUser} from '@/pages/caseDetail/useCollaborativeDoc'
-import {useCollaborativeDoc} from '@/pages/caseDetail/useCollaborativeDoc'
+import {CommentPanel} from '@/pages/case-detail/CommentPanel'
+import {CommitVersionModal} from '@/pages/case-detail/CommitVersionModal'
+import {EditorToolbar} from '@/pages/case-detail/EditorToolbar'
+import {documentToHtml} from '@/pages/case-detail/importDocument'
+import {PresenceBar} from '@/pages/case-detail/PresenceBar'
+import {presenceColour} from '@/pages/case-detail/presenceColour'
+import {versionLabel} from '@/pages/case-detail/versionLabel'
+import {VersionSnapshotView} from '@/pages/case-detail/VersionSnapshotView'
+import type {CollabUser} from '@/pages/case-detail/useCollaborativeDoc'
+import {useCollaborativeDoc} from '@/pages/case-detail/useCollaborativeDoc'
 
 /** What the version dropdown holds: the live document, then every committed snapshot. */
 interface VersionOption {
@@ -284,7 +284,7 @@ export function DocumentEditorPage() {
                     description={
                         <>
                             {t('caseDetail.errors.deniedBody')}{' '}
-                            <Link to={`/dossiers/${caseId}/documenten`}>
+                            <Link to={caseDocumentsPath(caseId)}>
                                 {t('caseDetail.editor.backToDocuments')}
                             </Link>
                         </>
@@ -343,7 +343,7 @@ export function DocumentEditorPage() {
                         size="md"
                         className="document-editor__close"
                         as={Link}
-                        to={`/dossiers/${caseId}/documenten`}
+                        to={caseDocumentsPath(caseId)}
                     >
                         {t('caseDetail.editor.close')}
                     </Button>
@@ -434,6 +434,17 @@ function connectionKey(status: string, synced: boolean, saveRejected: boolean): 
     return synced && status === 'connected' ? 'saved' : 'connecting'
 }
 
+/**
+ * Back to the case, on its Documenten tab.
+ *
+ * Documenten is a tab of the case page rather than a route of its own — it is one of Valtimo's
+ * configured case tabs — so the way back is the case URL carrying the tab in its query string.
+ * The key is Valtimo's tab key, which `CaseTabPanel` dispatches on.
+ */
+function caseDocumentsPath(caseId: string): string {
+    return `/dossiers/${caseId}?tab=documenten`
+}
+
 function crumbsTo(
     caseId: string,
     caseName: string | undefined,
@@ -443,7 +454,7 @@ function crumbsTo(
     return [
         {label: t('nav.home'), to: '/'},
         {label: t('nav.dossiers'), to: '/dossiers'},
-        ...(caseName ? [{label: caseName, to: `/dossiers/${caseId}/documenten`}] : []),
+        ...(caseName ? [{label: caseName, to: caseDocumentsPath(caseId)}] : []),
         ...(fileName ? [{label: fileName}] : []),
     ]
 }

@@ -5,14 +5,22 @@
  * OpenAPI spec version: 0.0.0
  */
 import type {CaseStatusDto} from './caseStatusDto'
+import type {CaseTabDto} from './caseTabDto'
 import type {ParticipantDto} from './participantDto'
 
+/**
+ * One case's identity, as both halves of the detail screen need it: `tabs` drives the tab bar
+ (Valtimo's own case-tab configuration, filtered by the caller's CaseTab view permission) and
+ `participants` the Betrokken line. They were two endpoints on two branches and are one here —
+ the screen makes one call.
+ */
 export interface CaseDetailDto {
     id: string
     naam: string
     zaaknummer: string
     soort: string
     status?: CaseStatusDto
-    participants: ParticipantDto[]
     bijgewerkt: string
+    participants: ParticipantDto[]
+    tabs: CaseTabDto[]
 }

@@ -20,6 +20,7 @@ import com.ritense.partnerportal.api.generated.endpoint.ClaimDocumentSeed
 import com.ritense.partnerportal.api.generated.endpoint.CommitDocumentVersion
 import com.ritense.partnerportal.api.generated.endpoint.GetCase
 import com.ritense.partnerportal.api.generated.endpoint.GetCaseDocuments
+import com.ritense.partnerportal.api.generated.endpoint.GetCaseWidgetTab
 import com.ritense.partnerportal.api.generated.endpoint.GetCases
 import com.ritense.partnerportal.api.generated.endpoint.GetCurrentUser
 import com.ritense.partnerportal.api.generated.endpoint.ListDocumentComments
@@ -94,6 +95,10 @@ class SecurityConfig(
                     .requestMatchers(HttpMethod.GET, GetCases.Handler.pathTemplate)
                     .authenticated()
                     .requestMatchers(HttpMethod.GET, GetCase.Handler.pathTemplate)
+                    .authenticated()
+                    // The tabs' own payload. Its case-scoped refusal is Valtimo's, asked in
+                    // CaseWidgetService; this chain only establishes there is a session.
+                    .requestMatchers(HttpMethod.GET, GetCaseWidgetTab.Handler.pathTemplate)
                     .authenticated()
                     .requestMatchers(HttpMethod.GET, GetCaseDocuments.Handler.pathTemplate)
                     .authenticated()

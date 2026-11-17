@@ -20,6 +20,11 @@ export interface Crumb {
     label: string
     /** Omitted on the last crumb, which is the page you are already on. */
     to?: string
+    /**
+     * Router state to carry back. The Dossiers crumb uses it to hand the list its own URL again,
+     * so following it restores the filters the row was opened from.
+     */
+    state?: unknown
 }
 
 /**
@@ -35,7 +40,9 @@ export function Breadcrumbs({crumbs}: {crumbs: Crumb[]}) {
                     isCurrentPage={!crumb.to}
                 >
                     {crumb.to ? (
-                        <Link to={crumb.to}>{crumb.label}</Link>
+                        <Link to={crumb.to} state={crumb.state}>
+                            {crumb.label}
+                        </Link>
                     ) : (
                         <span>{crumb.label}</span>
                     )}

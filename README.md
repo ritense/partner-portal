@@ -30,6 +30,9 @@ all four.
 | Node | lts/krypton (24) | `frontend/.nvmrc` |
 | pnpm | 10 | `frontend/package.json` |
 
+Use pnpm 10 even if a newer pnpm is installed globally (`corepack pnpm@10.30.0 …`): pnpm 12 ignores
+the `pnpm.overrides` in `package.json` and silently drops the security pins from the lockfile.
+
 Give Docker at least 8 GB of memory: Valtimo, Keycloak, three Postgres instances and an object
 store share it.
 
@@ -57,7 +60,7 @@ leaves the portal's private space.
 ## Two loops
 
 ```bash
-docker compose up -d                 # infra only; run backend with ./gradlew bootRun and frontend with pnpm dev
+docker compose up -d                 # infra only; run backend with ./gradlew bootRun and frontend with corepack pnpm@10.30.0 dev
 docker compose --profile demo up -d  # everything, including both PP containers
 ```
 

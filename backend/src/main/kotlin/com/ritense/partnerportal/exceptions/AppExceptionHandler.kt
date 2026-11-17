@@ -152,6 +152,17 @@ class AppExceptionHandler {
             .body(ErrorResponseDto(message = "Authorization expired"))
     }
 
+    /**
+     * A single-case lookup resolved nothing the partner may see. Answered as a neutral 404 with no
+     * hint of whether the case exists — the same guarantee the list gives by simply not returning
+     * the row. Never a 403, which would confirm the case is real.
+     */
+    @ExceptionHandler(CaseNotFoundException::class)
+    fun handleCaseNotFound(exception: CaseNotFoundException): ResponseEntity<ErrorResponseDto> {
+        logger.info { "Case not found or not accessible: ${exception.caseId}" }
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ErrorResponseDto(message = "Case not found"))
+    }
+
     @ExceptionHandler(Exception::class)
     fun handleUnexpected(exception: Exception): ResponseEntity<ErrorResponseDto> {
         logger.error(exception) { "Unexpected error" }

@@ -13,77 +13,91 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import {Outlet, useLocation, useNavigate, useParams} from 'react-router-dom'
+import {useLocation, useParams, useSearchParams} from 'react-router-dom'
 import {useTranslation} from 'react-i18next'
 import {SkeletonText, Tab, TabList, TabPanel, TabPanels, Tabs, Tag} from '@carbon/react'
-import {useCaseDetail} from '@/api/caseDetail'
-import {errorStatus} from '@/api/mutator'
+import {useCaseDetail} from '@/api/cases'
 import {Breadcrumbs} from '@/components/Breadcrumbs'
-import {ErrorState} from '@/components/ErrorState'
+import {EmptyState} from '@/components/EmptyState'
 import {carbonTagType} from '@/pages/dossiers/statusTag'
-import {CASE_DETAIL_TABS, DEFAULT_CASE_DETAIL_TAB} from '@/pages/caseDetail/tabs'
-
-/** `/dossiers/:caseId/:tab` — the segment after the id, with the index route's default. */
-function useSelectedTabIndex(): number {
-    const {pathname} = useLocation()
-    const segment = pathname.split('/')[3] ?? DEFAULT_CASE_DETAIL_TAB
-    const index = CASE_DETAIL_TABS.findIndex((tab) => tab.segment === segment)
-    return index === -1 ? CASE_DETAIL_TABS.findIndex((t) => t.segment === DEFAULT_CASE_DETAIL_TAB) : index
-}
+import {CaseTabPanel} from '@/pages/case-detail/CaseTabPanel'
 
 /**
- * The case detail screen: breadcrumb, header, and a tab bar whose selection is the URL.
+ * The case detail screen: breadcrumb, header, and a tab bar that is Valtimo's.
  *
- * Carbon's `Tabs` has no routing of its own — `href` on a `Tab` does not change the URL — so the
- * page drives `selectedIndex` from the path and navigates in `onChange`.
+ * The tabs are not declared here. `CaseDetailDto.tabs` is the case-tab configuration Valtimo
+ * holds for this case definition, which it filters by the caller's `CaseTab` view permission —
+ * so what a partner sees is governed by PBAC rather than by a list in the frontend. Each tab is
+ * dispatched on its `tabType`/`contentKey` by `CaseTabPanel`; a type the portal has no renderer
+ * for says so rather than rendering an empty frame.
+ *
+ * Which tab is open lives in `?tab=<key>`, so a tab is a link somebody can send. The document
+ * editor is *not* a tab — it is a sibling route, so no tab bar sits above a document somebody is
+ * writing.
  */
 export function CaseDetailPage() {
     const {t} = useTranslation()
     const {caseId = ''} = useParams()
-    const navigate = useNavigate()
-    const selectedIndex = useSelectedTabIndex()
-    const {data, isLoading, error} = useCaseDetail(caseId)
+    const location = useLocation()
+    const [params, setParams] = useSearchParams()
+    const {data, isLoading, notFound} = useCaseDetail(caseId)
 
-    if (error) {
-        // A case absent from this user's search result is one they may not open.
-        const denied = errorStatus(error) === 403
+    // The row that opened this page passes its list URL as `from`, so the Dossiers crumb keeps the
+    // filters; a deep-linked visitor has no such state and falls back to the unfiltered list.
+    const dossiersTo = (location.state as {from?: string} | null)?.from ?? '/dossiers'
+    const crumbs = (naam?: string) => (
+        <Breadcrumbs
+            crumbs={[
+                {label: t('nav.home'), to: '/'},
+                {label: t('nav.dossiers'), to: dossiersTo, state: location.state},
+                ...(naam ? [{label: naam}] : []),
+            ]}
+        />
+    )
+
+    if (isLoading) {
         return (
             <div className="case-detail">
-                <Breadcrumbs
-                    crumbs={[
-                        {label: t('nav.home'), to: '/'},
-                        {label: t('nav.dossiers'), to: '/dossiers'},
-                    ]}
-                />
-                <ErrorState
-                    title={denied ? t('caseDetail.errors.deniedTitle') : t('caseDetail.errors.loadTitle')}
-                    description={
-                        denied ? t('caseDetail.errors.deniedBody') : t('caseDetail.errors.loadBody')
-                    }
-                />
-            </div>
-        )
-    }
-
-    if (isLoading || !data) {
-        return (
-            <div className="case-detail">
-                <SkeletonText width="30%" />
+                {crumbs()}
                 <SkeletonText heading width="60%" />
                 <SkeletonText width="45%" />
             </div>
         )
     }
 
+    // A case this partner may not see and a case that does not exist are the same 404, on
+    // purpose: the portal never confirms a case's existence to somebody who is not on it.
+    if (notFound) {
+        return (
+            <div className="case-detail">
+                {crumbs()}
+                <EmptyState title={t('caseDetail.errors.notFound')} />
+            </div>
+        )
+    }
+
+    if (!data) {
+        return (
+            <div className="case-detail">
+                {crumbs()}
+                <EmptyState title={t('caseDetail.errors.loadTitle')} />
+            </div>
+        )
+    }
+
+    const tabs = data.tabs
+    const activeIndex = Math.max(
+        0,
+        tabs.findIndex((tab) => tab.key === params.get('tab')),
+    )
+    // Replace, not push, so browser Back still leaves detail in one step; carry the state so the
+    // Dossiers crumb keeps the list's filters.
+    const selectTab = (index: number) =>
+        setParams({tab: tabs[index].key}, {replace: true, state: location.state})
+
     return (
         <div className="case-detail">
-            <Breadcrumbs
-                crumbs={[
-                    {label: t('nav.home'), to: '/'},
-                    {label: t('nav.dossiers'), to: '/dossiers'},
-                    {label: data.naam},
-                ]}
-            />
+            {crumbs(data.naam)}
 
             <header className="case-detail__header">
                 <h1 className="case-detail__title">{data.naam}</h1>
@@ -113,28 +127,34 @@ export function CaseDetailPage() {
                 </p>
             </header>
 
-            <Tabs
-                selectedIndex={selectedIndex}
-                onChange={({selectedIndex: next}) =>
-                    navigate(`/dossiers/${caseId}/${CASE_DETAIL_TABS[next].segment}`)
-                }
-            >
-                <TabList aria-label={t('caseDetail.tabsLabel')}>
-                    {CASE_DETAIL_TABS.map((tab) => (
-                        <Tab key={tab.segment}>{t(tab.labelKey)}</Tab>
-                    ))}
-                </TabList>
-                <TabPanels>
-                    {CASE_DETAIL_TABS.map((tab, index) => (
-                        // Carbon renders every panel and merely marks the inactive ones
-                        // `hidden`, so the `<Outlet/>` goes in the selected panel only — six
-                        // Outlets would mount the active tab's component six times over.
-                        <TabPanel key={tab.segment}>
-                            {index === selectedIndex ? <Outlet /> : null}
-                        </TabPanel>
-                    ))}
-                </TabPanels>
-            </Tabs>
+            <div className="case-detail__body">
+                {tabs.length === 0 ? (
+                    <EmptyState title={t('caseDetail.tabs.empty')} />
+                ) : (
+                    <Tabs
+                        selectedIndex={activeIndex}
+                        onChange={({selectedIndex}) => selectTab(selectedIndex)}
+                    >
+                        <TabList aria-label={t('caseDetail.tabsLabel')}>
+                            {tabs.map((tab) => (
+                                <Tab key={tab.key}>{tab.name || tab.key}</Tab>
+                            ))}
+                        </TabList>
+                        <TabPanels>
+                            {tabs.map((tab, index) => (
+                                // Carbon renders every panel and merely marks the inactive ones
+                                // `hidden`, so a panel only mounts its content when it is the
+                                // selected one — otherwise every tab's queries fire at once.
+                                <TabPanel key={tab.key}>
+                                    {index === activeIndex ? (
+                                        <CaseTabPanel caseId={data.id} tab={tab} active />
+                                    ) : null}
+                                </TabPanel>
+                            ))}
+                        </TabPanels>
+                    </Tabs>
+                )}
+            </div>
         </div>
     )
 }

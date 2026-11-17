@@ -9,9 +9,31 @@
       "soort": "Wijziging indicatie",
       "geneesmiddel": "Semaglutide",
       "indicatie": "Chronische migraine",
+      "werkzameStof": "semaglutide",
+      "atcCode": "A10BJ06",
+      "toedieningsvorm": "Oplossing voor injectie in voorgevulde pen",
+      "sterkte": "2,4 mg",
+      "aanvrager": "Farma BV",
+      "registratiehouder": "Farma BV",
+      "contactpersoon": "J. Jansen",
+      "ingediendOp": "2026-08-19",
+      "doelgroep": "Volwassenen met chronische migraine bij wie twee profylactica onvoldoende werkten",
+      "statusEma": "Indicatie-uitbreiding ingediend",
+      "verwachtBesluitEc": "2027-03-10",
+      "instroomroute": "Extramuraal",
+      "rapidReview": {"planning": "Gepland, week 6 van 2027", "risicoprofiel": "Volledig ingediend", "adviesRoute": "Verkorte beoordeling", "betrokkenPartijen": ["Farma BV", "Patiëntenvereniging Hoofdpijn"]},
+      "kosten": {"aantalPatienten": "Ongeveer 4.000 per jaar", "budgetimpact": "Circa € 18 miljoen per jaar na drie jaar", "prijs": "Vertrouwelijk, zie prijsafspraak"},
+      "controlActions": [
+        {"actie": "Patiëntervaringen verzamelen", "eigenaar": "Patiëntenvereniging Hoofdpijn", "status": "Lopend", "deadline": "2027-01-15"},
+        {"actie": "Voorschrijfvoorwaarden afstemmen", "eigenaar": "Zorginstituut Nederland", "status": "Gepland", "deadline": "2027-03-01"}
+      ],
       "startStatus": "intake",
       "participants": [
         "j.jansen@farmabv.nl", "p.willems@hoofdpijnvereniging.nl"
+      ],
+      "betrokkenPartijen": [
+        { "naam": "Farma BV", "rol": "farmaceut" },
+        { "naam": "Patiëntenvereniging Hoofdpijn", "rol": "patiëntenorganisatie" }
       ],
       "formConfig": { "sections": ["farma", "patienten"] },
       "secties": {

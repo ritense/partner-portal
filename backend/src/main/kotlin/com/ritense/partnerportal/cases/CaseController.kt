@@ -17,6 +17,7 @@
 package com.ritense.partnerportal.cases
 
 import com.ritense.partnerportal.api.generated.endpoint.GetCase
+import com.ritense.partnerportal.api.generated.endpoint.GetCaseWidgetTab
 import com.ritense.partnerportal.api.generated.endpoint.GetCases
 import com.ritense.partnerportal.api.generated.endpoint.GetCurrentUser
 import com.ritense.partnerportal.api.generated.model.CurrentUserDto
@@ -27,12 +28,13 @@ import org.springframework.web.bind.annotation.RestController
 interface CaseApi :
     GetCases.Handler,
     GetCase.Handler,
+    GetCaseWidgetTab.Handler,
     GetCurrentUser.Handler
 
 @RestController
 class CaseController(
     private val caseListService: CaseListService,
-    private val caseDetailService: CaseDetailService,
+    private val caseWidgetService: CaseWidgetService,
 ) : CaseApi {
     override suspend fun getCases(request: GetCases.Request): GetCases.Response<*> =
         GetCases.Response200(
@@ -47,8 +49,13 @@ class CaseController(
                 ),
         )
 
+    // One call for the whole header: the tabs the tab bar renders and the participants the
+    // Betrokken line names. A case the caller may not see is a neutral 404 — see getById.
     override suspend fun getCase(request: GetCase.Request): GetCase.Response<*> =
-        GetCase.Response200(body = caseDetailService.detail(request.path.caseId))
+        GetCase.Response200(body = caseListService.getById(request.path.caseId))
+
+    override suspend fun getCaseWidgetTab(request: GetCaseWidgetTab.Request): GetCaseWidgetTab.Response<*> =
+        GetCaseWidgetTab.Response200(body = caseWidgetService.widgetTab(request.path.caseId, request.path.tabKey))
 
     override suspend fun getCurrentUser(request: GetCurrentUser.Request): GetCurrentUser.Response<*> {
         val principal = SecurityContextHolder.getContext().authentication!!.principal as OidcUser

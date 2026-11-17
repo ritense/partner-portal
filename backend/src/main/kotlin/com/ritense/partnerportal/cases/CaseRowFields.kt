@@ -16,6 +16,9 @@
 
 package com.ritense.partnerportal.cases
 
+import com.ritense.partnerportal.config.PartnerPortalProperties
+import com.ritense.partnerportal.domain.CaseRow
+import com.ritense.partnerportal.domain.Zaaknummer
 import com.ritense.partnerportal.valtimo.ValtimoCaseRow
 import java.time.Instant
 import java.time.ZoneId
@@ -33,6 +36,36 @@ import java.time.ZoneId
 internal val CASE_ZONE: ZoneId = ZoneId.of("Europe/Amsterdam")
 
 internal fun ValtimoCaseRow.columns(): Map<String, Any?> = items.associate { it.key to it.value }
+
+/**
+ * One search row as the domain sees it. The list maps every row this way and the detail maps the
+ * single row it resolved, so the zaaknummer, the status key and the "bijgewerkt" fallback are
+ * decided once rather than once per screen.
+ */
+internal fun ValtimoCaseRow.toCaseRow(
+    props: PartnerPortalProperties,
+    openTaskCount: Int = 0,
+): CaseRow {
+    val items = columns()
+    return CaseRow(
+        id = id,
+        naam = items.text(props.case.columns.naam),
+        zaaknummer =
+            Zaaknummer.of(
+                props.case.zaaknummerPrefix,
+                items.instant(props.case.columns.createdOn),
+                items.long(props.case.columns.sequence),
+                CASE_ZONE,
+            ),
+        soort = items.text(props.case.columns.soort),
+        statusKey = items.text(props.case.columns.status).ifBlank { null },
+        openTaskCount = openTaskCount,
+        // modifiedOn is null on a never-modified case.
+        bijgewerkt =
+            items.instantOrNull(props.case.columns.modifiedOn)
+                ?: items.instant(props.case.columns.createdOn),
+    )
+}
 
 internal fun Map<String, Any?>.text(key: String): String = this[key]?.toString().orEmpty()
 

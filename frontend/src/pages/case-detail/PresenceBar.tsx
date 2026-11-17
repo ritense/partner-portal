@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 import {useTranslation} from 'react-i18next'
-import type {PresentUser} from '@/pages/caseDetail/useCollaborativeDoc'
+import type {PresentUser} from '@/pages/case-detail/useCollaborativeDoc'
 
 interface PresenceBarProps {
     people: PresentUser[]

@@ -17,7 +17,7 @@ import {useState} from 'react'
 import {useTranslation} from 'react-i18next'
 import {Modal} from '@carbon/react'
 import {commitVersion} from '@/api/documentVersions'
-import {versionLabel} from '@/pages/caseDetail/versionLabel'
+import {versionLabel} from '@/pages/case-detail/versionLabel'
 
 interface CommitVersionModalProps {
     documentId: string

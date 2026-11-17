@@ -22,6 +22,7 @@ import org.springframework.core.ParameterizedTypeReference
 import org.springframework.http.MediaType
 import org.springframework.stereotype.Component
 import org.springframework.web.client.RestClient
+import tools.jackson.databind.JsonNode
 import java.net.URI
 
 /**
@@ -205,4 +206,50 @@ class ValtimoClient(
             .retrieve()
             .toBodilessEntity()
     }
+
+    /**
+     * The tabs configured for one case, as the current partner's *role* may see them: Valtimo
+     * filters this by the `CaseTab` view permission and nothing else. It is **not** case-scoped —
+     * probed against the running 13.53.0, a partner who is not on a case still gets that case's
+     * tab list, and a role without the permission gets `[]`. So the per-case check has to happen
+     * before this call, and does: both callers resolve the row out of the PBAC-filtered
+     * `searchCases()` first. See `caseDetailDto`.
+     */
+    fun caseTabs(documentId: String): List<ValtimoCaseTab> =
+        rest
+            .get()
+            .uri("/api/v1/document/{id}/tab", documentId)
+            .retrieve()
+            .body(object : ParameterizedTypeReference<List<ValtimoCaseTab>>() {})!!
+
+    /**
+     * A widgets tab's configuration (the `widgets` array with their types, titles, layout and value
+     * paths), returned as a raw tree because the portal forwards it unchanged rather than modelling
+     * every widget type. PBAC applies: a partner who may not see the case is refused.
+     */
+    fun widgetTabConfig(
+        documentId: String,
+        tabKey: String,
+    ): JsonNode =
+        rest
+            .get()
+            .uri("/api/v1/document/{id}/widget-tab/{tab}", documentId, tabKey)
+            .retrieve()
+            .body(JsonNode::class.java)!!
+
+    /**
+     * One widget's resolved values — Valtimo evaluates the widget's `doc:` paths against the case
+     * document server-side (document content is never exposed over REST) and returns the values,
+     * which the portal forwards unchanged.
+     */
+    fun widgetData(
+        documentId: String,
+        tabKey: String,
+        widgetKey: String,
+    ): JsonNode =
+        rest
+            .get()
+            .uri("/api/v1/document/{id}/widget-tab/{tab}/widget/{widget}", documentId, tabKey, widgetKey)
+            .retrieve()
+            .body(JsonNode::class.java)!!
 }

@@ -13,16 +13,15 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import {useTranslation} from 'react-i18next'
-import {EmptyState} from '@/components/EmptyState'
-
-interface PlaceholderTabProps {
-    /** i18next key for the tab's own label, used as the empty state's headline. */
-    titleKey: string
+export interface WidgetPage {
+    content: unknown[]
+    totalElements: number
 }
 
-/** The five tabs this slice does not build. */
-export function PlaceholderTab({titleKey}: PlaceholderTabProps) {
-    const {t} = useTranslation()
-    return <EmptyState title={t(titleKey)} description={t('placeholder.body')} />
+/** Table and collection data arrive as a Spring page; only its first page is shown. */
+export function asPage(data: unknown): WidgetPage | null {
+    if (!data || typeof data !== 'object') return null
+    const {content, totalElements} = data as {content?: unknown; totalElements?: unknown}
+    if (!Array.isArray(content)) return null
+    return {content, totalElements: typeof totalElements === 'number' ? totalElements : content.length}
 }

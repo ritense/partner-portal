@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 import {useEffect, useMemo, useState} from 'react'
-import {Link, useSearchParams} from 'react-router-dom'
+import {Link, useLocation, useNavigate, useSearchParams} from 'react-router-dom'
 import {useTranslation} from 'react-i18next'
 import {
     Checkbox,
@@ -49,10 +49,11 @@ interface TableCellShape {
 
 /**
  * Status renders as a coloured tag whose title and colour both come from Valtimo's
- * internal-status configuration, so the status vocabulary stays runtime-configurable. Naam is
- * a link to the case.
+ * internal-status configuration, so the status vocabulary stays runtime-configurable. Naam links
+ * to the case detail page, carrying the current list URL as `from` so the detail Dossiers crumb
+ * returns to the same filtered list.
  */
-function renderCell(cell: TableCellShape, original: CaseRowDto | undefined) {
+function renderCell(cell: TableCellShape, original: CaseRowDto | undefined, from: string) {
     if (cell.info.header === 'status' && original?.status) {
         return (
             <Tag type={carbonTagType(original.status.color)} size="sm">
@@ -60,9 +61,15 @@ function renderCell(cell: TableCellShape, original: CaseRowDto | undefined) {
             </Tag>
         )
     }
-    if (cell.info.header === 'naam' && original) {
+    if (cell.info.header === 'naam') {
+        if (!original) return cell.value as string
         return (
-            <Link className="dossiers-page__name" to={`/dossiers/${original.id}`}>
+            <Link
+                to={`/dossiers/${original.id}`}
+                state={{from}}
+                className="dossiers-page__name"
+                onClick={(e) => e.stopPropagation()}
+            >
                 {cell.value as string}
             </Link>
         )
@@ -73,6 +80,11 @@ function renderCell(cell: TableCellShape, original: CaseRowDto | undefined) {
 export function DossiersPage() {
     const {t} = useTranslation()
     const [params, setParams] = useSearchParams()
+    const location = useLocation()
+    const navigate = useNavigate()
+
+    // The list URL, filters included, handed to each row link so Back from detail restores it.
+    const from = `${location.pathname}${location.search}`
 
     // Filter state lives in the URL query string and is passed straight to useCaseList, so
     // the BFF does the filtering and the back button restores the previous selection.
@@ -216,10 +228,19 @@ export function DossiersPage() {
                                         const {key, ...rowProps} = getRowProps({row})
                                         const original = byId.get(row.id)
                                         return (
-                                            <TableRow key={key} {...rowProps}>
+                                            <TableRow
+                                                key={key}
+                                                {...rowProps}
+                                                className="dossiers-page__row"
+                                                onClick={() =>
+                                                    navigate(`/dossiers/${row.id}`, {
+                                                        state: {from},
+                                                    })
+                                                }
+                                            >
                                                 {row.cells.map((cell) => (
                                                     <TableCell key={cell.id}>
-                                                        {renderCell(cell, original)}
+                                                        {renderCell(cell, original, from)}
                                                     </TableCell>
                                                 ))}
                                             </TableRow>

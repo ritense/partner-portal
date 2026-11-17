@@ -16,12 +16,15 @@
 
 package com.ritense.partnerportal.cases
 
+import com.ritense.partnerportal.api.generated.model.CaseDetailDto
 import com.ritense.partnerportal.api.generated.model.CaseListDto
 import com.ritense.partnerportal.api.generated.model.CaseRowDto
 import com.ritense.partnerportal.api.generated.model.CaseStatusDto
+import com.ritense.partnerportal.api.generated.model.CaseTabDto
 import com.ritense.partnerportal.config.PartnerPortalProperties
 import com.ritense.partnerportal.domain.CaseRow
-import com.ritense.partnerportal.domain.Zaaknummer
+import com.ritense.partnerportal.exceptions.CaseNotFoundException
+import com.ritense.partnerportal.valtimo.ValtimoCaseTab
 import com.ritense.partnerportal.valtimo.ValtimoClient
 import com.ritense.partnerportal.valtimo.ValtimoInternalStatus
 import org.springframework.stereotype.Service
@@ -42,28 +45,7 @@ class CaseListService(
         val statuses = valtimo.internalStatuses().associateBy { it.key }
 
         // Each row is `items: [{key, value}]`, keyed by the list columns configured in Valtimo.
-        val all =
-            documents.map { row ->
-                val items = row.columns()
-                CaseRow(
-                    id = row.id,
-                    naam = items.text(props.case.columns.naam),
-                    zaaknummer =
-                        Zaaknummer.of(
-                            props.case.zaaknummerPrefix,
-                            items.instant(props.case.columns.createdOn),
-                            items.long(props.case.columns.sequence),
-                            CASE_ZONE,
-                        ),
-                    soort = items.text(props.case.columns.soort),
-                    statusKey = items.text(props.case.columns.status).ifBlank { null },
-                    openTaskCount = openByCase[row.id] ?: 0,
-                    // modifiedOn is null on a never-modified case.
-                    bijgewerkt =
-                        items.instantOrNull(props.case.columns.modifiedOn)
-                            ?: items.instant(props.case.columns.createdOn),
-                )
-            }
+        val all = documents.map { it.toCaseRow(props, openByCase[it.id] ?: 0) }
 
         // Option lists come from the UNFILTERED set, so selecting a filter never empties the
         // dropdown that produced it.
@@ -94,6 +76,22 @@ class CaseListService(
             totalCount = rows.size.toLong(),
         )
     }
+
+    /**
+     * One case's identity, resolved from the same PBAC-filtered `searchCases()` the list uses: a
+     * case the current partner may not see is never in that result, so it is indistinguishable from
+     * a non-existent one and both answer [CaseNotFoundException] (→ a neutral 404). No separate
+     * document fetch, so no second authorisation path that could 403 and leak the case's existence.
+     *
+     * The body it builds is [caseDetailDto], shared with [CaseDetailService.detail] so the tabs
+     * and the participants are assembled in exactly one place.
+     */
+    fun getById(id: String): CaseDetailDto {
+        val row =
+            valtimo.searchCases().firstOrNull { it.id == id }
+                ?: throw CaseNotFoundException(id)
+        return caseDetailDto(row, valtimo, props)
+    }
 }
 
 private fun CaseRow.toDto(statuses: Map<String, ValtimoInternalStatus>): CaseRowDto =
@@ -107,4 +105,7 @@ private fun CaseRow.toDto(statuses: Map<String, ValtimoInternalStatus>): CaseRow
         bijgewerkt = bijgewerkt.toString(),
     )
 
-private fun ValtimoInternalStatus.toDto(): CaseStatusDto = CaseStatusDto(key = key, title = title, color = color)
+internal fun ValtimoCaseTab.toDto(): CaseTabDto =
+    CaseTabDto(key = key, name = name, tabType = type, contentKey = contentKey, showTasks = showTasks)
+
+internal fun ValtimoInternalStatus.toDto(): CaseStatusDto = CaseStatusDto(key = key, title = title, color = color)

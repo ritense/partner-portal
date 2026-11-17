@@ -27,8 +27,23 @@
     "betrokkenEmpty": "geen organisaties vastgelegd",
     "tabsLabel": "Onderdelen van dit dossier",
     "tabs": {
+      "label": "Dossieronderdelen",
+      "empty": "Er zijn voor dit dossier geen onderdelen beschikbaar.",
+      "unsupported": "Dit onderdeel is niet beschikbaar in het Partnerportaal.",
       "gegevens": "Gegevens", "voortgang": "Voortgang", "formulieren": "Formulieren",
       "documenten": "Documenten", "taken": "Taken", "gesprek": "Gesprek"
+    },
+    "widgets": {
+      "notFound": "Dit onderdeel is niet beschikbaar.",
+      "error": "Er ging iets mis bij het laden van dit onderdeel.",
+      "empty": "Er is in dit onderdeel nog niets ingericht.",
+      "unsupported": "Dit onderdeel kan het Partnerportaal (nog) niet tonen.",
+      "unreadable": "Dit onderdeel kon niet worden gelezen.",
+      "yes": "Ja",
+      "no": "Nee",
+      "invalidValue": "Ongeldige waarde",
+      "noResults": "Geen gegevens om te tonen.",
+      "partial": "{{shown}} van {{total}} getoond"
     },
     "documenten": {
       "title": "Documenten",
@@ -120,9 +135,10 @@
       "failed": "De opmerking kon niet worden geplaatst."
     },
     "errors": {
+      "notFound": "Dit dossier is niet gevonden.",
       "deniedTitle": "U heeft geen toegang tot dit dossier.",
       "deniedBody": "U bent geen betrokkene bij dit dossier. Neem contact op met Zorginstituut Nederland als dit niet klopt.",
-      "loadTitle": "Dit dossier kon niet worden geladen.",
+      "loadTitle": "Er ging iets mis bij het laden van dit dossier.",
       "loadBody": "Probeer het later opnieuw."
     }
   },

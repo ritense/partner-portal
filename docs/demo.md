@@ -95,7 +95,31 @@ Stay in Jansen's window.
 Worth saying out loud: the filtering happens server-side, and the dropdown options are computed
 from the full result set — so choosing a filter never empties the dropdown that produced it.
 
-## 3. The answer — where the rule lives
+## 3. Opening a case
+
+Still in Jansen's window. Clear the search and click **Velatrimab**.
+
+The case opens on **Gegevens**: *Aanvraag* and *Risicoduiding*, five cards, a table of
+beheersacties. None of that layout is in the portal's code. The tabs, the cards, their icons and
+widths, every label and every date format are Valtimo widget configuration; the portal asks Valtimo
+for the case's widgets and their values, and draws what comes back.
+
+> "The portal has never heard of an ATC-code or a budget impact. Somebody at ZIN put those fields
+> on this screen, in Valtimo, and the portal renders whatever they configure."
+
+Now the access point, on the detail page this time. Open **Semaglutide** in Jansen's window, copy
+the URL, and paste it into Bakker's window.
+
+Bakker gets *Dit dossier is niet gevonden.* — not a 403, not an empty page with a title, and
+certainly not the data. Valtimo's PBAC refused the case, and the portal answers the same way for a
+case that doesn't exist, so even its existence isn't confirmed.
+
+> "Guessing an id gets you nothing. The detail page is filtered by exactly the same rule as the
+> list."
+
+The breadcrumb's **Dossiers** goes back to the list with its filters intact.
+
+## 4. The answer — where the rule lives
 
 Switch to Valtimo. **Toegangsbeheer → Rollen → ROLE_EXTERNAL_PARTNER**.
 
@@ -113,49 +137,59 @@ Then the line that usually ends the question:
 
 This is the moment the first half of the demo exists for. Don't rush it.
 
-Worth adding, because it is what sections 4–8 rest on: the same rule governs the documents. There
+If someone reads the role closely: `ROLE_EXTERNAL_PARTNER` is a composite that includes
+`ROLE_USER`. Valtimo only serves its widget endpoints to `ROLE_USER` at the HTTP layer, so the case
+detail needs it. It grants no data — every widget call still goes through the same PBAC rule, which
+is why Bakker's request above was refused.
+
+Worth adding, because it is what sections 5–9 rest on: the same rule governs the documents. There
 is no second permission for files. A file is visible because the case is, and that is one rule to
 reason about rather than two to keep in step.
 
 ---
 
-## 4. Open a case — the Documenten tab
+## 5. The Documenten tab
 
-Back in Jansen's window, click **Velatrimab – niet-kleincellig longcarcinoom**.
+Back in Jansen's window, click **Velatrimab – niet-kleincellig longcarcinoom**, then the
+**Documenten** tab.
 
-The case opens at `/dossiers/<id>/documenten`: breadcrumb, title, zaaknummer, status tag, and the
-`Betrokken:` line naming each organisation with its role. Six tabs; **Documenten** is the one that
-is built, and the other five say so rather than pretending.
+Above the tabs: breadcrumb, title, zaaknummer, status tag, and the `Betrokken:` line naming each
+organisation with its role.
+
+Worth one sentence, because it is the join between the two halves of this demo: **Documenten is one
+of Valtimo's tabs**, configured next to *Gegevens* and *Samenvatting* and filtered by the same
+permission model section 4 just showed. The portal does not decide that this tab exists — it only
+knows how to draw it.
 
 The table is the files on this case **in Valtimo** — `Naam`, `Status`, `Versie`,
 `Laatst gewijzigd door`, `Datum`:
 
 | | |
 |---|---|
-| `Risicoprofiel medicijn X.docx` | Bewerkbaar — the one section 6 types into |
+| `Risicoprofiel medicijn X.docx` | Bewerkbaar — the one section 7 types into |
 | `Bijsluiter.docx` | Bewerkbaar — a second document, so "editable" is clearly not one special file |
 | `Ontvangstbevestiging.pdf` | Alleen lezen — click it and it downloads |
 
 Three things to say while it is on screen:
 
 - **`Versie` says `concept`.** Nobody has committed a version yet. It is not a number being
-  withheld; there is nothing to number until section 7.
+  withheld; there is nothing to number until section 8.
 - **`Bewerkbaar` is the portal's word, not Valtimo's.** It means "the portal can open this as a
   live document", decided by the file extension. A PDF is not less permitted, it is just not
   something anyone can co-author.
 - **An editable row opens the editor; a read-only row downloads.** That is deliberate and it is a
   real consequence: once somebody has typed, the file Valtimo holds is no longer the current text.
-  Section 7 is what reconciles the two.
+  Section 8 is what reconciles the two.
 
-Deep links work — paste `/dossiers/<id>/documenten` into the other window if someone asks — and the
-back button returns to the list with its filters intact.
+Deep links work — the open tab is in the URL, so paste `/dossiers/<id>?tab=documenten` into the
+other window if someone asks — and the back button returns to the list with its filters intact.
 
-## 5. Add a document — and prove it is Valtimo's
+## 6. Add a document — and prove it is Valtimo's
 
 Still as Jansen: **+ Document toevoegen**, pick any PDF or Word file, **Toevoegen**. The row
 appears without a page reload.
 
-Now switch to **Bakker's** window, open the same case, and there it is. Different session,
+Now switch to **Bakker's** window, open the same case and its Documenten tab, and there it is. Different session,
 different person, same registry.
 
 > "The portal has no file storage. It asked Valtimo for a signed upload URL, put the bytes where
@@ -163,7 +197,7 @@ different person, same registry.
 > and it cannot name an object."
 
 If someone asks for the other direction — a file put on the case by ZIN, appearing in the portal —
-the honest answer is a terminal, not a screen. **Valtimo's own UI has no Documents tab in this
+the honest answer is a terminal, not a screen. **Valtimo's own UI has no Documents screen in this
 stack**: that screen is backed by the ZGW/Documenten API path, which is a slice we deliberately did
 not stand up. The registry really is shared; Valtimo simply has no page for it here. Show it as an
 API call instead:
@@ -192,7 +226,7 @@ That is ZIN's side of the stack listing the file a partner just uploaded, attrib
 partner's own username rather than to a service account. `scripts/check-files.sh` asserts the same
 round trip in both directions if you would rather point at a green check than read JSON.
 
-## 6. The document two partners type into
+## 7. The document two partners type into
 
 This is the headline. Both windows on screen, side by side.
 
@@ -221,7 +255,7 @@ Three things to say, in this order:
    typed, it is the document for everyone.
 3. **The server cannot read this document.** It relays and stores opaque binary updates and never
    parses a character of content. That is what lets a Kotlin backend host collaborative editing
-   with no JavaScript runtime and no second deployable — and it is why section 7 has to serialise
+   with no JavaScript runtime and no second deployable — and it is why section 8 has to serialise
    the text in the browser.
 
 If the room asks what happens on a network failure: the header says
@@ -229,7 +263,7 @@ If the room asks what happens on a network failure: the header says
 it is back. It does not quietly collect keystrokes it cannot send. See the absences list — there is
 no reconnect resync, and this is how that is kept honest rather than hidden.
 
-## 7. Versie vastleggen
+## 8. Versie vastleggen
 
 Still in the editor, as Jansen: **Versie vastleggen** → **Vastleggen**.
 
@@ -246,9 +280,9 @@ Still in the editor, as Jansen: **Versie vastleggen** → **Vastleggen**.
 > taken off this case could keep typing for a few minutes — and this is where that typing would
 > stop."
 
-Rerun the `curl` from section 5 if you want to show the snapshot in Valtimo's own registry.
+Rerun the `curl` from section 6 if you want to show the snapshot in Valtimo's own registry.
 
-## 8. Opmerkingen
+## 9. Opmerkingen
 
 The panel on the right of the editor.
 
@@ -268,7 +302,7 @@ at, in a panel both of them are already looking at.
 
 ---
 
-## 9. Runtime configuration — no rebuild, no redeploy
+## 10. Runtime configuration — no rebuild, no redeploy
 
 **Instellingen → Dossiers → TSG-instroom.**
 
@@ -279,11 +313,18 @@ Pick one and do it live:
 - **Change a status.** The four statuses — Intake, Beoordeling, Aanvullende informatie, Afgerond —
   carry their own titles and colours. Rename one or recolour it; the tag in the portal follows,
   including on the case detail page and in the editor's header.
+- **Add a field to a case card.** Open the **Gegevens** tab's widgets, edit *Geneesmiddel*, add a
+  field — say *Betrokkenen* on `doc:participants`. Reload the case in the portal: the field is
+  there, in the position you gave it.
+- **Rename or reorder a tab.** Under **Tabs**, rename *Gegevens* or move *Samenvatting* first.
+  Reload: the tab bar follows, and the first tab becomes the one a case opens on. **Documenten is
+  one of those tabs**, configured in exactly the same place — hide it for a role and it is gone
+  from the portal, because the portal never decided it was there.
 
 > "Nothing was rebuilt and nothing was redeployed. A functional administrator at ZIN does this,
 > not a developer, and not in a release."
 
-## 10. The process
+## 11. The process
 
 **Instellingen → Processen → tsg-instroom**, in the BPMN modeler.
 
@@ -300,7 +341,7 @@ Be honest about versioning — somebody will ask, and the answer is better volun
 ## The questions you will be asked
 
 **"How do you know the insurer cannot see a case they're not part of?"**
-Section 3. The rule is in Valtimo, evaluated in SQL, and the portal couldn't leak a case it was
+Section 4, after the Bakker moment in section 3. The rule is in Valtimo, evaluated in SQL, and the portal couldn't leak a case it was
 never sent. If pressed: the portal's own source contains no participant logic at all — the only
 Valtimo-side names in it are in one configuration file.
 
@@ -324,10 +365,11 @@ Word documents come *in* — structure, not Word's layout. They do not go back o
 this build. See the absences below.
 
 **"How quickly can you change a form or a field?"**
-Section 9, done live. Configuration, by an administrator, without a release.
+Section 10, done live — a list column, a field on the case page, or a whole tab. Configuration, by
+an administrator, without a release.
 
 **"What if ZIN's process changes?"**
-Section 10, with the versioning caveat stated before they find it.
+Section 11, with the versioning caveat stated before they find it.
 
 ---
 
@@ -338,6 +380,14 @@ login screen. Log in and continue.
 
 **The editor says `Verbinden met het document…` and stays there.** The socket did not open. Reload
 the page first. If it persists, `docker compose --profile demo logs --tail=50 pp-backend`.
+
+**The bootstrap failed, or the Dossiers list is suddenly empty.** The bootstrap deletes the
+seeded cases *before* it seeds them again, so a bootstrap that fails halfway leaves no cases at all.
+Read its error, fix the cause, and run it again. One cause to know: a change to the case's document
+schema is not picked up by re-importing the same case version — seeding then fails with
+*extraneous key*. A schema change needs the full reset from *Before the room* (`down -v`). The same
+goes for a case **tab** you have removed from the configuration: importing is additive, so a tab
+only disappears from a stack that was reset.
 
 **A case looks wrong after someone edited it, or a document is full of rehearsal typing.**
 `curl -X POST http://localhost:8090/api/demo/reset`, or `./valtimo-bootstrap/bootstrap.sh` from the
@@ -391,14 +441,18 @@ Say these before you're caught by them. Each was a decision, not an omission.
   visible only to you and Zorginstituut. Neither half is true here: sharing follows the case, and
   scanning belongs to whoever owns the store — which is Valtimo, not the portal. The copy now says
   what is true: *"U ziet de documenten die bij dit dossier horen."*
-- **Five of the six tabs are placeholders.** `Gegevens`, `Voortgang`, `Formulieren`, `Taken` and
-  `Gesprek` render the same "not built yet" treatment as the unbuilt nav entries.
+- **Only two kinds of tab render.** The tab bar is Valtimo's case-tab configuration, so the portal
+  shows whatever a role is permitted to see — but it can only *draw* a `widgets` tab and the
+  portal's own `custom` Documenten tab. Anything else (*Samenvatting*, a `formio` tab) says "niet
+  beschikbaar in het Partnerportaal" rather than pretending.
+- **Case detail is read-only apart from documents.** There is no "Iets melden" and no task or form
+  handling — acting on a case is a later slice.
 - **No document deletion, renaming, folders, or per-file sharing.** Visibility follows the case.
 
 **Around it**
 
 - **No Documents tab in Valtimo's own UI.** The registry is shared and the round trip is real
-  (section 5), but Valtimo's screen for files is backed by the ZGW/Documenten API, which this stack
+  (section 6), but Valtimo's screen for files is backed by the ZGW/Documenten API, which this stack
   does not run.
 - **No notifications.** The bell has no count, on purpose — a fake number is a question you can't
   answer.

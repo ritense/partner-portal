@@ -15,7 +15,7 @@
  */
 import {useState} from 'react'
 import type {ComponentProps} from 'react'
-import {Link, useParams} from 'react-router-dom'
+import {Link} from 'react-router-dom'
 import {useTranslation} from 'react-i18next'
 import {useQueryClient} from '@tanstack/react-query'
 import {
@@ -38,8 +38,8 @@ import type {CaseDocumentDto} from '@/api/generated/models/caseDocumentDto'
 import {EmptyState} from '@/components/EmptyState'
 import {ErrorState} from '@/components/ErrorState'
 import {useToast} from '@/contexts/ToastContext'
-import {documentTagType} from '@/pages/caseDetail/documentStatusTag'
-import {UploadDocumentModal} from '@/pages/caseDetail/UploadDocumentModal'
+import {documentTagType} from '@/pages/case-detail/documentStatusTag'
+import {UploadDocumentModal} from '@/pages/case-detail/UploadDocumentModal'
 import {formatDate} from '@/utils/formatDate'
 
 /**
@@ -58,6 +58,14 @@ interface TableCellShape {
 }
 
 /**
+ * The case id comes down as a prop, not from `useParams`: this is a tab inside `CaseDetailPage`
+ * now rather than its own route, so the id it must use is the one the page already resolved.
+ */
+interface DocumentsTabProps {
+    caseId: string
+}
+
+/**
  * The Documenten tab: Valtimo's `relatedFiles` for this case.
  *
  * Clicking a `Bewerkbaar` row opens the collaborative editor and an `Alleen lezen` row downloads,
@@ -69,9 +77,8 @@ interface TableCellShape {
  * nothing on the server can serialize it. The tooltip names it as the stored file and the note
  * under the table explains the consequence, which is a sentence rather than a tooltip's job.
  */
-export function DocumentsTab() {
+export function DocumentsTab({caseId}: DocumentsTabProps) {
     const {t} = useTranslation()
-    const {caseId = ''} = useParams()
     const {data, isLoading, error} = useCaseDocuments(caseId)
     const [downloadError, setDownloadError] = useState<string | null>(null)
     const [isUploadOpen, setUploadOpen] = useState(false)

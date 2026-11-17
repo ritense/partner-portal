@@ -20,8 +20,8 @@ import {Button, SkeletonText, TextArea} from '@carbon/react'
 import {ChevronLeft, ChevronRight, Chat} from '@carbon/react/icons'
 import {markCommentsRead, postComment, useComments} from '@/api/comments'
 import {getListDocumentCommentsQueryKey} from '@/api/generated'
-import {MentionText} from '@/pages/caseDetail/mentionText'
-import {versionLabel} from '@/pages/caseDetail/versionLabel'
+import {MentionText} from '@/pages/case-detail/mentionText'
+import {versionLabel} from '@/pages/case-detail/versionLabel'
 import {formatDate} from '@/utils/formatDate'
 
 interface CommentPanelProps {
