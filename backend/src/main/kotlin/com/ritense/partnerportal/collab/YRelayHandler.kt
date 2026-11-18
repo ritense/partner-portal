@@ -65,7 +65,11 @@ class YRelayHandler(
 
         when (val frame = YFrames.parse(bytes)) {
             // Presence is ephemeral by protocol; persisting it would only resurrect people who left.
-            is YFrames.Frame.Ephemeral -> rooms.broadcast(documentId, bytes, except = sender)
+            // Echoed to the sender as well, which is what y-websocket's own server does and what
+            // its client counts on: it tears the socket down after 30s with nothing received, and
+            // its own 15s awareness heartbeat coming back is the only traffic a room with idle
+            // peers has. Excluding the sender put every socket in a 30s reconnect loop.
+            is YFrames.Frame.Ephemeral -> rooms.broadcast(documentId, bytes)
 
             is YFrames.Frame.Sync ->
                 when (frame.syncType) {

@@ -236,6 +236,21 @@ class YRelayIntegrationTest {
     }
 
     @Test
+    fun `awareness comes back to its sender, which is what keeps an idle socket open`() {
+        val a = Peer()
+        connect(a)
+
+        val awareness = byteArrayOf(1, 3, 4, 5, 6)
+        a.session!!.sendMessage(BinaryMessage(awareness))
+
+        // y-websocket closes a socket that has received nothing for 30s, and in a room whose other
+        // members are idle the sender's own heartbeat is the only traffic there is.
+        a.take().toList() shouldBe awareness.toList()
+
+        a.session!!.close()
+    }
+
+    @Test
     fun `a user who may not see the case is closed with 1008`() {
         whenever(access.forRoom(documentId)).thenReturn(FormAccess.NONE)
         val denied = Peer()
