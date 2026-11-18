@@ -13,11 +13,13 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import {Link, useLocation, useParams} from 'react-router-dom'
+import {useCallback, useRef, useState} from 'react'
+import {Link, useLocation, useNavigate, useParams} from 'react-router-dom'
+import type {Webform} from '@formio/js'
 import {useTranslation} from 'react-i18next'
 import {Button, InlineNotification, SkeletonText, Tag} from '@carbon/react'
 import {ArrowLeft} from '@carbon/react/icons'
-import {useClaimTaskAction, useTaskDetail} from '@/api/tasks'
+import {useClaimTaskAction, useSubmitTaskAction, useTaskDetail} from '@/api/tasks'
 import {useToast} from '@/contexts/ToastContext'
 import {EmptyState} from '@/components/EmptyState'
 import {ErrorState} from '@/components/ErrorState'
@@ -38,6 +40,13 @@ export function TaskDetailPage() {
     const {data, isLoading, notFound, error} = useTaskDetail(taskId)
     const {addToast} = useToast()
     const claim = useClaimTaskAction(taskId, data?.task.dossier.id)
+    const submit = useSubmitTaskAction(taskId, data?.task.dossier.id)
+    const navigate = useNavigate()
+    const formRef = useRef<Webform | null>(null)
+    const onFormReady = useCallback((form: Webform) => {
+        formRef.current = form
+    }, [])
+    const [validating, setValidating] = useState(false)
 
     const origin = backLink(location.state)
     const back = (
@@ -83,6 +92,32 @@ export function TaskDetailPage() {
     const definition = data.formDefinition ?? null
     const formUsable = definition !== null && parseTaskForm(definition) !== null
     const claimErrorKey = claimError(claim.error)
+    const submitErrorKey = submitError(submit.error)
+    const busy = validating || submit.isPending
+    const goBack = () => navigate(origin.to, {state: origin.state})
+
+    const onComplete = async () => {
+        const form = formRef.current
+        if (!form || busy) return
+        setValidating(true)
+        let submission: {data: Record<string, unknown>}
+        try {
+            submission = await form.submit()
+        } catch {
+            return
+        } finally {
+            setValidating(false)
+        }
+        submit.mutate(
+            {taskId, data: {data: JSON.stringify(submission.data)}},
+            {
+                onSuccess: () => {
+                    addToast({kind: 'success', title: t('taken.detail.completed')})
+                    goBack()
+                },
+            },
+        )
+    }
 
     const onClaim = () => {
         claim.mutate(
@@ -122,9 +157,34 @@ export function TaskDetailPage() {
             )}
             <div className="taken-detail__card">
                 {formUsable ? (
-                    <TaskForm definition={definition!} readOnly={data.readOnly} />
+                    <TaskForm
+                        definition={definition!}
+                        readOnly={data.readOnly}
+                        onReady={onFormReady}
+                    />
                 ) : (
                     <ErrorState title={t('taken.detail.formError')} />
+                )}
+                {task.canSubmit && formUsable && (
+                    <>
+                        {submitErrorKey && (
+                            <InlineNotification
+                                kind="error"
+                                lowContrast
+                                hideCloseButton
+                                title={t(submitErrorKey)}
+                                className="taken-detail__notification"
+                            />
+                        )}
+                        <div className="taken-detail__form-actions">
+                            <Button size="md" onClick={onComplete} disabled={busy}>
+                                {t(busy ? 'taken.detail.completing' : 'taken.detail.complete')}
+                            </Button>
+                            <Button size="md" kind="secondary" onClick={goBack} disabled={busy}>
+                                {t('taken.detail.cancel')}
+                            </Button>
+                        </div>
+                    </>
                 )}
             </div>
         </div>
@@ -137,4 +197,13 @@ function claimError(error: unknown) {
     if (status === 409) return 'taken.detail.claimConflict'
     if (status === 403) return 'taken.detail.claimForbidden'
     return 'taken.detail.claimFailed'
+}
+
+function submitError(error: unknown) {
+    if (!error) return null
+    const status = (error as {status?: number}).status
+    if (status === 409) return 'taken.detail.submitConflict'
+    if (status === 400) return 'taken.detail.submitInvalid'
+    if (status === 422) return 'taken.detail.submitRefused'
+    return 'taken.detail.submitFailed'
 }

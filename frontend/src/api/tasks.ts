@@ -21,6 +21,7 @@ import {
     getGetTaskQueryKey,
     getGetTasksQueryKey,
     useClaimTask,
+    useSubmitTask,
     useGetCaseTasks,
     useGetTask,
     useGetTasks,
@@ -117,6 +118,23 @@ export function useClaimTaskAction(taskId: string, caseId: string | undefined) {
             onError: (error) => {
                 if ((error as unknown as {status?: number}).status === 409) {
                     void queryClient.invalidateQueries({queryKey: taskKey})
+                }
+            },
+        },
+    })
+}
+
+export function useSubmitTaskAction(taskId: string, caseId: string | undefined) {
+    const queryClient = useQueryClient()
+
+    return useSubmitTask({
+        mutation: {
+            onSuccess: () => {
+                queryClient.removeQueries({queryKey: getGetTaskQueryKey(taskId)})
+                void queryClient.invalidateQueries({queryKey: getGetTasksQueryKey()})
+                void queryClient.invalidateQueries({queryKey: getGetCasesQueryKey()})
+                if (caseId) {
+                    void queryClient.invalidateQueries({queryKey: getGetCaseTasksQueryKey(caseId)})
                 }
             },
         },
