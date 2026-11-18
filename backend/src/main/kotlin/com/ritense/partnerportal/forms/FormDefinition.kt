@@ -106,7 +106,21 @@ data class FormVeld(
 data class FormKolom(
     val key: String,
     val label: String,
-)
+    val type: String = TYPE_TEKST,
+) {
+    init {
+        require(type in TYPES) { "Column $key has an unknown type '$type'" }
+    }
+
+    companion object {
+        const val TYPE_TEKST = "tekst"
+
+        // Valtimo holds these as `"format": "date"`, which only accepts yyyy-MM-dd. A free-text
+        // cell is how a reader's "volgende week" became a rejected write at gereedmelding.
+        const val TYPE_DATUM = "datum"
+        val TYPES = setOf(TYPE_TEKST, TYPE_DATUM)
+    }
+}
 
 /** Compartment-prefixed: one widget carries every compartment's fields, and keys repeat. */
 fun columnKey(

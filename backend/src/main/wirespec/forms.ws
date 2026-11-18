@@ -9,7 +9,8 @@
 
 type FormKolomDto {
     key: String,
-    label: String
+    label: String,
+    kolomType: String
 }
 
 type FormVeldDto {
@@ -30,7 +31,9 @@ type FormCompartmentDto {
     velden: FormVeldDto[],
     waarden: String,
     readyOn: String?,
-    readyDoor: String?
+    readyDoor: String?,
+    opmerkingen: Integer,
+    ongelezen: Integer
 }
 
 type CaseFormDto {
@@ -66,6 +69,7 @@ endpoint GetCaseForm GET /api/v1/cases/{caseId: String}/form -> {
 /* A toggle, not a transition: marking an already-ready section is a 200, not a 409. */
 endpoint MarkSectionReady POST SectionValuesDto /api/v1/cases/{caseId: String}/form/sections/{sectionKey: String}/ready -> {
     200 -> FormCompartmentDto
+    400 -> ErrorResponseDto
     403 -> ErrorResponseDto
     404 -> ErrorResponseDto
     500 -> ErrorResponseDto
@@ -84,6 +88,7 @@ endpoint WithdrawSectionReady DELETE /api/v1/cases/{caseId: String}/form/section
 */
 endpoint FinaliseForm POST FinaliseFormDto /api/v1/cases/{caseId: String}/form/finalise -> {
     200 -> CaseFormDto
+    400 -> ErrorResponseDto
     403 -> ErrorResponseDto
     404 -> ErrorResponseDto
     409 -> ErrorResponseDto

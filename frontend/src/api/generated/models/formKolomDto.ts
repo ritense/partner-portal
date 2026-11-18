@@ -16,4 +16,5 @@
 export interface FormKolomDto {
     key: string
     label: string
+    kolomType: string
 }

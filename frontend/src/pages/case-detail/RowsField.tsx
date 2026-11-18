@@ -62,6 +62,7 @@ export function RowsField({veld, values, readOnly}: RowsFieldProps) {
                                         row={row}
                                         column={kolom.key}
                                         label={kolom.label}
+                                        kolomType={kolom.kolomType}
                                         readOnly={readOnly}
                                     />
                                 </td>
@@ -96,11 +97,13 @@ function RowCell({
     row,
     column,
     label,
+    kolomType,
     readOnly,
 }: {
     row: Y.Map<unknown>
     column: string
     label: string
+    kolomType: string
     readOnly: boolean
 }) {
     const [value, setValue] = useState(() => textOf(row, column))
@@ -124,6 +127,9 @@ function RowCell({
             labelText={label}
             hideLabel
             size="sm"
+            // A date cell is yyyy-MM-dd in the schema, and free text here is a write Valtimo
+            // refuses at gereedmelding rather than a value anyone can correct in place.
+            type={kolomType === 'datum' ? 'date' : 'text'}
             value={value}
             readOnly={readOnly}
             onChange={(event: {target: {value: string}}) => change(event.target.value)}

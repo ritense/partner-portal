@@ -1052,6 +1052,11 @@ export type markSectionReadyResponse200 = {
     status: 200
 }
 
+export type markSectionReadyResponse400 = {
+    data: ErrorResponseDto
+    status: 400
+}
+
 export type markSectionReadyResponse403 = {
     data: ErrorResponseDto
     status: 403
@@ -1071,6 +1076,7 @@ export type markSectionReadyResponseSuccess = markSectionReadyResponse200 & {
     headers: Headers
 }
 export type markSectionReadyResponseError = (
+    | markSectionReadyResponse400
     | markSectionReadyResponse403
     | markSectionReadyResponse404
     | markSectionReadyResponse500
@@ -1286,6 +1292,11 @@ export type finaliseFormResponse200 = {
     status: 200
 }
 
+export type finaliseFormResponse400 = {
+    data: ErrorResponseDto
+    status: 400
+}
+
 export type finaliseFormResponse403 = {
     data: ErrorResponseDto
     status: 403
@@ -1310,6 +1321,7 @@ export type finaliseFormResponseSuccess = finaliseFormResponse200 & {
     headers: Headers
 }
 export type finaliseFormResponseError = (
+    | finaliseFormResponse400
     | finaliseFormResponse403
     | finaliseFormResponse404
     | finaliseFormResponse409

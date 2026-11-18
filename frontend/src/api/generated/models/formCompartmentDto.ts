@@ -17,4 +17,6 @@ export interface FormCompartmentDto {
     waarden: string
     readyOn?: string
     readyDoor?: string
+    opmerkingen: number
+    ongelezen: number
 }

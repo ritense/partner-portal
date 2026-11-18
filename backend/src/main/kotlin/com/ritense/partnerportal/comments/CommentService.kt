@@ -74,6 +74,17 @@ class CommentService(
         )
     }
 
+    /**
+     * Totals for a room's badge. No visibility check of its own: the only caller is the form,
+     * which has already resolved the compartment's access and asks for nothing it may not see.
+     */
+    @Transactional(readOnly = true)
+    fun summaryOf(roomId: UUID): CommentSummary {
+        val thread = threads.findByRoomIdAndFieldKeyIsNull(roomId) ?: return CommentSummary.NONE
+        val comments = messages.findAllByThreadIdOrderByCreatedOnAscIdAsc(thread.id)
+        return CommentSummary(comments.size, unreadCount(comments, thread.id, CurrentUser.username()))
+    }
+
     /** Write a comment, then nudge the room. The thread is created on first use. */
     @Transactional
     fun post(
@@ -203,5 +214,14 @@ class CommentService(
         private val READ = CommentReadStateDto(unreadCount = 0)
 
         private val logger = KotlinLogging.logger {}
+    }
+}
+
+data class CommentSummary(
+    val total: Int,
+    val unread: Int,
+) {
+    companion object {
+        val NONE = CommentSummary(total = 0, unread = 0)
     }
 }

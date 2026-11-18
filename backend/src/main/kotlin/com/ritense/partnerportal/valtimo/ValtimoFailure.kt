@@ -38,7 +38,7 @@ sealed interface ValtimoFailure {
     ) : ValtimoFailure
 }
 
-/** Reaches the browser as a 500: the portal composes every write, so a rejection is its own bug. */
+/** A field rejection is the caller's 400; anything else is the portal's own bug and a 500. */
 class ValtimoRejectedException(
     val failure: ValtimoFailure,
 ) : RuntimeException("Valtimo refused the write: $failure")

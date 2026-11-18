@@ -24,6 +24,8 @@ import com.ritense.partnerportal.api.generated.model.FormVeldDto
 import com.ritense.partnerportal.collab.DocumentRoomRegistry
 import com.ritense.partnerportal.collab.DocumentUpdateStore
 import com.ritense.partnerportal.collab.YFrames
+import com.ritense.partnerportal.comments.CommentService
+import com.ritense.partnerportal.comments.CommentSummary
 import com.ritense.partnerportal.config.CurrentUser
 import com.ritense.partnerportal.config.PartnerPortalProperties
 import com.ritense.partnerportal.documents.persistence.PpDocUpdateRepository
@@ -58,6 +60,7 @@ class FormService(
     private val valtimo: ValtimoClient,
     private val props: PartnerPortalProperties,
     private val mapper: ObjectMapper,
+    private val comments: CommentService,
 ) {
     @Transactional
     fun form(caseId: String): CaseFormDto = formOf(resolve(caseId))
@@ -239,6 +242,9 @@ class FormService(
         readyBy: String?,
     ): FormCompartmentDto {
         val visible = granted != FormAccess.NONE
+        // A compartment this reader is not in has no thread as far as they are concerned, and a
+        // count is itself information about it.
+        val summary = if (visible) comments.summaryOf(room.id) else CommentSummary.NONE
         return FormCompartmentDto(
             key = compartment.key,
             titel = compartment.titel,
@@ -251,6 +257,8 @@ class FormService(
             waarden = if (visible) waardenOf(form.caseId, compartment, form.values) else EMPTY_WAARDEN,
             readyOn = readyOn?.toString(),
             readyDoor = readyBy?.let { props.participants[it]?.name ?: it },
+            opmerkingen = summary.total.toLong(),
+            ongelezen = summary.unread.toLong(),
         )
     }
 
@@ -260,7 +268,7 @@ class FormService(
             label = label,
             veldType = type,
             pointer = pointer,
-            kolommen = kolommen.map { FormKolomDto(key = it.key, label = it.label) },
+            kolommen = kolommen.map { FormKolomDto(key = it.key, label = it.label, kolomType = it.type) },
         )
 
     private fun eigenaarOf(

@@ -20,6 +20,8 @@ import com.ritense.partnerportal.api.generated.model.ErrorResponseDto
 import com.ritense.partnerportal.documents.SeedAlreadyClaimedException
 import com.ritense.partnerportal.documents.VersionAlreadyCommittedException
 import com.ritense.partnerportal.forms.FormFinalisationException
+import com.ritense.partnerportal.valtimo.ValtimoFailure
+import com.ritense.partnerportal.valtimo.ValtimoRejectedException
 import io.github.oshai.kotlinlogging.KotlinLogging
 import jakarta.servlet.http.HttpServletRequest
 import org.springframework.http.HttpStatus
@@ -116,6 +118,22 @@ class AppExceptionHandler {
                 is FormFinalisationException.NotReady -> "Not every section has been marked ready"
             }
         return ResponseEntity.status(HttpStatus.CONFLICT).body(ErrorResponseDto(message = message))
+    }
+
+    /**
+     * A value the schema refused. The portal composes the write, but the *values* in it are the
+     * caller's, so this is their 400 and not the portal's 500 — and the field errors go back, or
+     * nobody can tell which cell is wrong.
+     */
+    @ExceptionHandler(ValtimoRejectedException::class)
+    fun handleValtimoRejection(exception: ValtimoRejectedException): ResponseEntity<ErrorResponseDto> {
+        val failure = exception.failure
+        if (failure !is ValtimoFailure.FieldErrors) throw exception
+
+        logger.info { "Valtimo refused the write: ${failure.errors}" }
+        return ResponseEntity
+            .badRequest()
+            .body(ErrorResponseDto(message = failure.errors.joinToString("; ")))
     }
 
     /** A malformed request this app rejected itself — an upload part with no filename, today. */

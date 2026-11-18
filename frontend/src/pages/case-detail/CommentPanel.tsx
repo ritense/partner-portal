@@ -33,6 +33,8 @@ interface CommentPanelProps {
     revision: number
     /** What this thread is about, when the reader has more than one to choose between. */
     scope?: string
+    /** Called when this reader's unread count changes, so a badge outside the panel can follow. */
+    onRead?: () => void
 }
 
 /**
@@ -44,7 +46,7 @@ interface CommentPanelProps {
  * this panel answers it by invalidating its own query. The nudge is not the comment: only the
  * per-request-authorized GET carries anybody's words.
  */
-export function CommentPanel({roomId, organisations, revision, scope}: CommentPanelProps) {
+export function CommentPanel({roomId, organisations, revision, scope, onRead}: CommentPanelProps) {
     const {t} = useTranslation()
     const queryClient = useQueryClient()
     const [isOpen, setOpen] = useState(true)
@@ -70,12 +72,15 @@ export function CommentPanel({roomId, organisations, revision, scope}: CommentPa
         if (!isOpen || !roomId || !newestId || markedUpTo.current === newestId) return
         markedUpTo.current = newestId
         markCommentsRead(roomId)
-            .then(() => setReadUpTo(newestId))
+            .then(() => {
+                setReadUpTo(newestId)
+                onRead?.()
+            })
             // Not surfaced: a badge that fails to clear is not worth interrupting a reader for.
             .catch(() => {
                 markedUpTo.current = null
             })
-    }, [isOpen, roomId, newestId])
+    }, [isOpen, roomId, newestId, onRead])
 
     // The server's count goes stale the moment this browser marks the thread read, and is not
     // refetched for it, so the badge trusts what this session knows it has seen.

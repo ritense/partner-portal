@@ -162,6 +162,7 @@ export function FormTabPanel({caseId}: FormTabPanelProps) {
                         organisations={organisations}
                         revision={revision}
                         scope={active.titel}
+                        onRead={refreshForm}
                     />
                 )}
             </div>

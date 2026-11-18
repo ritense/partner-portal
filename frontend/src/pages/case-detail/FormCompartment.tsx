@@ -79,7 +79,14 @@ export function FormCompartment({
     useClearReadyOnEdit(caseId, compartment, values, writable, onChanged)
 
     return (
-        <section className={discussing ? 'form-compartment form-compartment--discussing' : 'form-compartment'}>
+        <section
+            className={discussing ? 'form-compartment form-compartment--discussing' : 'form-compartment'}
+            // Any field, not just the button: a reader who lands in a section is reading that one.
+            onFocusCapture={(event) => {
+                const tag = (event.target as HTMLElement).tagName
+                if (tag === 'INPUT' || tag === 'TEXTAREA') onDiscuss(compartment.key)
+            }}
+        >
             <header className="form-compartment__header">
                 <h3>{compartment.titel}</h3>
                 <span className="form-compartment__status" role="status">
@@ -95,6 +102,17 @@ export function FormCompartment({
                 >
                     <Chat size={16} />
                     {t('caseDetail.opmerkingen.title')}
+                    {compartment.opmerkingen > 0 && (
+                        <span
+                            className={
+                                compartment.ongelezen > 0
+                                    ? 'form-compartment__count form-compartment__count--unread'
+                                    : 'form-compartment__count'
+                            }
+                        >
+                            {compartment.opmerkingen}
+                        </span>
+                    )}
                 </button>
             </header>
 

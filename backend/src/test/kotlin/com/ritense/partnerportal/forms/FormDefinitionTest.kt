@@ -119,6 +119,26 @@ class FormDefinitionTest {
     }
 
     @Test
+    fun `a datum column is exactly a column the schema formats as a date`() {
+        shipped.compartments.forEach { compartment ->
+            compartment.velden.filter { it.rijen }.forEach { veld ->
+                val items = itemsOf(veld.pointer)
+                veld.kolommen.forEach { kolom ->
+                    val isDate =
+                        items
+                            .path("properties")
+                            .path(kolom.key)
+                            .path("format")
+                            .asString() == "date"
+                    withClue("${compartment.key}.${veld.key}.${kolom.key} is '${kolom.type}' but the schema says format=$isDate") {
+                        (kolom.type == FormKolom.TYPE_DATUM) shouldBe isDate
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
     fun `a duplicate compartment key fails loading`() {
         val json =
             """
@@ -168,6 +188,12 @@ class FormDefinitionTest {
     }
 
     // No segment ever indexes into an array: by rule, no array may span two compartments.
+    private fun itemsOf(pointer: String): JsonNode {
+        var node: JsonNode = schema
+        pointer.trim('/').split('/').forEach { node = node.path("properties").path(it) }
+        return node.path("items")
+    }
+
     private fun declares(pointer: String): Boolean {
         var node: JsonNode = schema
         pointer.trim('/').split('/').forEach { segment ->

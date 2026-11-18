@@ -21,6 +21,8 @@ import com.ritense.partnerportal.cases.CaseDetailService
 import com.ritense.partnerportal.cases.testProperties
 import com.ritense.partnerportal.collab.DocumentRoomRegistry
 import com.ritense.partnerportal.collab.DocumentUpdateStore
+import com.ritense.partnerportal.comments.CommentService
+import com.ritense.partnerportal.comments.CommentSummary
 import com.ritense.partnerportal.documents.persistence.PpDocUpdateRepository
 import com.ritense.partnerportal.documents.persistence.PpRoom
 import com.ritense.partnerportal.documents.persistence.PpRoomRepository
@@ -71,6 +73,7 @@ class FormServiceTest {
     private val definitions: FormDefinitionLoader = mock()
     private val valtimo: ValtimoClient = mock()
     private val caseDetail: CaseDetailService = mock()
+    private val comments: CommentService = mock()
     private val mapper = ObjectMapper()
     private lateinit var service: FormService
 
@@ -171,7 +174,9 @@ class FormServiceTest {
                 valtimo,
                 props,
                 mapper,
+                comments,
             )
+        whenever(comments.summaryOf(any())).thenReturn(CommentSummary.NONE)
         whenever(caseDetail.requireVisible(caseId.toString())).thenReturn(caseRow)
         whenever(definitions.forCaseDefinition("tsg-instroom")).thenReturn(definition)
         whenever(valtimo.formValues(caseId.toString())).thenReturn(widgetValues)
