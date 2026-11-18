@@ -14,7 +14,17 @@
  * limitations under the License.
  */
 import {useMemo} from 'react'
-import {useGetCaseTasks, useGetTask, useGetTasks} from '@/api/generated'
+import {useQueryClient} from '@tanstack/react-query'
+import {
+    getGetCaseTasksQueryKey,
+    getGetCasesQueryKey,
+    getGetTaskQueryKey,
+    getGetTasksQueryKey,
+    useClaimTask,
+    useGetCaseTasks,
+    useGetTask,
+    useGetTasks,
+} from '@/api/generated'
 import type {CaseTasksDto} from '@/api/generated/models/caseTasksDto'
 import type {TaskDetailDto} from '@/api/generated/models/taskDetailDto'
 import type {TaskListDto} from '@/api/generated/models/taskListDto'
@@ -88,4 +98,27 @@ export function useCaseTasks(caseId: string): CaseTasksResult {
         }),
         [query.data, query.isLoading, query.error],
     )
+}
+
+export function useClaimTaskAction(taskId: string, caseId: string | undefined) {
+    const queryClient = useQueryClient()
+    const taskKey = getGetTaskQueryKey(taskId)
+
+    return useClaimTask({
+        mutation: {
+            onSuccess: (response) => {
+                queryClient.setQueryData(taskKey, response)
+                void queryClient.invalidateQueries({queryKey: getGetTasksQueryKey()})
+                void queryClient.invalidateQueries({queryKey: getGetCasesQueryKey()})
+                if (caseId) {
+                    void queryClient.invalidateQueries({queryKey: getGetCaseTasksQueryKey(caseId)})
+                }
+            },
+            onError: (error) => {
+                if ((error as unknown as {status?: number}).status === 409) {
+                    void queryClient.invalidateQueries({queryKey: taskKey})
+                }
+            },
+        },
+    })
 }

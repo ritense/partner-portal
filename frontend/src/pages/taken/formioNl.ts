@@ -41,9 +41,8 @@ export const formioNl: Record<string, string> = {
     remove: 'Verwijderen',
     yes: 'Ja',
     no: 'Nee',
-    'Drop files to attach,': 'Sleep bestanden hierheen',
-    or: 'of',
-    browse: 'kies een bestand',
+    'Drop files to attach,': 'Sleep bestanden hierheen of',
+    browseFiles: 'kies een bestand',
     'File Name': 'Bestandsnaam',
     Size: 'Grootte',
 }

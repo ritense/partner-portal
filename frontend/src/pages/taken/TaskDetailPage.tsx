@@ -15,9 +15,10 @@
  */
 import {Link, useLocation, useParams} from 'react-router-dom'
 import {useTranslation} from 'react-i18next'
-import {SkeletonText, Tag} from '@carbon/react'
+import {Button, InlineNotification, SkeletonText, Tag} from '@carbon/react'
 import {ArrowLeft} from '@carbon/react/icons'
-import {useTaskDetail} from '@/api/tasks'
+import {useClaimTaskAction, useTaskDetail} from '@/api/tasks'
+import {useToast} from '@/contexts/ToastContext'
 import {EmptyState} from '@/components/EmptyState'
 import {ErrorState} from '@/components/ErrorState'
 import {backLink} from '@/pages/taken/backLink'
@@ -35,6 +36,8 @@ export function TaskDetailPage() {
     const {taskId = ''} = useParams()
     const location = useLocation()
     const {data, isLoading, notFound, error} = useTaskDetail(taskId)
+    const {addToast} = useToast()
+    const claim = useClaimTaskAction(taskId, data?.task.dossier.id)
 
     const origin = backLink(location.state)
     const back = (
@@ -79,6 +82,14 @@ export function TaskDetailPage() {
     ].filter(Boolean)
     const definition = data.formDefinition ?? null
     const formUsable = definition !== null && parseTaskForm(definition) !== null
+    const claimErrorKey = claimError(claim.error)
+
+    const onClaim = () => {
+        claim.mutate(
+            {taskId},
+            {onSuccess: () => addToast({kind: 'success', title: t('taken.detail.claimed')})},
+        )
+    }
 
     return (
         <div className="taken-detail">
@@ -93,6 +104,22 @@ export function TaskDetailPage() {
             {task.beschrijving && (
                 <p className="taken-detail__description">{task.beschrijving}</p>
             )}
+            {task.canClaim && (
+                <div className="taken-detail__actions">
+                    <Button size="md" onClick={onClaim} disabled={claim.isPending}>
+                        {t(claim.isPending ? 'taken.detail.claiming' : 'taken.detail.claim')}
+                    </Button>
+                </div>
+            )}
+            {claimErrorKey && (
+                <InlineNotification
+                    kind="error"
+                    lowContrast
+                    hideCloseButton
+                    title={t(claimErrorKey)}
+                    className="taken-detail__notification"
+                />
+            )}
             <div className="taken-detail__card">
                 {formUsable ? (
                     <TaskForm definition={definition!} readOnly={data.readOnly} />
@@ -102,4 +129,12 @@ export function TaskDetailPage() {
             </div>
         </div>
     )
+}
+
+function claimError(error: unknown) {
+    if (!error) return null
+    const status = (error as {status?: number}).status
+    if (status === 409) return 'taken.detail.claimConflict'
+    if (status === 403) return 'taken.detail.claimForbidden'
+    return 'taken.detail.claimFailed'
 }

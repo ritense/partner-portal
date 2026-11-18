@@ -40,7 +40,12 @@ export function TaskForm({definition, readOnly, onReady}: TaskFormProps) {
     if (!form) return null
     return (
         <div className="task-form">
-            <Form src={form} options={options} onFormReady={onReady} />
+            <Form
+                key={readOnly ? 'read' : 'edit'}
+                src={form}
+                options={options}
+                onFormReady={onReady}
+            />
         </div>
     )
 }

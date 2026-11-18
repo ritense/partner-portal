@@ -175,6 +175,12 @@
       "voor": "Voor {{voor}}",
       "error": "De taak kon niet worden geladen.",
       "formError": "Het formulier van deze taak kan niet worden getoond.",
+      "claim": "Taak oppakken",
+      "claiming": "Bezig met oppakken…",
+      "claimed": "Taak opgepakt",
+      "claimConflict": "Deze taak is al door iemand anders opgepakt.",
+      "claimForbidden": "U kunt deze taak niet oppakken.",
+      "claimFailed": "De taak kon niet worden opgepakt. Probeer het later opnieuw.",
       "notFound": "Deze taak bestaat niet of is niet (meer) voor u beschikbaar."
     },
     "emptyOpen": "U heeft geen open taken.",
