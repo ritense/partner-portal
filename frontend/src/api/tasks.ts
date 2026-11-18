@@ -14,7 +14,8 @@
  * limitations under the License.
  */
 import {useMemo} from 'react'
-import {useGetTask, useGetTasks} from '@/api/generated'
+import {useGetCaseTasks, useGetTask, useGetTasks} from '@/api/generated'
+import type {CaseTasksDto} from '@/api/generated/models/caseTasksDto'
 import type {TaskDetailDto} from '@/api/generated/models/taskDetailDto'
 import type {TaskListDto} from '@/api/generated/models/taskListDto'
 
@@ -68,4 +69,23 @@ export function useTaskDetail(taskId: string): TaskDetailResult {
             error: query.error,
         }
     }, [query.data, query.isLoading, query.error])
+}
+
+export interface CaseTasksResult {
+    data: CaseTasksDto | undefined
+    isLoading: boolean
+    error: unknown
+}
+
+export function useCaseTasks(caseId: string): CaseTasksResult {
+    const query = useGetCaseTasks(caseId)
+
+    return useMemo(
+        () => ({
+            data: query.data?.status === 200 ? query.data.data : undefined,
+            isLoading: query.isLoading,
+            error: query.error,
+        }),
+        [query.data, query.isLoading, query.error],
+    )
 }

@@ -337,6 +337,60 @@
   }
 }
 
+// A case's Taken tab: two sections of stacked cards, open work first.
+.case-tasks {
+  &__section + &__section {
+    margin-top: 2rem;
+  }
+
+  &__heading {
+    font-size: 1.25rem;
+    font-weight: 400;
+    margin: 0 0 1rem;
+  }
+
+  &__list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__card {
+    @include pp-card;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1rem 1.5rem;
+  }
+
+  &__name {
+    font-weight: 600;
+  }
+
+  &__meta {
+    margin-top: 0.25rem;
+    color: var(--pp-text-muted);
+    font-size: 0.875rem;
+  }
+
+  &__status {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    flex-shrink: 0;
+    text-align: right;
+  }
+
+  &__empty {
+    color: var(--pp-text-muted);
+    margin: 0;
+  }
+}
+
 // The task page: a back link above the title, as in the design.
 .taken-detail {
   &__back {

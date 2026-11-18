@@ -34,7 +34,15 @@
     },
     "taken": {
       "open": "Open taken",
-      "afgerond": "Afgerond"
+      "afgerond": "Afgerond",
+      "voorUiterlijk": "Voor {{voor}}, uiterlijk {{datum}}",
+      "voor": "Voor {{voor}}",
+      "uiterlijk": "Uiterlijk {{datum}}",
+      "afgerondOpDoor": "Afgerond op {{datum}} door {{door}}",
+      "afgerondOp": "Afgerond op {{datum}}",
+      "emptyOpen": "Er zijn geen open taken voor dit dossier.",
+      "emptyAfgerond": "Er zijn nog geen taken afgerond.",
+      "error": "De taken van dit dossier konden niet worden geladen."
     },
     "widgets": {
       "notFound": "Dit onderdeel is niet beschikbaar.",

@@ -14,6 +14,12 @@
  * limitations under the License.
  */
 import {useTranslation} from 'react-i18next'
+import {SkeletonText, Tag} from '@carbon/react'
+import {useCaseTasks} from '@/api/tasks'
+import type {TaskRowDto} from '@/api/generated/models/taskRowDto'
+import {ErrorState} from '@/components/ErrorState'
+import {taskStatus} from '@/pages/taken/taskStatus'
+import {formatDate} from '@/utils/formatDate'
 
 interface TasksTabProps {
     caseId: string
@@ -22,17 +28,100 @@ interface TasksTabProps {
 /** The case's tasks: what is still open, for whom and by when, and what has been done. */
 export function TasksTab({caseId}: TasksTabProps) {
     const {t} = useTranslation()
+    const {data, isLoading, error} = useCaseTasks(caseId)
+
+    if (isLoading) {
+        return (
+            <div className="case-tasks">
+                <SkeletonText heading width="20%" />
+                <SkeletonText paragraph lineCount={3} />
+            </div>
+        )
+    }
+    if (error || !data) {
+        return <ErrorState title={t('caseDetail.taken.error')} />
+    }
 
     return (
-        <div className="case-tasks" data-case-id={caseId}>
+        <div className="case-tasks">
             <section className="case-tasks__section">
                 <h2 className="case-tasks__heading">{t('caseDetail.taken.open')}</h2>
-                <p>{t('placeholder.body')}</p>
+                {data.open.length === 0 ? (
+                    <p className="case-tasks__empty">{t('caseDetail.taken.emptyOpen')}</p>
+                ) : (
+                    <ul className="case-tasks__list">
+                        {data.open.map((task) => (
+                            <OpenTaskCard key={task.id} task={task} />
+                        ))}
+                    </ul>
+                )}
             </section>
             <section className="case-tasks__section">
                 <h2 className="case-tasks__heading">{t('caseDetail.taken.afgerond')}</h2>
-                <p>{t('placeholder.body')}</p>
+                {data.afgerond.length === 0 ? (
+                    <p className="case-tasks__empty">{t('caseDetail.taken.emptyAfgerond')}</p>
+                ) : (
+                    <ul className="case-tasks__list">
+                        {data.afgerond.map((task, index) => (
+                            // The case audit gives a completed task no id.
+                            <CompletedTaskCard key={`${task.afgerondOp}-${index}`} task={task} />
+                        ))}
+                    </ul>
+                )}
             </section>
         </div>
+    )
+}
+
+function OpenTaskCard({task}: {task: TaskRowDto}) {
+    const {t} = useTranslation()
+    const {key, tagType} = taskStatus(task)
+    const datum = task.uiterlijk ? formatDate(task.uiterlijk) : null
+
+    let meta: string | null = null
+    if (task.voor && datum) meta = t('caseDetail.taken.voorUiterlijk', {voor: task.voor, datum})
+    else if (task.voor) meta = t('caseDetail.taken.voor', {voor: task.voor})
+    else if (datum) meta = t('caseDetail.taken.uiterlijk', {datum})
+
+    return (
+        <li className="case-tasks__card">
+            <div>
+                <div className="case-tasks__name">{task.naam}</div>
+                {meta && <div className="case-tasks__meta">{meta}</div>}
+            </div>
+            <div className="case-tasks__status">
+                <Tag type={tagType} size="sm">
+                    {t(`taken.status.${key}`)}
+                </Tag>
+                {task.assignee && (
+                    <div className="case-tasks__meta">
+                        {t('taken.opgepaktDoor', {naam: task.assignee})}
+                    </div>
+                )}
+            </div>
+        </li>
+    )
+}
+
+function CompletedTaskCard({task}: {task: TaskRowDto}) {
+    const {t} = useTranslation()
+    const datum = task.afgerondOp ? formatDate(task.afgerondOp) : ''
+
+    return (
+        <li className="case-tasks__card">
+            <div>
+                <div className="case-tasks__name">{task.naam}</div>
+                <div className="case-tasks__meta">
+                    {task.afgerondDoor
+                        ? t('caseDetail.taken.afgerondOpDoor', {datum, door: task.afgerondDoor})
+                        : t('caseDetail.taken.afgerondOp', {datum})}
+                </div>
+            </div>
+            <div className="case-tasks__status">
+                <Tag type="green" size="sm">
+                    {t('taken.status.afgerond')}
+                </Tag>
+            </div>
+        </li>
     )
 }
