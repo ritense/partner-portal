@@ -42,7 +42,7 @@ export function TaskForm({definition, readOnly, onReady, fileService}: TaskFormP
 
     if (!form) return null
     return (
-        <div className="task-form">
+        <div className={readOnly ? 'task-form task-form--read-only' : 'task-form'}>
             <Form
                 key={readOnly ? 'read' : 'edit'}
                 src={form}

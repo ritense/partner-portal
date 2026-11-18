@@ -17,7 +17,7 @@ import {useCallback, useMemo, useRef, useState} from 'react'
 import {Link, useLocation, useNavigate, useParams} from 'react-router-dom'
 import type {Webform} from '@formio/js'
 import {useTranslation} from 'react-i18next'
-import {Button, InlineNotification, SkeletonText, Tag} from '@carbon/react'
+import {ActionableNotification, Button, InlineNotification, SkeletonText, Tag} from '@carbon/react'
 import {ArrowLeft} from '@carbon/react/icons'
 import {useClaimTaskAction, useSubmitTaskAction, useTaskDetail} from '@/api/tasks'
 import {useToast} from '@/contexts/ToastContext'
@@ -149,12 +149,34 @@ export function TaskDetailPage() {
             </div>
             {meta.length > 0 && <p className="taken-detail__meta">{meta.join(' · ')}</p>}
             {task.beschrijving && <p className="taken-detail__description">{task.beschrijving}</p>}
-            {task.canClaim && (
-                <div className="taken-detail__actions">
-                    <Button size="md" onClick={onClaim} disabled={claim.isPending}>
-                        {t(claim.isPending ? 'taken.detail.claiming' : 'taken.detail.claim')}
-                    </Button>
-                </div>
+            {data.readOnly && task.canClaim && (
+                <ActionableNotification
+                    kind="info"
+                    inline
+                    lowContrast
+                    hideCloseButton
+                    hasFocus={false}
+                    title={t('taken.detail.readOnly.claimable')}
+                    actionButtonLabel={t(
+                        claim.isPending ? 'taken.detail.claiming' : 'taken.detail.claim',
+                    )}
+                    onActionButtonClick={() => !claim.isPending && onClaim()}
+                    className="taken-detail__notification"
+                />
+            )}
+            {data.readOnly && !task.canClaim && (
+                <InlineNotification
+                    kind="info"
+                    lowContrast
+                    hideCloseButton
+                    title={t('taken.detail.readOnly.title')}
+                    subtitle={
+                        task.assignee
+                            ? t('taken.detail.readOnly.heldBy', {naam: task.assignee})
+                            : t('taken.detail.readOnly.otherOrganisation', {voor: task.voor ?? ''})
+                    }
+                    className="taken-detail__notification"
+                />
             )}
             {claimErrorKey && (
                 <InlineNotification

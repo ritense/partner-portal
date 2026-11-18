@@ -447,14 +447,25 @@
     margin: 0 0 1.5rem;
   }
 
-  &__actions {
-    display: flex;
-    gap: 0.75rem;
-    margin-bottom: 1rem;
-  }
-
   &__notification {
+    max-width: 50rem;
     margin-bottom: 1rem;
+
+    // Carbon draws an inline notification's action as a ghost link; claiming is the page's one
+    // action, so it gets the primary button's weight.
+    .cds--actionable-notification__action-button {
+      color: #ffffff;
+      background-color: var(--pp-navy);
+
+      &:hover {
+        color: #ffffff;
+        background-color: var(--pp-navy-hover);
+      }
+
+      &:active {
+        background-color: var(--pp-navy-active);
+      }
+    }
   }
 
   &__form-actions {

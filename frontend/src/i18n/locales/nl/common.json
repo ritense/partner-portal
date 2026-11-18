@@ -175,6 +175,12 @@
       "voor": "Voor {{voor}}",
       "error": "De taak kon niet worden geladen.",
       "formError": "Het formulier van deze taak kan niet worden getoond.",
+      "readOnly": {
+        "title": "Alleen inzien",
+        "claimable": "Pak de taak op om het formulier in te vullen.",
+        "heldBy": "Deze taak is opgepakt door {{naam}}. U kunt hem bekijken maar niet uitvoeren.",
+        "otherOrganisation": "Deze taak is voor {{voor}}. U kunt hem bekijken maar niet uitvoeren."
+      },
       "claim": "Taak oppakken",
       "claiming": "Bezig met oppakken…",
       "claimed": "Taak opgepakt",

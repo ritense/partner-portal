@@ -36,9 +36,15 @@
         color: var(--pp-text-muted);
     }
 
-    // FormIO marks a required field itself, with its own star.
+    // FormIO marks a required field itself, with its own star — for a radio group as a sibling of
+    // the label, which then has to stay on the label's line.
     .required-star {
         color: #da1e28;
+    }
+
+    label.col-form-label:has(+ .required-star) {
+        display: inline-block;
+        margin-right: 0.25rem;
     }
 
     .form-control {
@@ -231,11 +237,45 @@
         background-color: #fff1f1;
     }
 
-    // Read-only: values as plain text, not as disabled boxes.
-    .formio-read-only .form-control {
-        border-color: transparent;
-        background-color: transparent;
-        padding-left: 0;
+    // Read-only: every field keeps its box, greyed out, so an empty answer still reads as a field.
+    // A read-only textarea is not a textarea any more but a div inside a Bootstrap card.
+    .formio-read-only .form-control,
+    .form-control[disabled],
+    .formio-editor-read-only-content {
+        color: var(--pp-text-muted);
+        background-color: var(--pp-page-bg);
+        border: 1px solid var(--pp-border);
+        border-radius: 6px;
+        cursor: not-allowed;
+    }
+
+    .formio-editor-read-only-content {
+        min-height: 6rem;
+        box-sizing: border-box;
+        padding: 0.625rem 0.75rem;
+        white-space: pre-wrap;
+    }
+
+    .card.card-body {
+        margin: 0;
+        padding: 0;
+        border: 0;
+        background: none;
+    }
+
+    // An empty file list is only a header; read-only, it says there is nothing attached instead.
+    .formio-component-file .list-group:not(:has(.list-group-item:not(.list-group-header))) {
+        .list-group-header {
+            display: none;
+        }
+    }
+
+    &.task-form--read-only
+        .formio-component-file
+        .list-group:not(:has(.list-group-item:not(.list-group-header)))::after {
+        content: 'Geen bijlagen';
+        color: var(--pp-text-muted);
+        font-size: 0.875rem;
     }
 
     .formio-read-only .fileSelector {
