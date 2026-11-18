@@ -13,11 +13,13 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import {Link, useLocation, useNavigate} from 'react-router-dom'
 import {useTranslation} from 'react-i18next'
 import {SkeletonText, Tag} from '@carbon/react'
 import {useCaseTasks} from '@/api/tasks'
 import type {TaskRowDto} from '@/api/generated/models/taskRowDto'
 import {ErrorState} from '@/components/ErrorState'
+import type {TaskOrigin} from '@/pages/taken/backLink'
 import {taskStatus} from '@/pages/taken/taskStatus'
 import {formatDate} from '@/utils/formatDate'
 
@@ -75,6 +77,15 @@ export function TasksTab({caseId}: TasksTabProps) {
 
 function OpenTaskCard({task}: {task: TaskRowDto}) {
     const {t} = useTranslation()
+    const location = useLocation()
+    const navigate = useNavigate()
+    // The case page keeps its own router state (the Dossiers filters); it travels along so the
+    // way back restores both the tab and the case's crumb.
+    const origin: TaskOrigin = {
+        from: `${location.pathname}${location.search}`,
+        fromState: location.state,
+    }
+    const to = `/taken/${task.id}`
     const {key, tagType} = taskStatus(task)
     const datum = task.uiterlijk ? formatDate(task.uiterlijk) : null
 
@@ -84,9 +95,19 @@ function OpenTaskCard({task}: {task: TaskRowDto}) {
     else if (datum) meta = t('caseDetail.taken.uiterlijk', {datum})
 
     return (
-        <li className="case-tasks__card">
+        <li
+            className="case-tasks__card case-tasks__card--link"
+            onClick={() => navigate(to, {state: origin})}
+        >
             <div>
-                <div className="case-tasks__name">{task.naam}</div>
+                <Link
+                    to={to}
+                    state={origin}
+                    className="case-tasks__name"
+                    onClick={(e) => e.stopPropagation()}
+                >
+                    {task.naam}
+                </Link>
                 {meta && <div className="case-tasks__meta">{meta}</div>}
             </div>
             <div className="case-tasks__status">

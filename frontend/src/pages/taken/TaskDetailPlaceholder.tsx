@@ -19,6 +19,7 @@ import {SkeletonText} from '@carbon/react'
 import {ArrowLeft} from '@carbon/react/icons'
 import {useTaskDetail} from '@/api/tasks'
 import {EmptyState} from '@/components/EmptyState'
+import {backLink} from '@/pages/taken/backLink'
 
 /** Stands in for the task page until Feature 5 builds it: the way in and back out work already. */
 export function TaskDetailPlaceholder() {
@@ -27,13 +28,11 @@ export function TaskDetailPlaceholder() {
     const location = useLocation()
     const {data, isLoading, notFound} = useTaskDetail(taskId)
 
-    // The list that opened this page passes its URL as `from`, filters included; a deep link
-    // has none and falls back to the plain list.
-    const backTo = (location.state as {from?: string} | null)?.from ?? '/taken'
+    const origin = backLink(location.state)
     const back = (
-        <Link to={backTo} className="taken-detail__back">
+        <Link to={origin.to} state={origin.state} className="taken-detail__back">
             <ArrowLeft size={16} />
-            {t('taken.detail.back')}
+            {t(origin.labelKey)}
         </Link>
     )
 

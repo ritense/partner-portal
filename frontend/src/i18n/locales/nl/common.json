@@ -170,6 +170,7 @@
     "count_other": "{{count}} taken",
     "detail": {
       "back": "Terug naar taken",
+      "backToCase": "Terug naar dossier",
       "notFound": "Deze taak bestaat niet of is niet (meer) voor u beschikbaar."
     },
     "emptyOpen": "U heeft geen open taken.",

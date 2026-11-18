@@ -371,6 +371,24 @@
     font-weight: 600;
   }
 
+  a#{&}__name {
+    color: var(--pp-link);
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  // An open card opens its task; the name stays a real link for keyboard and new-tab use.
+  &__card--link {
+    cursor: pointer;
+
+    &:hover {
+      background-color: var(--pp-nav-active-bg);
+    }
+  }
+
   &__meta {
     margin-top: 0.25rem;
     color: var(--pp-text-muted);
