@@ -23,6 +23,7 @@ import com.ritense.partnerportal.tasks.TaskAlreadyClaimedException
 import com.ritense.partnerportal.tasks.TaskNotClaimedException
 import com.ritense.partnerportal.tasks.TaskNotFoundException
 import com.ritense.partnerportal.tasks.TaskSubmissionRefusedException
+import com.ritense.partnerportal.tasks.UnsupportedAttachmentTypeException
 import io.github.oshai.kotlinlogging.KotlinLogging
 import jakarta.servlet.http.HttpServletRequest
 import org.springframework.http.HttpStatus
@@ -191,6 +192,14 @@ class AppExceptionHandler {
         return ResponseEntity
             .status(HttpStatus.UNPROCESSABLE_CONTENT)
             .body(ErrorResponseDto(message = "De taak kon niet worden afgerond"))
+    }
+
+    @ExceptionHandler(UnsupportedAttachmentTypeException::class)
+    fun handleUnsupportedAttachmentType(exception: UnsupportedAttachmentTypeException): ResponseEntity<ErrorResponseDto> {
+        logger.warn { exception.message }
+        return ResponseEntity
+            .status(HttpStatus.UNSUPPORTED_MEDIA_TYPE)
+            .body(ErrorResponseDto(message = "This file type is not allowed"))
     }
 
     @ExceptionHandler(Exception::class)

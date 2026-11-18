@@ -19,7 +19,9 @@
       "storage": "url",
       "properties": {
         "targetKey": "doc:/taken/budgetimpact/bijlagen"
-      }
+      },
+      "filePattern": ".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.odt,.ods,.odp,.png,.jpg,.jpeg",
+      "fileMaxSize": "25MB"
     },
     {
       "type": "radio",

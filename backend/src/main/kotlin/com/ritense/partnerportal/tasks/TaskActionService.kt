@@ -65,6 +65,9 @@ class TaskActionService(
     ): TaskFileDto {
         requireMine(taskId)
         val name = file.displayName()
+        if (name.substringAfterLast('.', "").lowercase() !in ATTACHMENT_EXTENSIONS) {
+            throw UnsupportedAttachmentTypeException(name)
+        }
         val bytes = file.bytes
         val signed = valtimo.signUpload(name)
         valtimo.putBytes(signed.url, bytes)
@@ -151,6 +154,8 @@ class TaskActionService(
     companion object {
         private val logger = KotlinLogging.logger {}
         private val mapper = JsonMapper.builder().build()
+        private val ATTACHMENT_EXTENSIONS =
+            setOf("pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "odt", "ods", "odp", "png", "jpg", "jpeg")
     }
 }
 

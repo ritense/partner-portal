@@ -767,8 +767,14 @@ print(int(d["readOnly"] and d["task"]["canClaim"] and bool(d["formDefinition"]))
         verdict "$([ "$foreign" = "400" ] && echo 1)" "a file the user did not upload for the task cannot be attached (400)"
 
         printf 'Smoke bijlage %s\n' "$(date -u +%FT%TZ)" >"$jar_dir/bijlage.txt"
-        uploaded=$(curl -sS -o "$jar_dir/bijlage.json" -w '%{http_code}' -X POST -b "$jar_dir/$MEMBER.jar" \
+        refused=$(curl -sS -o /dev/null -w '%{http_code}' -X POST -b "$jar_dir/$MEMBER.jar" \
             -H "X-XSRF-TOKEN: $(csrf "$MEMBER")" -F "file=@$jar_dir/bijlage.txt;type=text/plain" \
+            "$PP/api/v1/tasks/$farma_task/files")
+        verdict "$([ "$refused" = "415" ] && echo 1)" "$MEMBER — a file type outside the allowlist is refused ($refused)"
+
+        cp "$jar_dir/bijlage.txt" "$jar_dir/bijlage.pdf"
+        uploaded=$(curl -sS -o "$jar_dir/bijlage.json" -w '%{http_code}' -X POST -b "$jar_dir/$MEMBER.jar" \
+            -H "X-XSRF-TOKEN: $(csrf "$MEMBER")" -F "file=@$jar_dir/bijlage.pdf;type=application/pdf" \
             "$PP/api/v1/tasks/$farma_task/files")
         verdict "$([ "$uploaded" = "201" ] && echo 1)" "$MEMBER — stages a file for the task's form ($uploaded)"
 

@@ -236,7 +236,12 @@ class TaskActionServiceTest {
         listOf(null, "x@farmabv.nl").forEach { assignee ->
             whenever(tasks.find("t-1")).thenReturn(task(assignee = assignee))
 
-            shouldThrow<TaskNotClaimedException> { service.upload("t-1", MockMultipartFile("file", "a.txt", "text/plain", byteArrayOf(1))) }
+            shouldThrow<TaskNotClaimedException> {
+                service.upload(
+                    "t-1",
+                    MockMultipartFile("file", "a.pdf", "application/pdf", byteArrayOf(1)),
+                )
+            }
         }
         verify(valtimo, never()).signUpload(any())
     }
@@ -245,8 +250,32 @@ class TaskActionServiceTest {
     fun `no file is staged for a task out of reach`() {
         whenever(tasks.find("t-1")).thenThrow(TaskNotFoundException("t-1"))
 
-        shouldThrow<TaskNotFoundException> { service.upload("t-1", MockMultipartFile("file", "a.txt", "text/plain", byteArrayOf(1))) }
+        shouldThrow<TaskNotFoundException> { service.upload("t-1", MockMultipartFile("file", "a.pdf", "application/pdf", byteArrayOf(1))) }
         verify(valtimo, never()).signUpload(any())
+    }
+
+    @Test
+    fun `a file type outside the allowlist is refused before anything is stored`() {
+        whenever(tasks.find("t-1")).thenReturn(task(assignee = ME))
+
+        listOf("setup.exe", "notities.txt", "README").forEach { name ->
+            shouldThrow<UnsupportedAttachmentTypeException> {
+                service.upload("t-1", MockMultipartFile("file", name, "application/octet-stream", byteArrayOf(1)))
+            }
+        }
+        verify(valtimo, never()).signUpload(any())
+        verify(uploads, never()).save(any())
+    }
+
+    @Test
+    fun `the extension check ignores case`() {
+        whenever(tasks.find("t-1")).thenReturn(task(assignee = ME))
+        whenever(valtimo.signUpload("SCAN.PDF")).thenReturn(ValtimoSignedUpload(url = "http://store/put", key = "k-1"))
+        whenever(valtimo.registerResource("k-1", "SCAN.PDF", 1)).thenReturn(RES)
+
+        val value = service.upload("t-1", MockMultipartFile("file", "SCAN.PDF", "application/octet-stream", byteArrayOf(1)))
+
+        value.data.resourceId shouldBe RES
     }
 
     private fun task(assignee: String?) = ValtimoTask(id = "t-1", caseDocumentId = "case-1", assignee = assignee)
