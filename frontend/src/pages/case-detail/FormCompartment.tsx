@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import {useEffect, useRef} from 'react'
+import {useEffect, useMemo, useRef} from 'react'
 import {useTranslation} from 'react-i18next'
 import {Chat} from '@carbon/react/icons'
 import * as Y from 'yjs'
@@ -56,7 +56,9 @@ export function FormCompartment({
         onChanged,
     )
 
-    useSeed(compartment, values, synced)
+    const writable = synced && status === 'connected' && compartment.access === 'write'
+
+    useSeed(compartment, values, synced, writable)
 
     useEffect(() => {
         if (!doc || !values) return
@@ -64,7 +66,15 @@ export function FormCompartment({
         return () => onRoom(compartment.key, undefined)
     }, [compartment.key, doc, values, onRoom])
 
-    const writable = synced && status === 'connected' && compartment.access === 'write'
+    // Until a writer has seeded the room there is nothing in it to show, and a compartment this
+    // reader may not write is one they may have to wait on. The values are already theirs to see.
+    const stored = useMemo(() => {
+        try {
+            return JSON.parse(compartment.waarden) as Record<string, unknown>
+        } catch {
+            return {}
+        }
+    }, [compartment.waarden])
 
     useClearReadyOnEdit(caseId, compartment, values, writable, onChanged)
 
@@ -103,6 +113,7 @@ export function FormCompartment({
                                 key={veld.key}
                                 veld={veld}
                                 values={values}
+                                fallback={stored[veld.key]}
                                 readOnly={!writable}
                                 peers={peers}
                                 onFocus={focus}
@@ -170,12 +181,13 @@ function useSeed(
     compartment: FormCompartmentDto,
     values: Y.Map<unknown> | undefined,
     synced: boolean,
+    writable: boolean,
 ) {
     // One attempt per mount, so a status flap does not re-run the claim.
     const attempted = useRef(false)
 
     useEffect(() => {
-        if (!values || !synced || compartment.seeded || attempted.current) return
+        if (!values || !synced || !writable || compartment.seeded || attempted.current) return
         if (values.size > 0) return
 
         attempted.current = true
@@ -196,7 +208,7 @@ function useSeed(
         return () => {
             cancelled = true
         }
-    }, [compartment, values, synced])
+    }, [compartment, values, synced, writable])
 }
 
 /** A one-liner stays a plain string, where last-write-wins is the honest behaviour. */

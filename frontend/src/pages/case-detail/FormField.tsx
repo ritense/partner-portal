@@ -24,13 +24,15 @@ import {mergeInto} from '@/pages/case-detail/yText'
 interface FormFieldProps {
     veld: FormVeldDto
     values: Y.Map<unknown>
+    /** The document's own value, shown only while the room holds no entry for this field at all. */
+    fallback: unknown
     readOnly: boolean
     peers: FormPresentUser[]
     onFocus: (field: string | undefined) => void
 }
 
-export function FormField({veld, values, readOnly, peers, onFocus}: FormFieldProps) {
-    const value = useYValue(values, veld.key)
+export function FormField({veld, values, fallback, readOnly, peers, onFocus}: FormFieldProps) {
+    const value = useYValue(values, veld.key, fallback)
     const long = veld.veldType === 'textarea'
     const id = `form-field-${veld.key}`
 
@@ -64,20 +66,22 @@ export function FormField({veld, values, readOnly, peers, onFocus}: FormFieldPro
 }
 
 // `observeDeep`: a keystroke inside a `Y.Text` the map holds is a change to the text, not the map.
-function useYValue(values: Y.Map<unknown>, key: string): string {
-    const [value, setValue] = useState(() => read(values, key))
+function useYValue(values: Y.Map<unknown>, key: string, fallback: unknown): string {
+    const [value, setValue] = useState(() => read(values, key, fallback))
 
     useEffect(() => {
-        const sync = () => setValue(read(values, key))
+        const sync = () => setValue(read(values, key, fallback))
         sync()
         values.observeDeep(sync)
         return () => values.unobserveDeep(sync)
-    }, [values, key])
+    }, [values, key, fallback])
 
     return value
 }
 
-function read(values: Y.Map<unknown>, key: string): string {
+// `has`, not a truthiness test: a writer who cleared this field means it to stay cleared.
+function read(values: Y.Map<unknown>, key: string, fallback: unknown): string {
+    if (!values.has(key)) return typeof fallback === 'string' ? fallback : ''
     const entry = values.get(key)
     if (entry instanceof Y.Text) return entry.toString()
     return typeof entry === 'string' ? entry : ''

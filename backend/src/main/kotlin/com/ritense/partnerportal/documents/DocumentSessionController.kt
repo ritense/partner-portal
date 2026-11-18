@@ -18,6 +18,8 @@ package com.ritense.partnerportal.documents
 
 import com.ritense.partnerportal.api.generated.endpoint.ClaimDocumentSeed
 import com.ritense.partnerportal.api.generated.endpoint.OpenDocumentSession
+import com.ritense.partnerportal.forms.FormAccess
+import com.ritense.partnerportal.forms.RoomAccessService
 import org.springframework.security.access.AccessDeniedException
 import org.springframework.web.bind.annotation.RestController
 import java.util.UUID
@@ -30,14 +32,22 @@ interface DocumentSessionApi :
 @RestController
 class DocumentSessionController(
     private val sessions: DocumentSessionService,
+    private val roomAccess: RoomAccessService,
 ) : DocumentSessionApi {
     override suspend fun openDocumentSession(request: OpenDocumentSession.Request): OpenDocumentSession.Response<*> =
         OpenDocumentSession.Response200(
             body = sessions.open(request.path.caseId, request.path.resourceId),
         )
 
-    override suspend fun claimDocumentSeed(request: ClaimDocumentSeed.Request): ClaimDocumentSeed.Response<*> =
-        ClaimDocumentSeed.Response200(body = sessions.claimSeed(documentId(request.path.documentId)))
+    override suspend fun claimDocumentSeed(request: ClaimDocumentSeed.Request): ClaimDocumentSeed.Response<*> {
+        val roomId = documentId(request.path.documentId)
+        // Seeding is a write. A READ holder that claims spends the lease delivering frames the
+        // relay then drops, which leaves the room empty and claimed — blank for everyone else.
+        if (roomAccess.forRoom(roomId) != FormAccess.WRITE) {
+            throw AccessDeniedException("Room $roomId is not writable by this user")
+        }
+        return ClaimDocumentSeed.Response200(body = sessions.claimSeed(roomId))
+    }
 
     /** A document id that is not a UUID names no document, which is the same answer as a refusal. */
     private fun documentId(raw: String): UUID =
