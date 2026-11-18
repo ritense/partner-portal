@@ -684,6 +684,8 @@ print(len(d["comments"]), d["unreadCount"])' || echo "0 0")"
     # which tasks of a case they may read (PBAC on the case), whether a claim is allowed. The
     # portal's own rules are narrower and are what these checks pin down: it claims only for the
     # caller, forwards only the form's own fields, and attaches only files the caller staged.
+    # Completing or uploading needs the caller's own claim, so a partner who can read another
+    # organisation's task — or one a colleague holds — still cannot act on it.
     #
     # Submitting really completes a task, so nothing below asserts an absolute count: it picks
     # any claimable Farma task and checks what changed. A reset leaves three, so the script can
@@ -752,6 +754,50 @@ print(int(d["readOnly"] and d["task"]["canClaim"] and bool(d["formDefinition"]))
         no_csrf=$(curl -sS -o /dev/null -w '%{http_code}' -X POST -b "$jar_dir/$MEMBER.jar" \
             "$PP/api/v1/tasks/$farma_task/claim")
         verdict "$([ "$no_csrf" = "403" ] && echo 1)" "a claim without the X-XSRF-TOKEN header is refused (403)"
+
+        # Someone else's task. De Vries is on this case, so they can read Jansen's task — and that
+        # is all: completing or uploading needs the claim, and Valtimo will not let them claim
+        # outside their team. Willems is not on the case, so to them the task does not exist.
+        printf '%%PDF-1.4\n%% smoke\n' >"$jar_dir/vreemd.pdf"
+        verdict "$([ "$(post_json "$OTHER_MEMBER" "/api/v1/tasks/$farma_task/submission" "$(submission '{}')")" = "409" ] && echo 1)" \
+            "$OTHER_MEMBER — cannot complete another organisation's task (409)"
+        foreign_upload=$(curl -sS -o /dev/null -w '%{http_code}' -X POST -b "$jar_dir/$OTHER_MEMBER.jar" \
+            -H "X-XSRF-TOKEN: $(csrf "$OTHER_MEMBER")" -F "file=@$jar_dir/vreemd.pdf;type=application/pdf" \
+            "$PP/api/v1/tasks/$farma_task/files")
+        verdict "$([ "$foreign_upload" = "409" ] && echo 1)" \
+            "$OTHER_MEMBER — cannot upload to another organisation's task ($foreign_upload)"
+        verdict "$([ "$(post_json "$OTHER_MEMBER" "/api/v1/tasks/$farma_task/claim")" = "403" ] && echo 1)" \
+            "$OTHER_MEMBER — cannot claim another organisation's task (403)"
+        verdict "$([ "$(post_json "$OUTSIDER" "/api/v1/tasks/$farma_task/claim")" = "404" ] && echo 1)" \
+            "$OUTSIDER — neutral 404 on claiming a task of a case they are not on"
+        verdict "$([ "$(post_json "$MEMBER" "/api/v1/tasks/$farma_task/submission" "$(submission '{}')")" = "409" ] && echo 1)" \
+            "$MEMBER — cannot complete a task before claiming it (409)"
+
+        # A task someone else holds: De Vries claims one of their own on this case, and Jansen sees it
+        # as held — read-only, nothing to claim, nothing to submit. Claiming is idempotent for the
+        # holder, so a rerun finds the same task already theirs.
+        fms_task=$(as "$OTHER_MEMBER" "$PP/api/v1/cases/$CASE_ID/tasks" | python3 -c '
+import sys, json
+rows = [r for r in json.load(sys.stdin)["open"] if r["canClaim"] or r["assignee"] == sys.argv[1]]
+print(rows[0]["id"] if rows else "-")' "$OTHER_MEMBER")
+        if [ "$fms_task" = "-" ]; then
+            verdict 0 "$OTHER_MEMBER — no task of their own left on $CASE_NAME; run ./valtimo-bootstrap/bootstrap.sh"
+        else
+            verdict "$([ "$(post_json "$OTHER_MEMBER" "/api/v1/tasks/$fms_task/claim")" = "200" ] && echo 1)" \
+                "$OTHER_MEMBER — claims a task of their own on $CASE_NAME"
+            held=$(python3 -c '
+import sys, json
+row = next(r for r in json.loads(sys.argv[1])["open"] if r["id"] == sys.argv[2])
+detail = json.loads(sys.argv[3])
+print(int(row["assignee"] == sys.argv[4] and not row["canClaim"] and detail["readOnly"] and not detail["task"]["canSubmit"]))' \
+                "$(as "$MEMBER" "$PP/api/v1/cases/$CASE_ID/tasks")" "$fms_task" \
+                "$(as "$MEMBER" "$PP/api/v1/tasks/$fms_task")" "$OTHER_MEMBER")
+            verdict "$held" "$MEMBER — sees that task as held by $OTHER_MEMBER, read-only"
+            verdict "$([ "$(post_json "$MEMBER" "/api/v1/tasks/$fms_task/submission" "$(submission '{}')")" = "409" ] && echo 1)" \
+                "$MEMBER — cannot complete a task someone else holds (409)"
+            verdict "$([ "$(post_json "$MEMBER" "/api/v1/tasks/$fms_task/claim")" = "409" ] && echo 1)" \
+                "$MEMBER — cannot take over a task someone else holds (409)"
+        fi
 
         before_open=$(as "$MEMBER" "$PP/api/v1/tasks" | python3 -c 'import sys,json;d=json.load(sys.stdin);print(d["openCount"], sum(r["status"]=="afgerond" for r in d["rows"]))')
         before_case=$(as "$MEMBER" "$PP/api/v1/cases" | python3 -c 'import sys,json;print(next(r["openTaskCount"] for r in json.load(sys.stdin)["rows"] if r["id"]==sys.argv[1]))' "$CASE_ID")
