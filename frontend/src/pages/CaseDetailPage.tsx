@@ -100,14 +100,14 @@ export function CaseDetailPage() {
 
             <header className="case-detail__header">
                 <h1 className="case-detail__title">{data.naam}</h1>
-                <p className="case-detail__meta">
+                <div className="case-detail__meta">
                     <span>{t('caseDetail.zaaknummer', {zaaknummer: data.zaaknummer})}</span>
                     {data.status && (
                         <Tag type={carbonTagType(data.status.color)} size="sm">
                             {data.status.title}
                         </Tag>
                     )}
-                </p>
+                </div>
                 <p className="case-detail__participants">
                     <span className="case-detail__participants-label">{t('caseDetail.betrokken')}</span>{' '}
                     {data.participants.length === 0
