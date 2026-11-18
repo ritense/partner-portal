@@ -18,10 +18,10 @@ package com.ritense.partnerportal.documents
 
 import com.ritense.partnerportal.api.generated.model.CaseDocumentDto
 import com.ritense.partnerportal.cases.CaseDetailService
-import com.ritense.partnerportal.documents.persistence.PpDocument
-import com.ritense.partnerportal.documents.persistence.PpDocumentRepository
 import com.ritense.partnerportal.documents.persistence.PpDocumentVersion
 import com.ritense.partnerportal.documents.persistence.PpDocumentVersionRepository
+import com.ritense.partnerportal.documents.persistence.PpRoom
+import com.ritense.partnerportal.documents.persistence.PpRoomRepository
 import com.ritense.partnerportal.exceptions.AppExceptionHandler
 import com.ritense.partnerportal.valtimo.ValtimoCaseRow
 import io.kotest.assertions.throwables.shouldThrow
@@ -51,7 +51,7 @@ import java.util.UUID
  * has, so a refusal there leaves no version number pointing at a file that was never registered.
  */
 class DocumentVersionServiceTest {
-    private val documents: PpDocumentRepository = mock()
+    private val documents: PpRoomRepository = mock()
     private val versions: PpDocumentVersionRepository = mock()
     private val caseDetail: CaseDetailService = mock()
     private val documentList: DocumentListService = mock()
@@ -76,9 +76,10 @@ class DocumentVersionServiceTest {
         )
 
     private fun document(committedVersion: Int = 0) =
-        PpDocument(
+        PpRoom(
             id = documentId,
             caseId = caseId,
+            kind = PpRoom.KIND_DOCUMENT,
             valtimoResourceId = resourceId,
             createdBy = "j.jansen@farmabv.nl",
             createdOn = Instant.parse("2026-11-16T15:39:46.840Z"),

@@ -17,8 +17,8 @@
 package com.ritense.partnerportal.comments
 
 import com.ritense.partnerportal.api.generated.model.CommentReadStateDto
-import com.ritense.partnerportal.api.generated.model.DocumentCommentDto
-import com.ritense.partnerportal.api.generated.model.DocumentCommentListDto
+import com.ritense.partnerportal.api.generated.model.RoomCommentDto
+import com.ritense.partnerportal.api.generated.model.RoomCommentListDto
 import com.ritense.partnerportal.cases.CaseDetailService
 import com.ritense.partnerportal.collab.DocumentRoomRegistry
 import com.ritense.partnerportal.collab.YFrames
@@ -30,8 +30,10 @@ import com.ritense.partnerportal.comments.persistence.PpThread
 import com.ritense.partnerportal.comments.persistence.PpThreadRepository
 import com.ritense.partnerportal.config.CurrentUser
 import com.ritense.partnerportal.config.PartnerPortalProperties
-import com.ritense.partnerportal.documents.persistence.PpDocument
-import com.ritense.partnerportal.documents.persistence.PpDocumentRepository
+import com.ritense.partnerportal.documents.persistence.PpRoom
+import com.ritense.partnerportal.documents.persistence.PpRoomRepository
+import com.ritense.partnerportal.forms.FormAccess
+import com.ritense.partnerportal.forms.RoomAccessService
 import io.github.oshai.kotlinlogging.KotlinLogging
 import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.security.access.AccessDeniedException
@@ -41,47 +43,60 @@ import java.time.Instant
 import java.util.UUID
 
 /**
- * Opmerkingen: document-level comments, authorized by the same predicate as everything else —
- * a thread belongs to a document, a document to a case, and `searchCases()` answers whether the
- * caller may see that case.
+ * Opmerkingen: a thread per room, authorized by the same predicate the room itself is — a thread
+ * belongs to a room, a room to a case, and `searchCases()` answers whether the caller may see that
+ * case. A compartment room asks the second question too, so a remark about a confidential section
+ * is refused to exactly the people its values are.
  *
  * `@Zorginstituut` is plain text styled by the browser; mentions notify nobody. Comments are not
  * editable or versioned, only tagged with the document version they were written against.
  */
 @Service
 class CommentService(
-    private val documents: PpDocumentRepository,
+    private val rooms: PpRoomRepository,
     private val threads: PpThreadRepository,
     private val messages: PpMessageRepository,
     private val readStates: PpReadStateRepository,
     private val caseDetail: CaseDetailService,
     private val props: PartnerPortalProperties,
-    private val rooms: DocumentRoomRegistry,
+    private val registry: DocumentRoomRegistry,
+    private val access: RoomAccessService,
 ) {
     @Transactional(readOnly = true)
-    fun list(documentId: UUID): DocumentCommentListDto {
-        val document = visibleDocument(documentId)
-        val thread = threads.findByDocumentId(document.id) ?: return EMPTY
+    fun list(roomId: UUID): RoomCommentListDto {
+        val room = visibleRoom(roomId)
+        val thread = threads.findByRoomIdAndFieldKeyIsNull(room.id) ?: return EMPTY
 
         val comments = messages.findAllByThreadIdOrderByCreatedOnAscIdAsc(thread.id)
-        return DocumentCommentListDto(
+        return RoomCommentListDto(
             comments = comments.map { it.toDto() },
             unreadCount = unreadCount(comments, thread.id, CurrentUser.username()).toLong(),
         )
     }
 
+    /**
+     * Totals for a room's badge. No visibility check of its own: the only caller is the form,
+     * which has already resolved the compartment's access and asks for nothing it may not see.
+     */
+    @Transactional(readOnly = true)
+    fun summaryOf(roomId: UUID): CommentSummary {
+        val thread = threads.findByRoomIdAndFieldKeyIsNull(roomId) ?: return CommentSummary.NONE
+        val comments = messages.findAllByThreadIdOrderByCreatedOnAscIdAsc(thread.id)
+        return CommentSummary(comments.size, unreadCount(comments, thread.id, CurrentUser.username()))
+    }
+
     /** Write a comment, then nudge the room. The thread is created on first use. */
     @Transactional
     fun post(
-        documentId: UUID,
+        roomId: UUID,
         body: String,
-    ): DocumentCommentDto {
-        val document = visibleDocument(documentId)
+    ): RoomCommentDto {
+        val room = visibleRoom(roomId)
         val text = body.trim()
         require(text.isNotEmpty()) { "A comment needs a body" }
         require(text.length <= MAX_BODY_LENGTH) { "A comment may be at most $MAX_BODY_LENGTH characters" }
 
-        val thread = threadFor(document)
+        val thread = threadFor(room)
         val saved =
             messages.saveAndFlush(
                 PpMessage(
@@ -92,15 +107,15 @@ class CommentService(
                     author = CurrentUser.username(),
                     body = text,
                     createdOn = Instant.now(),
-                    committedVersion = document.committedVersion.takeIf { it > 0 },
+                    committedVersion = room.committedVersion.takeIf { it > 0 },
                 ),
             )
 
         // The frame carries no text: listeners refetch through the authorized GET, so nobody is
         // sent anybody else's words over a socket that was authorized minutes ago.
-        rooms.broadcast(documentId, YFrames.commentsChangedFrame())
+        registry.broadcast(roomId, YFrames.commentsChangedFrame())
 
-        logger.debug { "Comment ${saved.id} posted on document $documentId by ${saved.author}" }
+        logger.debug { "Comment ${saved.id} posted in room $roomId by ${saved.author}" }
         return saved.toDto()
     }
 
@@ -109,9 +124,9 @@ class CommentService(
      * message's id rather than a count or a timestamp, both of which go stale.
      */
     @Transactional
-    fun markRead(documentId: UUID): CommentReadStateDto {
-        val document = visibleDocument(documentId)
-        val thread = threads.findByDocumentId(document.id) ?: return READ
+    fun markRead(roomId: UUID): CommentReadStateDto {
+        val room = visibleRoom(roomId)
+        val thread = threads.findByRoomIdAndFieldKeyIsNull(room.id) ?: return READ
         val newest = messages.findAllByThreadIdOrderByCreatedOnAscIdAsc(thread.id).lastOrNull() ?: return READ
 
         readStates.save(
@@ -143,38 +158,46 @@ class CommentService(
         return comments.drop(seenUpTo + 1).count { it.author != username }
     }
 
-    private fun threadFor(document: PpDocument): PpThread =
-        threads.findByDocumentId(document.id)
+    private fun threadFor(room: PpRoom): PpThread =
+        threads.findByRoomIdAndFieldKeyIsNull(room.id)
             ?: try {
                 threads.saveAndFlush(
                     PpThread(
                         id = UUID.randomUUID(),
-                        // Kept alongside document_id so the authorization question can be asked
+                        // Kept alongside room_id so the authorization question can be asked
                         // without a join.
-                        caseId = document.caseId,
-                        documentId = document.id,
+                        caseId = room.caseId,
+                        roomId = room.id,
                         createdOn = Instant.now(),
                     ),
                 )
             } catch (conflict: DataIntegrityViolationException) {
-                logger.debug(conflict) { "Lost the thread-create race for document ${document.id}" }
-                threads.findByDocumentId(document.id) ?: throw conflict
+                logger.debug(conflict) { "Lost the thread-create race for room ${room.id}" }
+                threads.findByRoomIdAndFieldKeyIsNull(room.id) ?: throw conflict
             }
 
     /**
-     * The document, if the caller may see the case it belongs to. An unknown id is refused rather
-     * than reported missing, so a 404 cannot confirm which document ids exist.
+     * The room, if the caller may be in it. An unknown id is refused rather than reported missing,
+     * so a 404 cannot confirm which room ids exist.
+     *
+     * A compartment's audience is resolved instead of, not after, case visibility: that resolution
+     * begins with the same `requireVisible` call, and asking twice costs a second Valtimo search.
      */
-    private fun visibleDocument(documentId: UUID): PpDocument {
-        val document =
-            documents.findById(documentId).orElse(null)
-                ?: throw AccessDeniedException("Document $documentId does not exist")
-        caseDetail.requireVisible(document.caseId.toString())
-        return document
+    private fun visibleRoom(roomId: UUID): PpRoom {
+        val room =
+            rooms.findById(roomId).orElse(null)
+                ?: throw AccessDeniedException("Room $roomId does not exist")
+
+        if (room.compartmentKey == null) {
+            caseDetail.requireVisible(room.caseId.toString())
+        } else if (access.forRoom(roomId) == FormAccess.NONE) {
+            throw AccessDeniedException("Room $roomId is not visible to the current user")
+        }
+        return room
     }
 
     private fun PpMessage.toDto() =
-        DocumentCommentDto(
+        RoomCommentDto(
             id = id.toString(),
             author = author,
             authorLabel = props.participants[author]?.name ?: AuthorLabel.derive(author),
@@ -187,9 +210,18 @@ class CommentService(
         /** A product limit, not a storage one — the column is `TEXT`. */
         const val MAX_BODY_LENGTH = 4000
 
-        private val EMPTY = DocumentCommentListDto(comments = emptyList(), unreadCount = 0)
+        private val EMPTY = RoomCommentListDto(comments = emptyList(), unreadCount = 0)
         private val READ = CommentReadStateDto(unreadCount = 0)
 
         private val logger = KotlinLogging.logger {}
+    }
+}
+
+data class CommentSummary(
+    val total: Int,
+    val unread: Int,
+) {
+    companion object {
+        val NONE = CommentSummary(total = 0, unread = 0)
     }
 }

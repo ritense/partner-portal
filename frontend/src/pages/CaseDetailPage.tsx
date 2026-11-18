@@ -25,10 +25,11 @@ import {CaseTabPanel} from '@/pages/case-detail/CaseTabPanel'
 /**
  * The case detail screen: breadcrumb, header, and a tab bar that is Valtimo's.
  *
- * Every tab comes from Valtimo. `CaseDetailDto.tabs` is the case-tab configuration Valtimo holds
- * for this case definition, which it filters by the caller's `CaseTab` view permission — so what
- * a partner sees is governed by PBAC rather than by a list in the frontend. Each tab is dispatched on its `tabType`/`contentKey` by `CaseTabPanel`; a type the
- * portal has no renderer for says so rather than rendering an empty frame.
+ * The tabs are not declared here. `CaseDetailDto.tabs` is the case-tab configuration Valtimo
+ * holds for this case definition, which it filters by the caller's `CaseTab` view permission —
+ * so what a partner sees is governed by PBAC rather than by a list in the frontend. Each tab is
+ * dispatched on its `tabType`/`contentKey` by `CaseTabPanel`; a type the portal has no renderer
+ * for says so rather than rendering an empty frame.
  *
  * Which tab is open lives in `?tab=<key>`, so a tab is a link somebody can send. The document
  * editor is *not* a tab — it is a sibling route, so no tab bar sits above a document somebody is
@@ -47,7 +48,6 @@ export function CaseDetailPage() {
     const crumbs = (naam?: string) => (
         <Breadcrumbs
             crumbs={[
-                {label: t('nav.home'), to: '/'},
                 {label: t('nav.dossiers'), to: dossiersTo, state: location.state},
                 ...(naam ? [{label: naam}] : []),
             ]}
@@ -127,28 +127,32 @@ export function CaseDetailPage() {
             </header>
 
             <div className="case-detail__body">
-                <Tabs
-                    selectedIndex={activeIndex}
-                    onChange={({selectedIndex}) => selectTab(selectedIndex)}
-                >
-                    <TabList aria-label={t('caseDetail.tabsLabel')}>
-                        {tabs.map((tab) => (
-                            <Tab key={tab.key}>{tab.name || tab.key}</Tab>
-                        ))}
-                    </TabList>
-                    <TabPanels>
-                        {tabs.map((tab, index) => (
-                            // Carbon renders every panel and merely marks the inactive ones
-                            // `hidden`, so a panel only mounts its content when it is the
-                            // selected one — otherwise every tab's queries fire at once.
-                            <TabPanel key={tab.key}>
-                                {index === activeIndex ? (
-                                    <CaseTabPanel caseId={data.id} tab={tab} active />
-                                ) : null}
-                            </TabPanel>
-                        ))}
-                    </TabPanels>
-                </Tabs>
+                {tabs.length === 0 ? (
+                    <EmptyState title={t('caseDetail.tabs.empty')} />
+                ) : (
+                    <Tabs
+                        selectedIndex={activeIndex}
+                        onChange={({selectedIndex}) => selectTab(selectedIndex)}
+                    >
+                        <TabList aria-label={t('caseDetail.tabsLabel')}>
+                            {tabs.map((tab) => (
+                                <Tab key={tab.key}>{tab.name || tab.key}</Tab>
+                            ))}
+                        </TabList>
+                        <TabPanels>
+                            {tabs.map((tab, index) => (
+                                // Carbon renders every panel and merely marks the inactive ones
+                                // `hidden`, so a panel only mounts its content when it is the
+                                // selected one — otherwise every tab's queries fire at once.
+                                <TabPanel key={tab.key}>
+                                    {index === activeIndex ? (
+                                        <CaseTabPanel caseId={data.id} tab={tab} active />
+                                    ) : null}
+                                </TabPanel>
+                            ))}
+                        </TabPanels>
+                    </Tabs>
+                )}
             </div>
         </div>
     )

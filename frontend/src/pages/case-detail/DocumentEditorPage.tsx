@@ -385,7 +385,7 @@ export function DocumentEditorPage() {
                     // Keyed on the document, so a half-typed remark does not follow the reader
                     // to another file.
                     key={session.data?.documentId ?? 'pending'}
-                    documentId={session.data?.documentId}
+                    roomId={session.data?.documentId}
                     organisations={organisations}
                     revision={commentsRevision}
                 />
@@ -452,7 +452,6 @@ function crumbsTo(
     fileName?: string,
 ) {
     return [
-        {label: t('nav.home'), to: '/'},
         {label: t('nav.dossiers'), to: '/dossiers'},
         ...(caseName ? [{label: caseName, to: caseDocumentsPath(caseId)}] : []),
         ...(fileName ? [{label: fileName}] : []),

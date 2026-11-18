@@ -117,6 +117,7 @@ class TaskActionService(
 
     private fun requireMine(taskId: String): ValtimoTask {
         val task = tasks.find(taskId)
+        if (tasks.isSectionTask(task)) throw SectionTaskException(taskId)
         if (task.assignee != CurrentUser.username()) throw TaskNotClaimedException(taskId)
         return task
     }

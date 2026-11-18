@@ -19,8 +19,8 @@ package com.ritense.partnerportal.documents
 import com.ritense.partnerportal.api.generated.model.CaseDocumentDto
 import com.ritense.partnerportal.cases.CaseDetailService
 import com.ritense.partnerportal.documents.persistence.PpDocUpdateRepository
-import com.ritense.partnerportal.documents.persistence.PpDocument
-import com.ritense.partnerportal.documents.persistence.PpDocumentRepository
+import com.ritense.partnerportal.documents.persistence.PpRoom
+import com.ritense.partnerportal.documents.persistence.PpRoomRepository
 import com.ritense.partnerportal.valtimo.ValtimoCaseRow
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
@@ -41,7 +41,7 @@ import java.util.Optional
 import java.util.UUID
 
 class DocumentSessionServiceTest {
-    private val documents: PpDocumentRepository = mock()
+    private val documents: PpRoomRepository = mock()
     private val updates: PpDocUpdateRepository = mock()
     private val caseDetail: CaseDetailService = mock()
     private val documentList: DocumentListService = mock()
@@ -62,9 +62,10 @@ class DocumentSessionServiceTest {
         )
 
     private fun row(seededOn: Instant? = null) =
-        PpDocument(
+        PpRoom(
             id = documentId,
             caseId = caseId,
+            kind = PpRoom.KIND_DOCUMENT,
             valtimoResourceId = resourceId,
             createdBy = "j.jansen@farmabv.nl",
             createdOn = Instant.parse("2026-11-16T15:39:46.840Z"),

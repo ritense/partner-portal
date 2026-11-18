@@ -39,19 +39,25 @@ class TaskDetailService(
         return task
     }
 
+    fun isSectionTask(task: ValtimoTask): Boolean = task.isSectionTask(props)
+
     fun detail(taskId: String): TaskDetailDto {
         val task = valtimo.tasks(ALL_TASKS).firstOrNull { it.id == taskId } ?: throw TaskNotFoundException(taskId)
         val case = valtimo.visibleTaskCases(props)[task.caseDocumentId] ?: throw TaskNotFoundException(taskId)
         val claimable = valtimo.myOpenTasks().any { it.id == taskId }
-        val row = task.toRow(case, CurrentUser.username(), claimable, LocalDate.now(clock))
+        val row = task.toRow(case, CurrentUser.username(), claimable, LocalDate.now(clock), props)
         return TaskDetailDto(
             task = row,
             formDefinition =
-                valtimo
-                    .taskForm(taskId)
-                    ?.properties
-                    ?.prefilledForm
-                    ?.toString(),
+                if (row.sectionTask) {
+                    null
+                } else {
+                    valtimo
+                        .taskForm(taskId)
+                        ?.properties
+                        ?.prefilledForm
+                        ?.toString()
+                },
             readOnly = !row.canSubmit,
         )
     }

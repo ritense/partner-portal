@@ -16,7 +16,8 @@
 
 package com.ritense.partnerportal.collab
 
-import com.ritense.partnerportal.documents.DocumentSessionService
+import com.ritense.partnerportal.forms.FormAccess
+import com.ritense.partnerportal.forms.RoomAccessService
 import io.kotest.matchers.shouldBe
 import jakarta.websocket.ContainerProvider
 import jakarta.websocket.WebSocketContainer
@@ -53,7 +54,7 @@ import java.util.concurrent.TimeUnit
 /**
  * The relay against a real socket on a real Tomcat. Only the collaboration beans are in this
  * context — no datasource, no Valtimo client, no OIDC registration — and the two boundaries
- * ([DocumentSessionService] for "may this user be here" and [DocumentUpdateStore] for the log)
+ * ([RoomAccessService] for "what may this user do here" and [DocumentUpdateStore] for the log)
  * are mocked. The transport deliberately is not: the handshake, the upgrade, the binary frames
  * and the close code all really happen, each being a place a hand-written WebSocket endpoint
  * goes wrong in a way no unit test would show.
@@ -83,7 +84,7 @@ class YRelayIntegrationTest {
     class RelayTestApplication
 
     @MockitoBean
-    private lateinit var sessions: DocumentSessionService
+    private lateinit var access: RoomAccessService
 
     @MockitoBean
     private lateinit var updates: DocumentUpdateStore
@@ -114,7 +115,7 @@ class YRelayIntegrationTest {
     @BeforeEach
     fun setUp() {
         documentId = UUID.randomUUID()
-        whenever(sessions.mayEdit(any())).thenReturn(true)
+        whenever(access.forRoom(any())).thenReturn(FormAccess.WRITE)
         whenever(updates.replay(any())).thenReturn(emptyList())
     }
 
@@ -205,6 +206,19 @@ class YRelayIntegrationTest {
     }
 
     @Test
+    fun `a socket joining after compaction is replayed one frame instead of the whole log`() {
+        whenever(updates.replay(documentId)).thenReturn(listOf(byteArrayOf(9, 9, 9)))
+        val a = Peer()
+        connect(a)
+
+        a.session!!.sendMessage(BinaryMessage(byteArrayOf(0, 0, 1, 0)))
+
+        a.take().toList() shouldBe listOf<Byte>(0, 2, 3, 9, 9, 9)
+        a.take().toList() shouldBe listOf<Byte>(0, 1, 2, 0, 0)
+        a.session!!.close()
+    }
+
+    @Test
     fun `awareness is fanned out and never written down`() {
         val a = Peer()
         val b = Peer()
@@ -222,13 +236,65 @@ class YRelayIntegrationTest {
     }
 
     @Test
+    fun `awareness comes back to its sender, which is what keeps an idle socket open`() {
+        val a = Peer()
+        connect(a)
+
+        val awareness = byteArrayOf(1, 3, 4, 5, 6)
+        a.session!!.sendMessage(BinaryMessage(awareness))
+
+        // y-websocket closes a socket that has received nothing for 30s, and in a room whose other
+        // members are idle the sender's own heartbeat is the only traffic there is.
+        a.take().toList() shouldBe awareness.toList()
+
+        a.session!!.close()
+    }
+
+    @Test
     fun `a user who may not see the case is closed with 1008`() {
-        whenever(sessions.mayEdit(documentId)).thenReturn(false)
+        whenever(access.forRoom(documentId)).thenReturn(FormAccess.NONE)
         val denied = Peer()
         connect(denied)
 
         val status = denied.closed.poll(5, TimeUnit.SECONDS)
         status shouldBe CloseStatus.POLICY_VIOLATION.code
+    }
+
+    @Test
+    fun `a read-only member's update is neither stored nor relayed, while their presence still is`() {
+        val writer = Peer()
+        connect(writer)
+
+        // The stub is per-room, not per-session, so the reader has to be the second socket.
+        whenever(access.forRoom(documentId)).thenReturn(FormAccess.READ)
+        val reader = Peer()
+        connect(reader)
+
+        reader.session!!.sendMessage(BinaryMessage(YFrames.updateFrame(byteArrayOf(4, 5, 6))))
+
+        val awareness = byteArrayOf(1, 3, 4, 5, 6)
+        reader.session!!.sendMessage(BinaryMessage(awareness))
+
+        // Both were sent on one socket in that order, so the awareness frame proves it was no race.
+        writer.take().toList() shouldBe awareness.toList()
+        verify(updates, never()).append(any(), any())
+
+        reader.session!!.close()
+        writer.session!!.close()
+    }
+
+    @Test
+    fun `a read-only member is still replayed the whole log`() {
+        whenever(updates.replay(documentId)).thenReturn(listOf(byteArrayOf(1, 1)))
+        whenever(access.forRoom(documentId)).thenReturn(FormAccess.READ)
+        val reader = Peer()
+        connect(reader)
+
+        reader.session!!.sendMessage(BinaryMessage(byteArrayOf(0, 0, 1, 0)))
+
+        reader.take().toList() shouldBe listOf<Byte>(0, 2, 2, 1, 1)
+        reader.take().toList() shouldBe listOf<Byte>(0, 1, 2, 0, 0)
+        reader.session!!.close()
     }
 
     private fun connect(peer: Peer) {

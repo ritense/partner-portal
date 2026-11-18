@@ -27,6 +27,9 @@
         {"actie": "Patiëntervaringen verzamelen", "eigenaar": "Patiëntenvereniging Hoofdpijn", "status": "Lopend", "deadline": "2027-01-15"},
         {"actie": "Voorschrijfvoorwaarden afstemmen", "eigenaar": "Zorginstituut Nederland", "status": "Gepland", "deadline": "2027-03-01"}
       ],
+      "controlActionsIntern": [
+        {"actie": "Verdringingseffect op bestaande profylaxe toetsen", "eigenaar": "Zorginstituut Nederland", "status": "Gepland", "deadline": "2027-02-10"}
+      ],
       "startStatus": "intake",
       "participants": [
         "j.jansen@farmabv.nl", "p.willems@hoofdpijnvereniging.nl"
@@ -35,10 +38,24 @@
         { "naam": "Farma BV", "rol": "farmaceut" },
         { "naam": "Patiëntenvereniging Hoofdpijn", "rol": "patiëntenorganisatie" }
       ],
-      "formConfig": { "taken": ["aanvullendeInformatie", "patientervaringen"] },
+      "formConfig": { "sections": ["farma", "patienten"], "taken": ["aanvullendeInformatie", "patientervaringen"] },
       "deadlines": {
         "aanvullendeInformatie": 3,
         "patientervaringen": 12
+      },
+      "secties": {
+        "farma": {
+          "behandelaar": "j.jansen@farmabv.nl",
+          "plaatsbepaling": "Indicatie-uitbreiding voor chronische migraine na falen van twee profylactica.",
+          "levering": "Bestaande productielijn; geen leveringsrisico voorzien.",
+          "aandachtspunten": "De prijsafspraak voor de bestaande indicatie is bedrijfsvertrouwelijk."
+        },
+        "patienten": {
+          "behandelaar": "p.willems@hoofdpijnvereniging.nl",
+          "plaatsbepaling": "Voor patiënten die zijn uitbehandeld op de huidige profylaxe.",
+          "ervaring": "Achterban meldt forse ziektelast en weinig alternatieven.",
+          "aandachtspunten": "Wekelijkse injectie vraagt begeleiding bij zelftoediening."
+        }
       }
     }
   }

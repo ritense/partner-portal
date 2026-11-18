@@ -43,7 +43,7 @@ docker compose --profile demo up -d
 empties the portal's own database, so the seeded `.docx` opens as a fresh document rather than
 with the previous rehearsal's typing still in it.
 
-`smoke.sh` is not decoration: it logs all four personas in, opens a case, lists its files, uploads
+`smoke.sh` is not decoration: it logs all five personas in, opens a case, lists its files, uploads
 one, opens an editing session, commits a version and posts a comment — and on the task side checks
 that every persona is offered only their own organisation's tasks, that nobody can claim, complete
 or upload to a task that is not theirs, and then claims and completes one Farma task with an
@@ -79,6 +79,7 @@ Then:
 | `m.devries@neurologie.nl` | Beroepsvereniging Neurologie | beroepsgroep | 3 |
 | `s.bakker@zn.nl` | Zorgverzekeraars Nederland | zorgverzekeraars | 3 |
 | `p.willems@hoofdpijnvereniging.nl` | Patiëntenvereniging Hoofdpijn | patiëntenorganisatie | 2 |
+| `r.dekker@zinl.nl` | Zorginstituut Nederland | coördinator | 4 |
 
 The case everything below happens on is **Velatrimab – niet-kleincellig longcarcinoom**. Jansen,
 De Vries and Bakker are on it; Willems is not, which is what makes section 3 land.
@@ -321,20 +322,22 @@ at, in a panel both of them are already looking at.
 
 Put the Valtimo window on **Taken → Alle taken** before you start; it comes back twice.
 
-**Jansen's window → Taken.** The badge in the menu is the number of open tasks for Farma BV, and
-Mijn taken lists exactly those four: *Productinformatie aanvullen*, *Stabiliteitsdata
+**Jansen's window → Taken.** The badge in the menu counts Jansen's open tasks, and Mijn taken lists
+those seven: the four Farma BV tasks — *Productinformatie aanvullen*, *Stabiliteitsdata
 aanleveren* and *Bijsluiter beoordelen* on Velatrimab, *Aanvullende informatie aanleveren* on
-Semaglutide. *Productinformatie* carries a red **Verlopen**: its deadline came from the case and
-has passed. Switch **Status** to *Afgerond* for the one Jansen already did, *Aanvullende vragen
+Semaglutide — and three *Sectie farmaceut invullen*, one per case, which are Jansen's sections of
+the Risicoduiding form. *Productinformatie* carries a red **Verlopen**: its deadline came from the
+case and has passed. Switch **Status** to *Afgerond* for the one Jansen already did, *Aanvullende vragen
 beantwoorden*.
 
 > "Nobody in the portal assigned these. Valtimo's process created them and offered each one to an
 > organisation, not a person — any member of Farma BV can pick it up."
 
 **Velatrimab → Taken tab.** Every open task on the case, for every organisation on it: three for
-Farma BV, one for Beroepsvereniging Neurologie, one for Zorgverzekeraars Nederland. Switch to
-**Bakker's** window and open the same tab: the same five cards, and the *Budgetimpact* card is the
-one Bakker can act on. The access story from section 3 again, this time with work rather than data.
+Farma BV, one for Beroepsvereniging Neurologie, one for Zorgverzekeraars Nederland, and the three
+section tasks. Switch to **Bakker's** window and open the same tab: the same eight cards, and the
+*Budgetimpact* card is the one Bakker can act on; everything else says *Alleen inzien*. A section
+task opens read-only too, with a button to the Risicoduiding tab where it is actually done. The access story from section 3 again, this time with work rather than data.
 
 **Back to Jansen: open *Productinformatie aanvullen*.** The form is Valtimo's, prefilled and
 read-only — Jansen has not taken it yet. **Taak oppakken.** The form becomes editable, the header
@@ -350,7 +353,7 @@ Fill it in: a version for *Versie van de SmPC*, a sentence for the delay, and dr
 field still empty first if you want to show validation; the message appears under the field and
 nothing is sent. Then complete it.
 
-The portal goes back to Mijn taken: three open, *Productinformatie* under *Afgerond*. Open
+The portal goes back to Mijn taken: six open, *Productinformatie* under *Afgerond*. Open
 Velatrimab's **Documenten** tab — the PDF is there, a case file like any other, which Bakker can
 download too. In the Valtimo window the task has left **Alle taken**.
 
@@ -408,10 +411,13 @@ Pick one and do it live:
 
 **Instellingen → Processen → tsg-instroom**, in the BPMN modeler.
 
-Show the inclusive gateway: which tasks are created is driven by the case's own task list, so
-Velatrimab gets six tasks and Olaritinib two, from one process. Each task is offered to an
-organisation's team rather than a person, so any member of that organisation can claim it, and its
-deadline comes from the case.
+The process runs two branches side by side. The upper one is the organisations' tasks: an inclusive
+gateway driven by the case's own task list, so Velatrimab gets six tasks and Olaritinib two, from
+one process. Each is offered to an organisation's team rather than a person, so any member of that
+organisation can claim it, and its deadline comes from the case. The lower one is the Risicoduiding
+sections: one `sectie-*` task per section, assigned to that section's behandelaar and completed when
+the coordinator vaststelt the form. The portal lists those too, read-only — they have no form of
+their own; the Risicoduiding tab is where they are done.
 
 Be honest about versioning — somebody will ask, and the answer is better volunteered:
 

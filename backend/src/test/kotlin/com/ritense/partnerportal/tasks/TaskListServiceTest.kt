@@ -27,7 +27,9 @@ import com.ritense.partnerportal.valtimo.ValtimoClient
 import com.ritense.partnerportal.valtimo.ValtimoTask
 import com.ritense.partnerportal.valtimo.ValtimoTeamRef
 import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
@@ -194,6 +196,40 @@ class TaskListServiceTest {
                 ValtimoCaseItem("createdOn", "2026-09-01T10:00:00Z"),
             ),
     )
+
+    @Test
+    fun `lists a section task assigned to me read-only, for my organisation`() {
+        whenever(valtimo.tasks("ALL")).thenReturn(
+            listOf(
+                ValtimoTask(
+                    id = "t-sectie",
+                    caseDocumentId = "case-1",
+                    name = "Sectie farmaceut invullen",
+                    assignee = "j.jansen@farmabv.nl",
+                    taskDefinitionKey = "sectie-farma",
+                ),
+                ValtimoTask(
+                    id = "t-sectie-other",
+                    caseDocumentId = "case-1",
+                    name = "Sectie zorgverzekeraar invullen",
+                    assignee = "s.bakker@zn.nl",
+                    taskDefinitionKey = "sectie-zn",
+                ),
+            ),
+        )
+
+        val result = service.mine(TaskListFilter(status = "open", soort = null, voor = null, q = null))
+
+        result.rows.map { it.id } shouldContain "t-sectie"
+        result.rows.map { it.id } shouldNotContain "t-sectie-other"
+        result.openCount shouldBe 4L
+        result.rows.first { it.id == "t-sectie" }.run {
+            sectionTask shouldBe true
+            canClaim shouldBe false
+            canSubmit shouldBe false
+            voor shouldBe "Farma BV"
+        }
+    }
 
     private fun task(
         id: String,

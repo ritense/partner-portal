@@ -16,6 +16,10 @@
 
 package com.ritense.partnerportal.collab
 
+import com.ritense.partnerportal.config.CurrentUser
+import com.ritense.partnerportal.documents.persistence.PpRoom
+import com.ritense.partnerportal.forms.FormAccess
+import com.ritense.partnerportal.forms.RoomAccessService
 import com.ritense.partnerportal.valtimo.ValtimoClient
 import io.github.oshai.kotlinlogging.KotlinLogging
 import org.springframework.http.HttpStatus
@@ -35,20 +39,25 @@ import java.time.Instant
 @Component
 class SocketAuthorization(
     private val valtimo: ValtimoClient,
+    private val access: RoomAccessService,
 ) {
     private val refresh = RefreshTokenOAuth2AuthorizedClientProvider()
 
+    /** A `behandelaar` change costs the compartment without costing the case, and still denies this socket. */
     fun check(
         identity: SocketIdentity,
-        caseId: String,
+        room: PpRoom,
     ): SocketVerdict {
+        val caseId = room.caseId.toString()
         val token = bearer(identity) ?: return SocketVerdict.UNPROVABLE
 
         return try {
-            if (valtimo.searchCasesAs(token).any { it.id == caseId }) {
-                SocketVerdict.ALLOWED
-            } else {
+            val case = valtimo.searchCasesAs(token).firstOrNull { it.id == caseId } ?: return SocketVerdict.DENIED
+            val username = CurrentUser.usernameOf(identity.principal)
+            if (access.recheck(room, case, username, CurrentUser.realmRolesOf(identity.principal), token) == FormAccess.NONE) {
                 SocketVerdict.DENIED
+            } else {
+                SocketVerdict.ALLOWED
             }
         } catch (refused: RestClientResponseException) {
             // Not an ordinary PBAC denial: that is filtered in SQL and shows up as absence from

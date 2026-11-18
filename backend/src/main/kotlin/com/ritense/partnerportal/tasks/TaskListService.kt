@@ -38,8 +38,8 @@ class TaskListService(
         val cases = valtimo.visibleTaskCases(props)
         val today = LocalDate.now(clock)
         val open =
-            valtimo.myOpenTasks().mapNotNull { task ->
-                cases[task.caseDocumentId]?.let { task.toRow(it, me, claimable = true, today) }
+            valtimo.openTasksForMe(props, me).mapNotNull { task ->
+                cases[task.caseDocumentId]?.let { task.toRow(it, me, claimable = true, today, props) }
             }
         val afgerond =
             cases.values.flatMap { case ->
@@ -80,7 +80,7 @@ class TaskListService(
                 valtimo
                     .tasks(ALL_TASKS)
                     .filter { it.caseDocumentId == caseId }
-                    .map { it.toRow(case, me, claimable = it.id in claimable, LocalDate.now(clock)) }
+                    .map { it.toRow(case, me, claimable = it.id in claimable, LocalDate.now(clock), props) }
                     .sortedBy { it.uiterlijk },
             afgerond = valtimo.completedTasks(caseId).map { it.toRow(case) }.sortedByDescending { it.afgerondOp },
         )

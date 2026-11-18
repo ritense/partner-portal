@@ -49,17 +49,17 @@ data class ValtimoCaseItem(
     val value: Any?,
 )
 
-/** `TaskExtended` carries `caseDocumentId`; this is the only field the PP reads off a task. */
+/** `TaskExtended`. [taskDefinitionKey] is the BPMN activity id, the only mark of a section task. */
 @JsonIgnoreProperties(ignoreUnknown = true)
 data class ValtimoTask(
     val id: String,
     val caseDocumentId: String?,
+    val taskDefinitionKey: String? = null,
     val name: String = "",
     val description: String? = null,
     val due: String? = null,
     val assignee: String? = null,
     val assignedTeam: ValtimoTeamRef? = null,
-    val taskDefinitionKey: String? = null,
 )
 
 @JsonIgnoreProperties(ignoreUnknown = true)
@@ -107,7 +107,8 @@ data class ValtimoInternalStatus(
 
 /**
  * `GET /api/v1/document/{id}`. Only `relatedFiles` is read: `content` is absent from this
- * representation as it is from every other, which is why the case list goes through search.
+ * representation as it is from every other, which is why the case list goes through search and
+ * the form's values through a widget.
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
 data class ValtimoCaseDocument(
@@ -138,6 +139,11 @@ data class ValtimoRelatedFile(
 data class ValtimoSignedUpload(
     val url: String,
     val key: String,
+)
+
+data class ValtimoModifyDocument(
+    val documentId: String,
+    val content: JsonNode,
 )
 
 /** The body `PUT /api/v1/resource` registers an object that is already in the bucket. */

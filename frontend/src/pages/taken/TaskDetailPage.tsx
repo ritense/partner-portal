@@ -164,7 +164,23 @@ export function TaskDetailPage() {
                     className="taken-detail__notification"
                 />
             )}
-            {data.readOnly && !task.canClaim && (
+            {task.sectionTask && (
+                <ActionableNotification
+                    kind="info"
+                    inline
+                    lowContrast
+                    hideCloseButton
+                    hasFocus={false}
+                    title={t('taken.detail.section.title')}
+                    subtitle={t('taken.detail.section.body')}
+                    actionButtonLabel={t('taken.detail.section.open')}
+                    onActionButtonClick={() =>
+                        navigate(`/dossiers/${task.dossier.id}?tab=risicoduiding`)
+                    }
+                    className="taken-detail__notification"
+                />
+            )}
+            {data.readOnly && !task.canClaim && !task.sectionTask && (
                 <InlineNotification
                     kind="info"
                     lowContrast
@@ -187,39 +203,41 @@ export function TaskDetailPage() {
                     className="taken-detail__notification"
                 />
             )}
-            <div className="taken-detail__card">
-                {formUsable ? (
-                    <TaskForm
-                        definition={definition!}
-                        readOnly={data.readOnly}
-                        onReady={onFormReady}
-                        fileService={task.canSubmit ? fileService : undefined}
-                    />
-                ) : (
-                    <ErrorState title={t('taken.detail.formError')} />
-                )}
-                {task.canSubmit && formUsable && (
-                    <>
-                        {submitErrorKey && (
-                            <InlineNotification
-                                kind="error"
-                                lowContrast
-                                hideCloseButton
-                                title={t(submitErrorKey)}
-                                className="taken-detail__notification"
-                            />
-                        )}
-                        <div className="taken-detail__form-actions">
-                            <Button size="md" onClick={onComplete} disabled={busy}>
-                                {t(completeLabel)}
-                            </Button>
-                            <Button size="md" kind="secondary" onClick={goBack} disabled={busy}>
-                                {t('taken.detail.cancel')}
-                            </Button>
-                        </div>
-                    </>
-                )}
-            </div>
+            {!task.sectionTask && (
+                <div className="taken-detail__card">
+                    {formUsable ? (
+                        <TaskForm
+                            definition={definition!}
+                            readOnly={data.readOnly}
+                            onReady={onFormReady}
+                            fileService={task.canSubmit ? fileService : undefined}
+                        />
+                    ) : (
+                        <ErrorState title={t('taken.detail.formError')} />
+                    )}
+                    {task.canSubmit && formUsable && (
+                        <>
+                            {submitErrorKey && (
+                                <InlineNotification
+                                    kind="error"
+                                    lowContrast
+                                    hideCloseButton
+                                    title={t(submitErrorKey)}
+                                    className="taken-detail__notification"
+                                />
+                            )}
+                            <div className="taken-detail__form-actions">
+                                <Button size="md" onClick={onComplete} disabled={busy}>
+                                    {t(completeLabel)}
+                                </Button>
+                                <Button size="md" kind="secondary" onClick={goBack} disabled={busy}>
+                                    {t('taken.detail.cancel')}
+                                </Button>
+                            </div>
+                        </>
+                    )}
+                </div>
+            )}
         </div>
     )
 }

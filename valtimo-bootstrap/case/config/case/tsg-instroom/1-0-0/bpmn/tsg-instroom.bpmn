@@ -18,11 +18,19 @@
     <bpmn:serviceTask id="set-status" name="Status zetten"
         operaton:expression="${documentDelegateService.setInternalStatus(execution, documentDelegateService.findValueByJsonPointer('/startStatus', execution))}">
       <bpmn:incoming>flow-start-to-set-status</bpmn:incoming>
-      <bpmn:outgoing>flow-set-status-to-split</bpmn:outgoing>
+      <bpmn:outgoing>flow-set-status-to-fork</bpmn:outgoing>
     </bpmn:serviceTask>
 
+    <!-- Two independent branches: the Risicoduiding sections (form collaboration) and the
+         organisations' tasks. Neither waits for the other. -->
+    <bpmn:parallelGateway id="fork" name="Secties en taken">
+      <bpmn:incoming>flow-set-status-to-fork</bpmn:incoming>
+      <bpmn:outgoing>flow-fork-to-sectie-split</bpmn:outgoing>
+      <bpmn:outgoing>flow-fork-to-split</bpmn:outgoing>
+    </bpmn:parallelGateway>
+
     <bpmn:inclusiveGateway id="split" name="Taken bepalen">
-      <bpmn:incoming>flow-set-status-to-split</bpmn:incoming>
+      <bpmn:incoming>flow-fork-to-split</bpmn:incoming>
       <bpmn:outgoing>flow-split-to-productinformatie</bpmn:outgoing>
       <bpmn:outgoing>flow-split-to-stabiliteitsdata</bpmn:outgoing>
       <bpmn:outgoing>flow-split-to-bijsluiter</bpmn:outgoing>
@@ -34,7 +42,9 @@
     </bpmn:inclusiveGateway>
 
     <bpmn:sequenceFlow id="flow-start-to-set-status" sourceRef="start" targetRef="set-status"/>
-    <bpmn:sequenceFlow id="flow-set-status-to-split" sourceRef="set-status" targetRef="split"/>
+    <bpmn:sequenceFlow id="flow-set-status-to-fork" sourceRef="set-status" targetRef="fork"/>
+    <bpmn:sequenceFlow id="flow-fork-to-sectie-split" sourceRef="fork" targetRef="sectie-split"/>
+    <bpmn:sequenceFlow id="flow-fork-to-split" sourceRef="fork" targetRef="split"/>
 
     <bpmn:sequenceFlow id="flow-split-to-productinformatie" sourceRef="split" targetRef="productinformatie">
       <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression"><![CDATA[${documentDelegateService.findValueByJsonPointer('/formConfig/taken', execution).contains('productinformatie')}]]></bpmn:conditionExpression>
@@ -128,13 +138,77 @@
       <bpmn:incoming>flow-startStopcriteria-to-join</bpmn:incoming>
       <bpmn:incoming>flow-budgetimpact-to-join</bpmn:incoming>
       <bpmn:incoming>flow-patientervaringen-to-join</bpmn:incoming>
-      <bpmn:outgoing>flow-join-to-end</bpmn:outgoing>
+      <bpmn:outgoing>flow-join-to-parallel-join</bpmn:outgoing>
     </bpmn:inclusiveGateway>
 
-    <bpmn:sequenceFlow id="flow-join-to-end" sourceRef="join" targetRef="end"/>
+    <bpmn:inclusiveGateway id="sectie-split" name="Secties bepalen">
+      <bpmn:incoming>flow-fork-to-sectie-split</bpmn:incoming>
+      <bpmn:outgoing>flow-sectie-split-to-fms</bpmn:outgoing>
+      <bpmn:outgoing>flow-sectie-split-to-zn</bpmn:outgoing>
+      <bpmn:outgoing>flow-sectie-split-to-farma</bpmn:outgoing>
+      <bpmn:outgoing>flow-sectie-split-to-patienten</bpmn:outgoing>
+    </bpmn:inclusiveGateway>
+
+    <bpmn:sequenceFlow id="flow-sectie-split-to-fms" sourceRef="sectie-split" targetRef="sectie-fms">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression"><![CDATA[${documentDelegateService.findValueByJsonPointer('/formConfig/sections', execution).contains('fms')}]]></bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="flow-sectie-split-to-zn" sourceRef="sectie-split" targetRef="sectie-zn">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression"><![CDATA[${documentDelegateService.findValueByJsonPointer('/formConfig/sections', execution).contains('zn')}]]></bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="flow-sectie-split-to-farma" sourceRef="sectie-split" targetRef="sectie-farma">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression"><![CDATA[${documentDelegateService.findValueByJsonPointer('/formConfig/sections', execution).contains('farma')}]]></bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="flow-sectie-split-to-patienten" sourceRef="sectie-split" targetRef="sectie-patienten">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression"><![CDATA[${documentDelegateService.findValueByJsonPointer('/formConfig/sections', execution).contains('patienten')}]]></bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+
+    <bpmn:userTask id="sectie-fms" name="Sectie beroepsvereniging invullen"
+        operaton:assignee="${documentDelegateService.findValueByJsonPointer('/secties/fms/behandelaar', execution)}">
+      <bpmn:incoming>flow-sectie-split-to-fms</bpmn:incoming>
+      <bpmn:outgoing>flow-fms-to-sectie-join</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="sectie-zn" name="Sectie zorgverzekeraar invullen"
+        operaton:assignee="${documentDelegateService.findValueByJsonPointer('/secties/zn/behandelaar', execution)}">
+      <bpmn:incoming>flow-sectie-split-to-zn</bpmn:incoming>
+      <bpmn:outgoing>flow-zn-to-sectie-join</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="sectie-farma" name="Sectie farmaceut invullen"
+        operaton:assignee="${documentDelegateService.findValueByJsonPointer('/secties/farma/behandelaar', execution)}">
+      <bpmn:incoming>flow-sectie-split-to-farma</bpmn:incoming>
+      <bpmn:outgoing>flow-farma-to-sectie-join</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="sectie-patienten" name="Sectie patiëntenvereniging invullen"
+        operaton:assignee="${documentDelegateService.findValueByJsonPointer('/secties/patienten/behandelaar', execution)}">
+      <bpmn:incoming>flow-sectie-split-to-patienten</bpmn:incoming>
+      <bpmn:outgoing>flow-patienten-to-sectie-join</bpmn:outgoing>
+    </bpmn:userTask>
+
+    <bpmn:sequenceFlow id="flow-fms-to-sectie-join" sourceRef="sectie-fms" targetRef="sectie-join"/>
+    <bpmn:sequenceFlow id="flow-zn-to-sectie-join" sourceRef="sectie-zn" targetRef="sectie-join"/>
+    <bpmn:sequenceFlow id="flow-farma-to-sectie-join" sourceRef="sectie-farma" targetRef="sectie-join"/>
+    <bpmn:sequenceFlow id="flow-patienten-to-sectie-join" sourceRef="sectie-patienten" targetRef="sectie-join"/>
+
+    <bpmn:inclusiveGateway id="sectie-join" name="Secties samenvoegen">
+      <bpmn:incoming>flow-fms-to-sectie-join</bpmn:incoming>
+      <bpmn:incoming>flow-zn-to-sectie-join</bpmn:incoming>
+      <bpmn:incoming>flow-farma-to-sectie-join</bpmn:incoming>
+      <bpmn:incoming>flow-patienten-to-sectie-join</bpmn:incoming>
+      <bpmn:outgoing>flow-sectie-join-to-parallel-join</bpmn:outgoing>
+    </bpmn:inclusiveGateway>
+
+    <bpmn:sequenceFlow id="flow-join-to-parallel-join" sourceRef="join" targetRef="parallel-join"/>
+    <bpmn:sequenceFlow id="flow-sectie-join-to-parallel-join" sourceRef="sectie-join" targetRef="parallel-join"/>
+
+    <bpmn:parallelGateway id="parallel-join" name="Afronden">
+      <bpmn:incoming>flow-join-to-parallel-join</bpmn:incoming>
+      <bpmn:incoming>flow-sectie-join-to-parallel-join</bpmn:incoming>
+      <bpmn:outgoing>flow-parallel-join-to-end</bpmn:outgoing>
+    </bpmn:parallelGateway>
+
+    <bpmn:sequenceFlow id="flow-parallel-join-to-end" sourceRef="parallel-join" targetRef="end"/>
 
     <bpmn:endEvent id="end" name="Einde">
-      <bpmn:incoming>flow-join-to-end</bpmn:incoming>
+      <bpmn:incoming>flow-parallel-join-to-end</bpmn:incoming>
     </bpmn:endEvent>
   </bpmn:process>
 
@@ -147,129 +221,211 @@
         <dc:Bounds x="240" y="390" width="100" height="80"/>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="split_di" bpmnElement="split">
-        <dc:Bounds x="395" y="405" width="50" height="50"/>
+        <dc:Bounds x="495" y="405" width="50" height="50"/>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="productinformatie_di" bpmnElement="productinformatie">
-        <dc:Bounds x="500" y="40" width="100" height="80"/>
+        <dc:Bounds x="600" y="40" width="100" height="80"/>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="stabiliteitsdata_di" bpmnElement="stabiliteitsdata">
-        <dc:Bounds x="500" y="140" width="100" height="80"/>
+        <dc:Bounds x="600" y="140" width="100" height="80"/>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="bijsluiter_di" bpmnElement="bijsluiter">
-        <dc:Bounds x="500" y="240" width="100" height="80"/>
+        <dc:Bounds x="600" y="240" width="100" height="80"/>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="aanvullendeVragen_di" bpmnElement="aanvullendeVragen">
-        <dc:Bounds x="500" y="340" width="100" height="80"/>
+        <dc:Bounds x="600" y="340" width="100" height="80"/>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="aanvullendeInformatie_di" bpmnElement="aanvullendeInformatie">
-        <dc:Bounds x="500" y="440" width="100" height="80"/>
+        <dc:Bounds x="600" y="440" width="100" height="80"/>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="startStopcriteria_di" bpmnElement="startStopcriteria">
-        <dc:Bounds x="500" y="540" width="100" height="80"/>
+        <dc:Bounds x="600" y="540" width="100" height="80"/>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="budgetimpact_di" bpmnElement="budgetimpact">
-        <dc:Bounds x="500" y="640" width="100" height="80"/>
+        <dc:Bounds x="600" y="640" width="100" height="80"/>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="patientervaringen_di" bpmnElement="patientervaringen">
-        <dc:Bounds x="500" y="740" width="100" height="80"/>
+        <dc:Bounds x="600" y="740" width="100" height="80"/>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="join_di" bpmnElement="join">
-        <dc:Bounds x="660" y="405" width="50" height="50"/>
+        <dc:Bounds x="760" y="405" width="50" height="50"/>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="end_di" bpmnElement="end">
-        <dc:Bounds x="760" y="412" width="36" height="36"/>
+        <dc:Bounds x="960" y="412" width="36" height="36"/>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNEdge id="flow-start-to-set-status_di" bpmnElement="flow-start-to-set-status">
         <di:waypoint x="188" y="430"/>
         <di:waypoint x="240" y="430"/>
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="flow-set-status-to-split_di" bpmnElement="flow-set-status-to-split">
+      <bpmndi:BPMNEdge id="flow-set-status-to-fork_di" bpmnElement="flow-set-status-to-fork">
         <di:waypoint x="340" y="430"/>
         <di:waypoint x="395" y="430"/>
       </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-fork-to-split_di" bpmnElement="flow-fork-to-split">
+        <di:waypoint x="445" y="430"/>
+        <di:waypoint x="495" y="430"/>
+      </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="flow-split-to-productinformatie_di" bpmnElement="flow-split-to-productinformatie">
-        <di:waypoint x="420" y="405"/>
-        <di:waypoint x="420" y="80"/>
-        <di:waypoint x="500" y="80"/>
+        <di:waypoint x="520" y="405"/>
+        <di:waypoint x="520" y="80"/>
+        <di:waypoint x="600" y="80"/>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="flow-productinformatie-to-join_di" bpmnElement="flow-productinformatie-to-join">
-        <di:waypoint x="600" y="80"/>
-        <di:waypoint x="685" y="80"/>
-        <di:waypoint x="685" y="405"/>
+        <di:waypoint x="700" y="80"/>
+        <di:waypoint x="785" y="80"/>
+        <di:waypoint x="785" y="405"/>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="flow-split-to-stabiliteitsdata_di" bpmnElement="flow-split-to-stabiliteitsdata">
-        <di:waypoint x="420" y="405"/>
-        <di:waypoint x="420" y="180"/>
-        <di:waypoint x="500" y="180"/>
+        <di:waypoint x="520" y="405"/>
+        <di:waypoint x="520" y="180"/>
+        <di:waypoint x="600" y="180"/>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="flow-stabiliteitsdata-to-join_di" bpmnElement="flow-stabiliteitsdata-to-join">
-        <di:waypoint x="600" y="180"/>
-        <di:waypoint x="685" y="180"/>
-        <di:waypoint x="685" y="405"/>
+        <di:waypoint x="700" y="180"/>
+        <di:waypoint x="785" y="180"/>
+        <di:waypoint x="785" y="405"/>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="flow-split-to-bijsluiter_di" bpmnElement="flow-split-to-bijsluiter">
-        <di:waypoint x="420" y="405"/>
-        <di:waypoint x="420" y="280"/>
-        <di:waypoint x="500" y="280"/>
+        <di:waypoint x="520" y="405"/>
+        <di:waypoint x="520" y="280"/>
+        <di:waypoint x="600" y="280"/>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="flow-bijsluiter-to-join_di" bpmnElement="flow-bijsluiter-to-join">
-        <di:waypoint x="600" y="280"/>
-        <di:waypoint x="685" y="280"/>
-        <di:waypoint x="685" y="405"/>
+        <di:waypoint x="700" y="280"/>
+        <di:waypoint x="785" y="280"/>
+        <di:waypoint x="785" y="405"/>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="flow-split-to-aanvullendeVragen_di" bpmnElement="flow-split-to-aanvullendeVragen">
-        <di:waypoint x="420" y="405"/>
-        <di:waypoint x="420" y="380"/>
-        <di:waypoint x="500" y="380"/>
+        <di:waypoint x="520" y="405"/>
+        <di:waypoint x="520" y="380"/>
+        <di:waypoint x="600" y="380"/>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="flow-aanvullendeVragen-to-join_di" bpmnElement="flow-aanvullendeVragen-to-join">
-        <di:waypoint x="600" y="380"/>
-        <di:waypoint x="685" y="380"/>
-        <di:waypoint x="685" y="405"/>
+        <di:waypoint x="700" y="380"/>
+        <di:waypoint x="785" y="380"/>
+        <di:waypoint x="785" y="405"/>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="flow-split-to-aanvullendeInformatie_di" bpmnElement="flow-split-to-aanvullendeInformatie">
-        <di:waypoint x="420" y="455"/>
-        <di:waypoint x="420" y="480"/>
-        <di:waypoint x="500" y="480"/>
+        <di:waypoint x="520" y="455"/>
+        <di:waypoint x="520" y="480"/>
+        <di:waypoint x="600" y="480"/>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="flow-aanvullendeInformatie-to-join_di" bpmnElement="flow-aanvullendeInformatie-to-join">
-        <di:waypoint x="600" y="480"/>
-        <di:waypoint x="685" y="480"/>
-        <di:waypoint x="685" y="455"/>
+        <di:waypoint x="700" y="480"/>
+        <di:waypoint x="785" y="480"/>
+        <di:waypoint x="785" y="455"/>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="flow-split-to-startStopcriteria_di" bpmnElement="flow-split-to-startStopcriteria">
-        <di:waypoint x="420" y="455"/>
-        <di:waypoint x="420" y="580"/>
-        <di:waypoint x="500" y="580"/>
+        <di:waypoint x="520" y="455"/>
+        <di:waypoint x="520" y="580"/>
+        <di:waypoint x="600" y="580"/>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="flow-startStopcriteria-to-join_di" bpmnElement="flow-startStopcriteria-to-join">
-        <di:waypoint x="600" y="580"/>
-        <di:waypoint x="685" y="580"/>
-        <di:waypoint x="685" y="455"/>
+        <di:waypoint x="700" y="580"/>
+        <di:waypoint x="785" y="580"/>
+        <di:waypoint x="785" y="455"/>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="flow-split-to-budgetimpact_di" bpmnElement="flow-split-to-budgetimpact">
-        <di:waypoint x="420" y="455"/>
-        <di:waypoint x="420" y="680"/>
-        <di:waypoint x="500" y="680"/>
+        <di:waypoint x="520" y="455"/>
+        <di:waypoint x="520" y="680"/>
+        <di:waypoint x="600" y="680"/>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="flow-budgetimpact-to-join_di" bpmnElement="flow-budgetimpact-to-join">
-        <di:waypoint x="600" y="680"/>
-        <di:waypoint x="685" y="680"/>
-        <di:waypoint x="685" y="455"/>
+        <di:waypoint x="700" y="680"/>
+        <di:waypoint x="785" y="680"/>
+        <di:waypoint x="785" y="455"/>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="flow-split-to-patientervaringen_di" bpmnElement="flow-split-to-patientervaringen">
-        <di:waypoint x="420" y="455"/>
-        <di:waypoint x="420" y="780"/>
-        <di:waypoint x="500" y="780"/>
+        <di:waypoint x="520" y="455"/>
+        <di:waypoint x="520" y="780"/>
+        <di:waypoint x="600" y="780"/>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="flow-patientervaringen-to-join_di" bpmnElement="flow-patientervaringen-to-join">
-        <di:waypoint x="600" y="780"/>
-        <di:waypoint x="685" y="780"/>
-        <di:waypoint x="685" y="455"/>
+        <di:waypoint x="700" y="780"/>
+        <di:waypoint x="785" y="780"/>
+        <di:waypoint x="785" y="455"/>
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="flow-join-to-end_di" bpmnElement="flow-join-to-end">
-        <di:waypoint x="710" y="430"/>
-        <di:waypoint x="760" y="430"/>
+      <bpmndi:BPMNEdge id="flow-join-to-parallel-join_di" bpmnElement="flow-join-to-parallel-join">
+        <di:waypoint x="810" y="430"/>
+        <di:waypoint x="860" y="430"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-parallel-join-to-end_di" bpmnElement="flow-parallel-join-to-end">
+        <di:waypoint x="910" y="430"/>
+        <di:waypoint x="960" y="430"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="fork_di" bpmnElement="fork">
+        <dc:Bounds x="395" y="405" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="parallel-join_di" bpmnElement="parallel-join">
+        <dc:Bounds x="860" y="405" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="sectie-split_di" bpmnElement="sectie-split" isMarkerVisible="true">
+        <dc:Bounds x="495" y="1065" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="sectie-join_di" bpmnElement="sectie-join" isMarkerVisible="true">
+        <dc:Bounds x="760" y="1065" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="sectie-fms_di" bpmnElement="sectie-fms">
+        <dc:Bounds x="600" y="900" width="100" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="sectie-zn_di" bpmnElement="sectie-zn">
+        <dc:Bounds x="600" y="1000" width="100" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="sectie-farma_di" bpmnElement="sectie-farma">
+        <dc:Bounds x="600" y="1100" width="100" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="sectie-patienten_di" bpmnElement="sectie-patienten">
+        <dc:Bounds x="600" y="1200" width="100" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="flow-fork-to-sectie-split_di" bpmnElement="flow-fork-to-sectie-split">
+        <di:waypoint x="420" y="455"/>
+        <di:waypoint x="420" y="1090"/>
+        <di:waypoint x="495" y="1090"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-sectie-join-to-parallel-join_di" bpmnElement="flow-sectie-join-to-parallel-join">
+        <di:waypoint x="810" y="1090"/>
+        <di:waypoint x="885" y="1090"/>
+        <di:waypoint x="885" y="455"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-sectie-split-to-fms_di" bpmnElement="flow-sectie-split-to-fms">
+        <di:waypoint x="520" y="1065"/>
+        <di:waypoint x="520" y="940"/>
+        <di:waypoint x="600" y="940"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-fms-to-sectie-join_di" bpmnElement="flow-fms-to-sectie-join">
+        <di:waypoint x="700" y="940"/>
+        <di:waypoint x="785" y="940"/>
+        <di:waypoint x="785" y="1065"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-sectie-split-to-zn_di" bpmnElement="flow-sectie-split-to-zn">
+        <di:waypoint x="520" y="1065"/>
+        <di:waypoint x="520" y="1040"/>
+        <di:waypoint x="600" y="1040"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-zn-to-sectie-join_di" bpmnElement="flow-zn-to-sectie-join">
+        <di:waypoint x="700" y="1040"/>
+        <di:waypoint x="785" y="1040"/>
+        <di:waypoint x="785" y="1065"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-sectie-split-to-farma_di" bpmnElement="flow-sectie-split-to-farma">
+        <di:waypoint x="520" y="1115"/>
+        <di:waypoint x="520" y="1140"/>
+        <di:waypoint x="600" y="1140"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-farma-to-sectie-join_di" bpmnElement="flow-farma-to-sectie-join">
+        <di:waypoint x="700" y="1140"/>
+        <di:waypoint x="785" y="1140"/>
+        <di:waypoint x="785" y="1115"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-sectie-split-to-patienten_di" bpmnElement="flow-sectie-split-to-patienten">
+        <di:waypoint x="520" y="1115"/>
+        <di:waypoint x="520" y="1240"/>
+        <di:waypoint x="600" y="1240"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-patienten-to-sectie-join_di" bpmnElement="flow-patienten-to-sectie-join">
+        <di:waypoint x="700" y="1240"/>
+        <di:waypoint x="785" y="1240"/>
+        <di:waypoint x="785" y="1115"/>
       </bpmndi:BPMNEdge>
     </bpmndi:BPMNPlane>
   </bpmndi:BPMNDiagram>

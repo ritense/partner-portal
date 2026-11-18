@@ -18,6 +18,7 @@ export interface TaskRowDto {
     assignee?: string
     canClaim: boolean
     canSubmit: boolean
+    sectionTask: boolean
     afgerondOp?: string
     afgerondDoor?: string
 }

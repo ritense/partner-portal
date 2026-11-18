@@ -1,21 +1,34 @@
 {
-  "app": { "title": "Partnerportaal", "logout": "Uitloggen", "notifications": "Meldingen" },
+  "app": {
+    "title": "Partnerportaal",
+    "logout": "Uitloggen",
+    "notifications": "Meldingen"
+  },
   "nav": {
-    "home": "Home", "dossiers": "Dossiers", "taken": "Taken",
-    "berichten": "Berichten", "gesprekken": "Gesprekken", "beheer": "Beheer"
+    "dossiers": "Dossiers",
+    "taken": "Taken",
+    "berichten": "Berichten",
+    "gesprekken": "Gesprekken",
+    "beheer": "Beheer"
   },
   "dossiers": {
     "title": "Dossiers",
     "filters": {
-      "soort": "Soort dossier", "soortAll": "Alle dossiers",
-      "status": "Status", "statusAll": "Alle statussen",
+      "soort": "Soort dossier",
+      "soortAll": "Alle dossiers",
+      "status": "Status",
+      "statusAll": "Alle statussen",
       "onlyOpenTasks": "Alleen met open taken",
       "search": "Zoeken in dossiers",
       "searchPlaceholder": "Naam, zaaknummer of medicijn"
     },
     "columns": {
-      "naam": "Naam", "zaaknummer": "Zaaknummer", "soort": "Soort",
-      "status": "Status", "openTaken": "Open taken", "bijgewerkt": "Bijgewerkt"
+      "naam": "Naam",
+      "zaaknummer": "Zaaknummer",
+      "soort": "Soort",
+      "status": "Status",
+      "openTaken": "Open taken",
+      "bijgewerkt": "Bijgewerkt"
     },
     "count_one": "{{count}} dossier",
     "count_other": "{{count}} dossiers",
@@ -29,8 +42,13 @@
     "tabs": {
       "label": "Dossieronderdelen",
       "unsupported": "Dit onderdeel is niet beschikbaar in het Partnerportaal.",
-      "gegevens": "Gegevens", "voortgang": "Voortgang", "formulieren": "Formulieren",
-      "documenten": "Documenten", "gesprek": "Gesprek"
+      "gegevens": "Gegevens",
+      "voortgang": "Voortgang",
+      "formulieren": "Formulieren",
+      "risicoduiding": "Risicoduiding",
+      "documenten": "Documenten",
+      "taken": "Taken",
+      "gesprek": "Gesprek"
     },
     "taken": {
       "open": "Open taken",
@@ -74,10 +92,17 @@
         "succeeded": "{{naam}} is toegevoegd aan dit dossier."
       },
       "columns": {
-        "naam": "Naam", "status": "Status", "versie": "Versie",
-        "gewijzigdDoor": "Laatst gewijzigd door", "datum": "Datum", "acties": "Acties"
+        "naam": "Naam",
+        "status": "Status",
+        "versie": "Versie",
+        "gewijzigdDoor": "Laatst gewijzigd door",
+        "datum": "Datum",
+        "acties": "Acties"
       },
-      "status": { "editable": "Bewerkbaar", "readonly": "Alleen lezen" },
+      "status": {
+        "editable": "Bewerkbaar",
+        "readonly": "Alleen lezen"
+      },
       "conceptVersion": "concept",
       "empty": "Er zijn nog geen documenten bij dit dossier.",
       "note": "U ziet de documenten die bij dit dossier horen. Bij een bewerkbaar document downloadt u het opgeslagen bestand; lopende bewerkingen staan daar pas in nadat iemand een versie heeft vastgelegd.",
@@ -85,6 +110,45 @@
       "download": "{{naam}} downloaden",
       "downloadStored": "Opgeslagen bestand downloaden",
       "downloadError": "Het bestand kon niet worden gedownload."
+    },
+    "risicoduiding": {
+      "title": "Risicoduiding",
+      "empty": "Er is voor dit dossier geen formulier ingericht.",
+      "errorTitle": "Het formulier kon niet worden opgehaald.",
+      "editing": "{{naam}} werkt in dit veld",
+      "readOnly": "Alleen lezen — deze sectie is van een andere partij",
+      "locked": "Voorbehouden aan {{eigenaar}}. De inhoud van deze sectie wordt niet naar u verstuurd.",
+      "lockedUnknown": "Voorbehouden aan een andere partij. De inhoud van deze sectie wordt niet naar u verstuurd.",
+      "rows": {
+        "add": "Regel toevoegen",
+        "remove": "Regel verwijderen"
+      },
+      "ready": {
+        "mark": "Markeer als gereed",
+        "withdraw": "Gereedmelding intrekken",
+        "marked": "Gereed gemeld door {{door}} op {{datum}}",
+        "markedUnknown": "Gereed gemeld op {{datum}}",
+        "open": "Nog niet gereed gemeld.",
+        "hint": "Gereedmelden zet de waarden van deze sectie op het dossier. De sectie blijft bewerkbaar.",
+        "failed": "De gereedmelding kon niet worden verwerkt."
+      },
+      "finalise": {
+        "title": "Risicoduiding vaststellen",
+        "action": "Vaststellen",
+        "readyToGo": "Alle secties zijn gereed gemeld.",
+        "outstanding": "Nog niet gereed gemeld: {{secties}}.",
+        "hint": "Vaststellen zet de resterende waarden op het dossier, rondt de sectietaken af en maakt het formulier alleen-lezen. Dit kan niet ongedaan worden gemaakt.",
+        "failed": "Het formulier kon niet worden vastgesteld. Mogelijk heeft iemand anders dat zojuist gedaan.",
+        "banner": "Vastgesteld door {{door}} op {{datum}}. Het formulier is alleen nog te lezen.",
+        "bannerUnknown": "Vastgesteld op {{datum}}. Het formulier is alleen nog te lezen."
+      },
+      "note": "Wat u typt wordt meteen opgeslagen en is direct zichtbaar voor de andere betrokkenen die deze sectie mogen zien.",
+      "connection": {
+        "connecting": "Verbinden met deze sectie…",
+        "saved": "Alle wijzigingen opgeslagen",
+        "disconnected": "Geen verbinding — wijzigingen worden niet opgeslagen",
+        "denied": "U heeft geen toegang tot deze sectie."
+      }
     },
     "editor": {
       "untitled": "Document",
@@ -143,7 +207,7 @@
       "reply": "Reageren",
       "post": "Plaatsen",
       "mentionHint": "Typ @ om een organisatie te noemen",
-      "empty": "Er zijn nog geen opmerkingen bij dit document.",
+      "empty": "Er zijn hier nog geen opmerkingen.",
       "failed": "De opmerking kon niet worden geplaatst."
     },
     "errors": {
@@ -176,6 +240,11 @@
       "voor": "Voor {{voor}}",
       "error": "De taak kon niet worden geladen.",
       "formError": "Het formulier van deze taak kan niet worden getoond.",
+      "section": {
+        "title": "Afronden via Risicoduiding",
+        "body": "Deze taak heeft geen eigen formulier: hij wordt afgerond als het Risicoduiding-formulier van het dossier wordt vastgesteld.",
+        "open": "Naar Risicoduiding"
+      },
       "readOnly": {
         "title": "Alleen inzien",
         "claimable": "Pak de taak op om het formulier in te vullen.",
@@ -213,5 +282,13 @@
       "body": "Probeer het later opnieuw."
     }
   },
-  "placeholder": { "title": "Nog niet beschikbaar", "body": "Dit onderdeel is nog niet gebouwd." }
+  "placeholder": {
+    "title": "Nog niet beschikbaar",
+    "body": "Dit onderdeel is nog niet gebouwd."
+  },
+  "errors": {
+    "renderTitle": "Er ging iets mis bij het tonen van deze pagina.",
+    "renderBody": "De rest van het portaal werkt nog. Probeer het opnieuw of ververs de pagina. ",
+    "renderRetry": "Opnieuw proberen"
+  }
 }

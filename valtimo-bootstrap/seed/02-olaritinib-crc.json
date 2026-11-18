@@ -28,6 +28,9 @@
         {"actie": "Plaats in behandelrichtlijn bepalen", "eigenaar": "Beroepsvereniging Neurologie", "status": "Gepland", "deadline": "2027-03-31"},
         {"actie": "Doelmatigheidsanalyse opvragen", "eigenaar": "Zorgverzekeraars Nederland", "status": "Lopend", "deadline": "2027-02-15"}
       ],
+      "controlActionsIntern": [
+        {"actie": "Scenario's voor een prijsafspraak doorrekenen", "eigenaar": "Zorginstituut Nederland", "status": "Lopend", "deadline": "2027-02-28"}
+      ],
       "startStatus": "intake",
       "participants": [
         "m.devries@neurologie.nl", "s.bakker@zn.nl"
@@ -36,10 +39,24 @@
         { "naam": "Beroepsvereniging Neurologie", "rol": "beroepsgroep" },
         { "naam": "Zorgverzekeraars Nederland", "rol": "zorgverzekeraar" }
       ],
-      "formConfig": { "taken": ["startStopcriteria", "budgetimpact"] },
+      "formConfig": { "sections": ["fms", "zn"], "taken": ["startStopcriteria", "budgetimpact"] },
       "deadlines": {
         "startStopcriteria": -2,
         "budgetimpact": -3
+      },
+      "secties": {
+        "fms": {
+          "behandelaar": "m.devries@neurologie.nl",
+          "plaatsbepaling": "Alleen bij aangetoonde KRAS G12C-mutatie, na eerstelijnsbehandeling.",
+          "ervaring": "Nog geen praktijkervaring buiten studieverband.",
+          "aandachtspunten": "Moleculaire diagnostiek moet landelijk beschikbaar zijn vóór instroom."
+        },
+        "zn": {
+          "behandelaar": "s.bakker@zn.nl",
+          "plaatsbepaling": "Extramuraal, binnen het bestaande vergoedingskader.",
+          "uitvoerbaarheid": "Wachten op de doelmatigheidsanalyse voordat een oordeel mogelijk is.",
+          "aandachtspunten": "Lijstprijs ontbreekt, waardoor de budgetimpact nog niet te ramen is."
+        }
       }
     }
   }

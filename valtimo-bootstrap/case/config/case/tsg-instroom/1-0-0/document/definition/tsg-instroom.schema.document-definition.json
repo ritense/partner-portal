@@ -86,6 +86,12 @@
     "formConfig": {
       "type": "object",
       "properties": {
+        "sections": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
         "taken": {
           "type": "array",
           "items": {
@@ -173,6 +179,80 @@
       },
       "additionalProperties": false
     },
+    "secties": {
+      "type": "object",
+      "properties": {
+        "fms": {
+          "type": "object",
+          "properties": {
+            "behandelaar": {
+              "type": "string"
+            },
+            "plaatsbepaling": {
+              "type": "string"
+            },
+            "ervaring": {
+              "type": "string"
+            },
+            "aandachtspunten": {
+              "type": "string"
+            }
+          }
+        },
+        "zn": {
+          "type": "object",
+          "properties": {
+            "behandelaar": {
+              "type": "string"
+            },
+            "plaatsbepaling": {
+              "type": "string"
+            },
+            "uitvoerbaarheid": {
+              "type": "string"
+            },
+            "aandachtspunten": {
+              "type": "string"
+            }
+          }
+        },
+        "farma": {
+          "type": "object",
+          "properties": {
+            "behandelaar": {
+              "type": "string"
+            },
+            "plaatsbepaling": {
+              "type": "string"
+            },
+            "levering": {
+              "type": "string"
+            },
+            "aandachtspunten": {
+              "type": "string"
+            }
+          }
+        },
+        "patienten": {
+          "type": "object",
+          "properties": {
+            "behandelaar": {
+              "type": "string"
+            },
+            "plaatsbepaling": {
+              "type": "string"
+            },
+            "ervaring": {
+              "type": "string"
+            },
+            "aandachtspunten": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "additionalProperties": false
+    },
     "horizonScan": {
       "type": "object",
       "properties": {
@@ -183,6 +263,28 @@
       "additionalProperties": false
     },
     "controlActions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "actie": {
+            "type": "string"
+          },
+          "eigenaar": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "deadline": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "controlActionsIntern": {
       "type": "array",
       "items": {
         "type": "object",

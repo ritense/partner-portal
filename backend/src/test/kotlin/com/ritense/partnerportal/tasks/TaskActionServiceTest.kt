@@ -232,6 +232,20 @@ class TaskActionServiceTest {
     private fun staged(resourceId: String) = PpTaskUpload(UUID.fromString(resourceId), "t-1", ME, Instant.EPOCH)
 
     @Test
+    fun `a section task is never submitted or given files through the task API`() {
+        val sectie = ValtimoTask(id = "t-1", caseDocumentId = "case-1", assignee = ME, taskDefinitionKey = "sectie-farma")
+        whenever(tasks.find("t-1")).thenReturn(sectie)
+        whenever(tasks.isSectionTask(sectie)).thenReturn(true)
+
+        shouldThrow<SectionTaskException> { service.submit("t-1", "{}") }
+        shouldThrow<SectionTaskException> {
+            service.upload("t-1", MockMultipartFile("file", "a.pdf", "application/pdf", byteArrayOf(1)))
+        }
+        verify(valtimo, never()).taskForm(any())
+        verify(valtimo, never()).signUpload(any())
+    }
+
+    @Test
     fun `no file is staged for a task that is not mine`() {
         listOf(null, "x@farmabv.nl").forEach { assignee ->
             whenever(tasks.find("t-1")).thenReturn(task(assignee = assignee))

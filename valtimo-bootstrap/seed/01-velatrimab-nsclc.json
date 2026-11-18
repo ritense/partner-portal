@@ -36,9 +36,12 @@
       "rapidReview": {"planning": "Gepland, week 2 van 2027", "risicoprofiel": "2 van 3 delen ingediend", "adviesRoute": "Niet bekend", "betrokkenPartijen": ["Farma BV", "Beroepsvereniging Neurologie", "Zorgverzekeraars Nederland"]},
       "kosten": {"aantalPatienten": "Ongeveer 1.200 per jaar", "budgetimpact": "Circa € 45 miljoen per jaar na drie jaar", "prijs": "Vertrouwelijk, zie prijsafspraak"},
       "controlActions": [
-        {"actie": "Financieel arrangement verkennen", "eigenaar": "Zorginstituut Nederland", "status": "Lopend", "deadline": "2027-01-31"},
         {"actie": "Start- en stopcriteria opstellen", "eigenaar": "Beroepsvereniging Neurologie", "status": "Gepland", "deadline": "2027-02-28"},
         {"actie": "Uitkomstenregistratie inrichten", "eigenaar": "Zorgverzekeraars Nederland", "status": "Gepland", "deadline": "2027-04-30"}
+      ],
+      "controlActionsIntern": [
+        {"actie": "Financieel arrangement verkennen", "eigenaar": "Zorginstituut Nederland", "status": "Lopend", "deadline": "2027-01-31"},
+        {"actie": "Onderhandelingsmandaat voorbereiden", "eigenaar": "Zorginstituut Nederland", "status": "Lopend", "deadline": "2027-01-15"}
       ],
       "startStatus": "beoordeling",
       "participants": [
@@ -49,7 +52,7 @@
         { "naam": "Beroepsvereniging Neurologie", "rol": "beroepsgroep" },
         { "naam": "Zorgverzekeraars Nederland", "rol": "zorgverzekeraar" }
       ],
-      "formConfig": { "taken": ["productinformatie", "stabiliteitsdata", "bijsluiter", "aanvullendeVragen", "startStopcriteria", "budgetimpact"] },
+      "formConfig": { "sections": ["fms", "zn", "farma"], "taken": ["productinformatie", "stabiliteitsdata", "bijsluiter", "aanvullendeVragen", "startStopcriteria", "budgetimpact"] },
       "deadlines": {
         "productinformatie": -7,
         "stabiliteitsdata": 10,
@@ -57,6 +60,26 @@
         "aanvullendeVragen": -21,
         "startStopcriteria": 14,
         "budgetimpact": 21
+      },
+      "secties": {
+        "fms": {
+          "behandelaar": "m.devries@neurologie.nl",
+          "plaatsbepaling": "Tweedelijns, na platinumbevattende chemotherapie; niet als eerstelijnsbehandeling.",
+          "ervaring": "Beperkte praktijkervaring: drie centra behandelden patiënten binnen studieverband.",
+          "aandachtspunten": "Monitoring van immuungerelateerde bijwerkingen vraagt extra capaciteit."
+        },
+        "zn": {
+          "behandelaar": "s.bakker@zn.nl",
+          "plaatsbepaling": "Inkoop loopt via het add-on geneesmiddelenkader.",
+          "uitvoerbaarheid": "Uitvoerbaar mits de uitkomstenregistratie vóór instroom is ingericht.",
+          "aandachtspunten": "Gefaseerde instroom heeft de voorkeur gezien de budgetimpact."
+        },
+        "farma": {
+          "behandelaar": "j.jansen@farmabv.nl",
+          "plaatsbepaling": "Geregistreerd voor gemetastaseerd NSCLC na platinumfalen.",
+          "levering": "Leveringszekerheid is geborgd; productiecapaciteit dekt 1.800 patiënten per jaar.",
+          "aandachtspunten": "Prijsstelling en kortingsafspraken zijn bedrijfsvertrouwelijk."
+        }
       }
     }
   }
