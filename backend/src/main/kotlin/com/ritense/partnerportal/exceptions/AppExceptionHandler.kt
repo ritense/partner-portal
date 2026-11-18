@@ -19,6 +19,9 @@ package com.ritense.partnerportal.exceptions
 import com.ritense.partnerportal.api.generated.model.ErrorResponseDto
 import com.ritense.partnerportal.documents.SeedAlreadyClaimedException
 import com.ritense.partnerportal.documents.VersionAlreadyCommittedException
+import com.ritense.partnerportal.forms.FormFinalisationException
+import com.ritense.partnerportal.valtimo.ValtimoFailure
+import com.ritense.partnerportal.valtimo.ValtimoRejectedException
 import io.github.oshai.kotlinlogging.KotlinLogging
 import jakarta.servlet.http.HttpServletRequest
 import org.springframework.http.HttpStatus
@@ -37,11 +40,8 @@ import org.springframework.web.multipart.MaxUploadSizeExceededException
  * response is always rendered as the Wirespec-advertised `ErrorResponseDto { message }` shape,
  * which is what the frontend's `customFetch` unwraps.
  *
- * There is a write path now (document upload), and it changes nothing here: registering and
- * attaching a resource are thrown-failure endpoints like every read. Valtimo's other idiom
- * (business failures as 200/400 with an `errors` array in the body, see [ValtimoFailure]) still
- * applies only to the form/process-document endpoints a later plan adds, so that taxonomy still
- * has no caller.
+ * Valtimo's body-reported failures (see [ValtimoFailure]) are read in `ValtimoClient` and reach
+ * this class as ordinary exceptions.
  */
 @ControllerAdvice
 class AppExceptionHandler {
@@ -106,6 +106,34 @@ class AppExceptionHandler {
         return ResponseEntity
             .status(HttpStatus.CONFLICT)
             .body(ErrorResponseDto(message = "Someone else committed a version of this document"))
+    }
+
+    /** A 409 for both causes: the browser's answer to either is to refetch the form. */
+    @ExceptionHandler(FormFinalisationException::class)
+    fun handleFinalisationRefused(exception: FormFinalisationException): ResponseEntity<ErrorResponseDto> {
+        logger.info { exception.message }
+        val message =
+            when (exception) {
+                is FormFinalisationException.AlreadyFinalised -> "This form has already been finalised"
+                is FormFinalisationException.NotReady -> "Not every section has been marked ready"
+            }
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(ErrorResponseDto(message = message))
+    }
+
+    /**
+     * A value the schema refused. The portal composes the write, but the *values* in it are the
+     * caller's, so this is their 400 and not the portal's 500 — and the field errors go back, or
+     * nobody can tell which cell is wrong.
+     */
+    @ExceptionHandler(ValtimoRejectedException::class)
+    fun handleValtimoRejection(exception: ValtimoRejectedException): ResponseEntity<ErrorResponseDto> {
+        val failure = exception.failure
+        if (failure !is ValtimoFailure.FieldErrors) throw exception
+
+        logger.info { "Valtimo refused the write: ${failure.errors}" }
+        return ResponseEntity
+            .badRequest()
+            .body(ErrorResponseDto(message = failure.errors.joinToString("; ")))
     }
 
     /** A malformed request this app rejected itself — an upload part with no filename, today. */

@@ -16,17 +16,17 @@
 
 package com.ritense.partnerportal.comments
 
-import com.ritense.partnerportal.api.generated.endpoint.ListDocumentComments
-import com.ritense.partnerportal.api.generated.endpoint.MarkDocumentCommentsRead
-import com.ritense.partnerportal.api.generated.endpoint.PostDocumentComment
+import com.ritense.partnerportal.api.generated.endpoint.ListRoomComments
+import com.ritense.partnerportal.api.generated.endpoint.MarkRoomCommentsRead
+import com.ritense.partnerportal.api.generated.endpoint.PostRoomComment
 import org.springframework.security.access.AccessDeniedException
 import org.springframework.web.bind.annotation.RestController
 import java.util.UUID
 
 interface CommentApi :
-    ListDocumentComments.Handler,
-    PostDocumentComment.Handler,
-    MarkDocumentCommentsRead.Handler
+    ListRoomComments.Handler,
+    PostRoomComment.Handler,
+    MarkRoomCommentsRead.Handler
 
 /**
  * The Opmerkingen panel's three calls. The read marker answers with a body rather than a 204
@@ -36,19 +36,19 @@ interface CommentApi :
 class CommentController(
     private val comments: CommentService,
 ) : CommentApi {
-    override suspend fun listDocumentComments(request: ListDocumentComments.Request): ListDocumentComments.Response<*> =
-        ListDocumentComments.Response200(body = comments.list(documentId(request.path.documentId)))
+    override suspend fun listRoomComments(request: ListRoomComments.Request): ListRoomComments.Response<*> =
+        ListRoomComments.Response200(body = comments.list(roomId(request.path.roomId)))
 
-    override suspend fun postDocumentComment(request: PostDocumentComment.Request): PostDocumentComment.Response<*> =
-        PostDocumentComment.Response201(
-            body = comments.post(documentId(request.path.documentId), request.body.body),
+    override suspend fun postRoomComment(request: PostRoomComment.Request): PostRoomComment.Response<*> =
+        PostRoomComment.Response201(
+            body = comments.post(roomId(request.path.roomId), request.body.body),
         )
 
-    override suspend fun markDocumentCommentsRead(request: MarkDocumentCommentsRead.Request): MarkDocumentCommentsRead.Response<*> =
-        MarkDocumentCommentsRead.Response200(body = comments.markRead(documentId(request.path.documentId)))
+    override suspend fun markRoomCommentsRead(request: MarkRoomCommentsRead.Request): MarkRoomCommentsRead.Response<*> =
+        MarkRoomCommentsRead.Response200(body = comments.markRead(roomId(request.path.roomId)))
 
-    /** A document id that is not a UUID names no document, which is the same answer as a refusal. */
-    private fun documentId(raw: String): UUID =
+    /** A room id that is not a UUID names no room, which is the same answer as a refusal. */
+    private fun roomId(raw: String): UUID =
         runCatching { UUID.fromString(raw) }
-            .getOrElse { throw AccessDeniedException("Document $raw does not exist") }
+            .getOrElse { throw AccessDeniedException("Room $raw does not exist") }
 }

@@ -14,7 +14,8 @@
  * limitations under the License.
  */
 import type {ComponentType, ReactElement} from 'react'
-import {Chat, Email, Folder, Home, Task, UserMultiple} from '@carbon/react/icons'
+import {Navigate} from 'react-router-dom'
+import {Chat, Email, Folder, Task, UserMultiple} from '@carbon/react/icons'
 import {PlaceholderPage} from '@/pages/PlaceholderPage'
 import {DossiersPage} from '@/pages/DossiersPage'
 import {CaseDetailPage} from '@/pages/CaseDetailPage'
@@ -34,13 +35,6 @@ export type AppRoute = {
 
 // Declarative route table that also drives the side nav, in the prototype's order.
 export const routes: AppRoute[] = [
-    {
-        path: '/',
-        key: 'home',
-        labelKey: 'nav.home',
-        icon: Home,
-        element: <PlaceholderPage titleKey="nav.home" />,
-    },
     {
         path: '/dossiers',
         key: 'dossiers',
@@ -91,6 +85,8 @@ export type ContentRoute = {
 }
 
 export const detailRoutes: ContentRoute[] = [
+    // Keycloak sends the browser back to the site root after login, so `/` has to lead somewhere.
+    {path: '/', element: <Navigate to="/dossiers" replace />},
     // The case page itself. Its tabs are not routes — they come from Valtimo's case-tab
     // configuration and live in `?tab=<key>` — so there is nothing nested under this one.
     {path: '/dossiers/:caseId', element: <CaseDetailPage />},

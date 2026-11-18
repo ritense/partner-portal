@@ -238,6 +238,87 @@ print(next(f["createdBy"] for f in json.loads(sys.argv[1]) if f["fileId"] == sys
     || fail "createdBy is '$AUTHOR', expected '$MEMBER'"
 
 # ---------------------------------------------------------------------------------------------
+# The Risicoduiding write-back, pinned the same way the upload mechanism above is.
+#
+# Marking a section ready sends Valtimo a *partial* `content` object, and the whole compartment
+# design rests on what Valtimo does with it: it diffs that object against the stored content and
+# applies only the difference, so a write names exactly the keys it touches. That is what keeps
+# one party's section out of another's — and keeps every write off `behandelaar`, which lives in
+# the same subtree but is not a form field. Asserted here so a Valtimo upgrade that turned the
+# merge back into an overwrite fails in this script rather than by silently emptying a section.
+#
+# The second fact pinned is the failure shape: a schema violation comes back as **400 with an
+# `errors` array in the body**, not as a thrown problem document, which is why the portal reads
+# the body rather than trusting the status (see ValtimoFailure).
+#
+# What is deliberately *not* asserted: the snapshot history. Valtimo does capture one snapshot
+# per modification, attributed to the partner who made it — verified against this stack's
+# json_schema_document_snapshot table — but `GET /api/v1/document-snapshot` is not mapped in the
+# 13.53.0 image at all (500, "No static resource", for a partner and for admin alike), so there
+# is no REST assertion to make about it.
+# ---------------------------------------------------------------------------------------------
+
+FORM_WIDGET="$VALTIMO/api/v1/document/$CASE_ID/widget-tab/risicoduiding/widget/waarden"
+
+# value <token> <column key>  — one form value, as Valtimo resolves it out of the stored content.
+value() {
+    as "$1" "$FORM_WIDGET" \
+      | python3 -c 'import sys,json;print(json.load(sys.stdin).get(sys.argv[1]) or "")' "$2"
+}
+
+# modify <token> <partial content json>  — status on stdout, body in $work_dir/modify.json.
+modify() {
+    curl -sS -o "$work_dir/modify.json" -w '%{http_code}' -X PUT \
+         -H "Authorization: Bearer $1" -H 'Content-Type: application/json' \
+         -d "$(python3 -c 'import json,sys
+print(json.dumps({"documentId": sys.argv[1], "content": json.loads(sys.argv[2])}))' "$CASE_ID" "$2")" \
+         "$VALTIMO/api/v1/document"
+}
+
+ORIGINAL=$(value "$MEMBER_TOKEN" farma.plaatsbepaling)
+SIBLING=$(value "$MEMBER_TOKEN" farma.levering)
+BEHANDELAAR=$(value "$MEMBER_TOKEN" meta.behandelaar.farma)
+PROBE="check-files.sh was here at $(date -u '+%H:%M:%SZ')"
+
+WRITE=$(modify "$MEMBER_TOKEN" "$(python3 -c 'import json,sys
+print(json.dumps({"secties": {"farma": {"plaatsbepaling": sys.argv[1]}}}))' "$PROBE")")
+ERRORS=$(python3 -c 'import json,sys;print(len(json.load(open(sys.argv[1])).get("errors") or []))' \
+                 "$work_dir/modify.json")
+
+if [ "$WRITE" = "200" ] && [ "$ERRORS" = "0" ]; then
+    pass "$MEMBER: writes one section's values with MODIFY ($WRITE)"
+else
+    fail "$MEMBER: the partial write returned $WRITE with $ERRORS error(s), expected 200 and none"
+fi
+
+if [ "$(value "$MEMBER_TOKEN" farma.plaatsbepaling)" = "$PROBE" ]; then
+    pass "the written key holds the new value"
+else
+    fail "the written key did not change"
+fi
+
+if [ "$(value "$MEMBER_TOKEN" farma.levering)" = "$SIBLING" ] &&
+   [ "$(value "$MEMBER_TOKEN" meta.behandelaar.farma)" = "$BEHANDELAAR" ] &&
+   [ "$(value "$MEMBER_TOKEN" fms.plaatsbepaling)" != "" ]; then
+    pass "its sibling, its behandelaar and another compartment are untouched — a merge, not an overwrite"
+else
+    fail "the partial write reached keys it did not name; PUT /api/v1/document is no longer a merge"
+fi
+
+NULL_WRITE=$(modify "$MEMBER_TOKEN" '{"secties": {"farma": {"plaatsbepaling": null}}}')
+NULL_ERRORS=$(python3 -c 'import json,sys;print(len(json.load(open(sys.argv[1])).get("errors") or []))' \
+                      "$work_dir/modify.json")
+if [ "$NULL_WRITE" = "400" ] && [ "$NULL_ERRORS" -gt 0 ]; then
+    pass "clearing a field with null is refused, in the body ($NULL_WRITE, $NULL_ERRORS error(s)) — hence \"\""
+else
+    fail "a null value returned $NULL_WRITE with $NULL_ERRORS error(s), expected 400 and at least one"
+fi
+
+# Put the seed's own text back, so a demo after this script finds the case as it was.
+modify "$MEMBER_TOKEN" "$(python3 -c 'import json,sys
+print(json.dumps({"secties": {"farma": {"plaatsbepaling": sys.argv[1]}}}))' "$ORIGINAL")" > /dev/null
+
+# ---------------------------------------------------------------------------------------------
 # As a non-participant: nothing
 # ---------------------------------------------------------------------------------------------
 
@@ -253,6 +334,13 @@ OUTSIDER_ATTACH=$(status "$OUTSIDER_TOKEN" POST "/api/v1/document/$CASE_ID/resou
 [ "$OUTSIDER_ATTACH" = "403" ] \
     && pass "$OUTSIDER: cannot attach a file to it either ($OUTSIDER_ATTACH)" \
     || fail "$OUTSIDER: attach returned $OUTSIDER_ATTACH, expected 403"
+
+# And the form's write-back is refused at Valtimo, not only at the portal: the `$.participants`
+# condition on MODIFY is what stops it, before the portal's own compartment check is reached.
+OUTSIDER_WRITE=$(modify "$OUTSIDER_TOKEN" '{"secties": {"farma": {"plaatsbepaling": "nee"}}}')
+[ "$OUTSIDER_WRITE" = "403" ] \
+    && pass "$OUTSIDER: cannot write a section's values either ($OUTSIDER_WRITE)" \
+    || fail "$OUTSIDER: the partial write returned $OUTSIDER_WRITE, expected 403"
 
 echo
 if [ "$failures" -eq 0 ]; then

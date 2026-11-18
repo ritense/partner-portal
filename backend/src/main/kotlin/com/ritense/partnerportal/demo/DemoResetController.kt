@@ -84,8 +84,8 @@ class DemoResetController(
      * The portal's half of the reset: every table whose rows are about a case Valtimo has just
      * thrown away.
      *
-     * Sockets first. An editor that is open at this moment is attached to a `pp_document` row that
-     * is about to stop existing, and its next keystroke would be an insert against a foreign key
+     * Sockets first. An editor or form that is open at this moment is attached to a `pp_room` row
+     * that is about to stop existing, and its next keystroke would be an insert against a foreign key
      * with nothing behind it. Closing with 1008 is the close code the browser already knows how to
      * answer — the same one [com.ritense.partnerportal.collab.CollabReauthorizer] uses when a
      * user's access lapses — and it is honest enough here: the document they were in is gone.
@@ -93,7 +93,7 @@ class DemoResetController(
      *
      * Then one statement, naming all six tables. Postgres refuses to truncate a table that
      * something outside the list still references, so listing them together is both the FK order
-     * and the proof that nothing has been forgotten — add a table that points at `pp_document` and
+     * and the proof that nothing has been forgotten — add a table that points at `pp_room` and
      * omit it here and this fails loudly on the next reset rather than leaving orphans behind.
      * `RESTART IDENTITY` is for `pp_doc_update.seq`, which is otherwise the one thing in the
      * portal that would remember how many demos have been given.
@@ -116,7 +116,8 @@ class DemoResetController(
                                pp_message,
                                pp_read_state,
                                pp_thread,
-                               pp_document
+                               pp_form,
+                               pp_room
                 RESTART IDENTITY
                 """.trimIndent(),
             ).update()

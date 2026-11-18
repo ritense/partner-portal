@@ -23,33 +23,27 @@ import org.springframework.data.repository.query.Param
 import java.time.Instant
 import java.util.UUID
 
-interface PpDocumentRepository : JpaRepository<PpDocument, UUID> {
+interface PpRoomRepository : JpaRepository<PpRoom, UUID> {
     fun findByCaseIdAndValtimoResourceId(
         caseId: UUID,
         valtimoResourceId: String,
-    ): PpDocument?
+    ): PpRoom?
 
-    /** Every live document on one case, so the Documenten tab can read its `Versie` column. */
-    fun findAllByCaseId(caseId: UUID): List<PpDocument>
+    fun findByCaseIdAndCompartmentKey(
+        caseId: UUID,
+        compartmentKey: String,
+    ): PpRoom?
 
-    /**
-     * The seed claim, as one statement because it has to be one decision: read-then-write would
-     * let two clients opening the same `.docx` both see `seeded_on IS NULL` and both import, and
-     * a CRDT merges rather than overwrites, so the duplicate would be permanent.
-     *
-     * The claim is a **lease**. It is taken before the import it authorizes reaches the database,
-     * so a winner that never delivers (dropped socket, closed tab) would otherwise leave a
-     * document marked seeded and empty forever. It may be retaken only when both hold: the
-     * document has no stored updates at all, and the existing claim is older than [staleBefore].
-     * The emptiness test is a correlated `NOT EXISTS` in this statement for the same reason the
-     * claim is one statement — between a read and a write, the thing read can change.
-     *
-     * Returns 1 for the winner and 0 for everyone else.
-     */
+    fun findAllByCaseIdAndKind(
+        caseId: UUID,
+        kind: String,
+    ): List<PpRoom>
+
+    /** One statement, so it is one decision; and a lease, so a winner that never delivers frees it. */
     @Modifying
     @Query(
         """
-        UPDATE PpDocument d
+        UPDATE PpRoom d
            SET d.seededOn = :seededOn, d.updatedBy = :seededBy, d.updatedOn = :seededOn
          WHERE d.id = :id
            AND (d.seededOn IS NULL
@@ -64,16 +58,11 @@ interface PpDocumentRepository : JpaRepository<PpDocument, UUID> {
         @Param("staleBefore") staleBefore: Instant,
     ): Int
 
-    /**
-     * Takes version number [version], or reports that somebody else already has. Two partners
-     * pressing `Versie vastleggen` at once both read `committed_version = 1` and both intend to
-     * write 2; the `WHERE` lets exactly one through, and the unique constraint on
-     * `(document_id, version)` is the second line of the same defence. Returns 1 or 0.
-     */
+    /** Two writers both read version 1 and both intend 2; the `WHERE` lets exactly one through. */
     @Modifying
     @Query(
         """
-        UPDATE PpDocument d
+        UPDATE PpRoom d
            SET d.committedVersion = :version, d.updatedBy = :committedBy, d.updatedOn = :committedOn
          WHERE d.id = :id AND d.committedVersion = :version - 1
         """,
@@ -83,5 +72,22 @@ interface PpDocumentRepository : JpaRepository<PpDocument, UUID> {
         @Param("version") version: Int,
         @Param("committedBy") committedBy: String,
         @Param("committedOn") committedOn: Instant,
+    ): Int
+
+    /** No conditional `WHERE`: this settles no race, and a redundant toggle is an allowed outcome. */
+    @Modifying(clearAutomatically = true)
+    @Query(
+        """
+        UPDATE PpRoom d
+           SET d.readyOn = :readyOn, d.readyBy = :readyBy, d.updatedBy = :updatedBy, d.updatedOn = :updatedOn
+         WHERE d.id = :id
+        """,
+    )
+    fun setReady(
+        @Param("id") id: UUID,
+        @Param("readyOn") readyOn: Instant?,
+        @Param("readyBy") readyBy: String?,
+        @Param("updatedBy") updatedBy: String,
+        @Param("updatedOn") updatedOn: Instant,
     ): Int
 }

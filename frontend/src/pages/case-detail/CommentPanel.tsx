@@ -19,30 +19,34 @@ import {useQueryClient} from '@tanstack/react-query'
 import {Button, SkeletonText, TextArea} from '@carbon/react'
 import {ChevronLeft, ChevronRight, Chat} from '@carbon/react/icons'
 import {markCommentsRead, postComment, useComments} from '@/api/comments'
-import {getListDocumentCommentsQueryKey} from '@/api/generated'
+import {getListRoomCommentsQueryKey} from '@/api/generated'
 import {MentionText} from '@/pages/case-detail/mentionText'
 import {versionLabel} from '@/pages/case-detail/versionLabel'
 import {formatDate} from '@/utils/formatDate'
 
 interface CommentPanelProps {
-    /** Undefined until the editing session has been opened; the panel skeletons until then. */
-    documentId: string | undefined
+    /** Undefined until the room is known; the panel skeletons until then. */
+    roomId: string | undefined
     /** The case's participating organisations — the only things `@` resolves against. */
     organisations: string[]
-    /** Bumped by [useCollaborativeDoc] when the server says the thread changed. A cue, not content. */
+    /** Bumped when the server says the thread changed. A cue, not content. */
     revision: number
+    /** What this thread is about, when the reader has more than one to choose between. */
+    scope?: string
+    /** Called when this reader's unread count changes, so a badge outside the panel can follow. */
+    onRead?: () => void
 }
 
 /**
- * `Opmerkingen` — the flat, chronological thread beside the document. Document-level: no
- * anchors into the text, so no comment has to say what it means after somebody rewrote the
- * sentence it pointed at.
+ * `Opmerkingen` — the flat, chronological thread beside a document or a form compartment.
+ * Room-level: no anchors into the text, so no comment has to say what it means after somebody
+ * rewrote the sentence it pointed at.
  *
- * New comments arrive without a reload because the editor's socket carries a one-byte nudge and
+ * New comments arrive without a reload because the room's socket carries a one-byte nudge and
  * this panel answers it by invalidating its own query. The nudge is not the comment: only the
  * per-request-authorized GET carries anybody's words.
  */
-export function CommentPanel({documentId, organisations, revision}: CommentPanelProps) {
+export function CommentPanel({roomId, organisations, revision, scope, onRead}: CommentPanelProps) {
     const {t} = useTranslation()
     const queryClient = useQueryClient()
     const [isOpen, setOpen] = useState(true)
@@ -50,14 +54,14 @@ export function CommentPanel({documentId, organisations, revision}: CommentPanel
     const [isPosting, setPosting] = useState(false)
     const [error, setError] = useState<string | null>(null)
 
-    const {comments, unreadCount, isLoading} = useComments(documentId)
+    const {comments, unreadCount, isLoading} = useComments(roomId)
     const newestId = comments.length > 0 ? comments[comments.length - 1].id : null
 
     // `revision` starts at 0, so the first render does not refetch what the query just fetched.
     useEffect(() => {
-        if (!documentId || revision === 0) return
-        void queryClient.invalidateQueries({queryKey: getListDocumentCommentsQueryKey(documentId)})
-    }, [documentId, revision, queryClient])
+        if (!roomId || revision === 0) return
+        void queryClient.invalidateQueries({queryKey: getListRoomCommentsQueryKey(roomId)})
+    }, [roomId, revision, queryClient])
 
     // A ref rather than state because it guards the request itself: re-rendering must not
     // re-send it. The state below is only what the badge shows.
@@ -65,15 +69,18 @@ export function CommentPanel({documentId, organisations, revision}: CommentPanel
     const [readUpTo, setReadUpTo] = useState<string | null>(null)
 
     useEffect(() => {
-        if (!isOpen || !documentId || !newestId || markedUpTo.current === newestId) return
+        if (!isOpen || !roomId || !newestId || markedUpTo.current === newestId) return
         markedUpTo.current = newestId
-        markCommentsRead(documentId)
-            .then(() => setReadUpTo(newestId))
+        markCommentsRead(roomId)
+            .then(() => {
+                setReadUpTo(newestId)
+                onRead?.()
+            })
             // Not surfaced: a badge that fails to clear is not worth interrupting a reader for.
             .catch(() => {
                 markedUpTo.current = null
             })
-    }, [isOpen, documentId, newestId])
+    }, [isOpen, roomId, newestId, onRead])
 
     // The server's count goes stale the moment this browser marks the thread read, and is not
     // refetched for it, so the badge trusts what this session knows it has seen.
@@ -81,16 +88,16 @@ export function CommentPanel({documentId, organisations, revision}: CommentPanel
 
     const submit = () => {
         const body = draft.trim()
-        if (!documentId || !body || isPosting) return
+        if (!roomId || !body || isPosting) return
         setPosting(true)
         setError(null)
-        postComment(documentId, body)
+        postComment(roomId, body)
             .then(() => {
                 setDraft('')
                 // The author does not wait for their own nudge to come back round; React Query
                 // collapses this re-read with the one the broadcast triggers.
                 void queryClient.invalidateQueries({
-                    queryKey: getListDocumentCommentsQueryKey(documentId),
+                    queryKey: getListRoomCommentsQueryKey(roomId),
                 })
             })
             .catch((err: unknown) => {
@@ -138,6 +145,8 @@ export function CommentPanel({documentId, organisations, revision}: CommentPanel
                 </button>
             </header>
 
+            {scope && <p className="comment-panel__scope">{scope}</p>}
+
             <div className="comment-panel__list">
                 {isLoading && <SkeletonText paragraph lineCount={3} />}
 
@@ -171,7 +180,7 @@ export function CommentPanel({documentId, organisations, revision}: CommentPanel
                     labelText={t('caseDetail.opmerkingen.reply')}
                     rows={4}
                     value={draft}
-                    disabled={!documentId}
+                    disabled={!roomId}
                     onChange={(event: React.ChangeEvent<HTMLTextAreaElement>) =>
                         setDraft(event.target.value)
                     }
@@ -187,7 +196,7 @@ export function CommentPanel({documentId, organisations, revision}: CommentPanel
                 <Button
                     kind="primary"
                     size="md"
-                    disabled={!documentId || draft.trim().length === 0 || isPosting}
+                    disabled={!roomId || draft.trim().length === 0 || isPosting}
                     onClick={submit}
                 >
                     {t('caseDetail.opmerkingen.post')}

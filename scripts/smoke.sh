@@ -5,11 +5,12 @@
 # Logs in as each persona through the real browser-facing origin — the full
 # authorization-code flow, with a cookie jar standing in for the browser — and asserts that
 # each one sees exactly their own cases, can open one of them, sees the files on it, and can
-# add one that the next participant sees. One URL, four tokens, four different answers.
+# add one that the next participant sees. One URL, five tokens, five different answers.
 #
 # Nothing here knows *why* the lists differ. The portal doesn't either: Valtimo's PBAC
-# compiled the participants rule into the search SQL. If this script passes, the thing the
-# demo claims is true.
+# compiled the participants rule into the search SQL. The fifth persona is the coordinator,
+# whose permissions carry no condition at all, so their list is a superset rather than another
+# slice. If this script passes, the thing the demo claims is true.
 #
 # Usage:  ./scripts/smoke.sh            # against http://localhost:3000
 #         PP_URL=http://host:3000 ./scripts/smoke.sh
@@ -23,6 +24,7 @@ PERSONAS=(
     "m.devries@neurologie.nl:3"
     "s.bakker@zn.nl:3"
     "p.willems@hoofdpijnvereniging.nl:2"
+    "r.dekker@zinl.nl:4"
 )
 PASSWORD=demo
 
@@ -36,6 +38,8 @@ CASE_NAME="Velatrimab"
 MEMBER=j.jansen@farmabv.nl
 OTHER_MEMBER=m.devries@neurologie.nl
 OUTSIDER=p.willems@hoofdpijnvereniging.nl
+# On no case's participants at all — the Zorginstituut reaches every one of them by role.
+COORDINATOR=r.dekker@zinl.nl
 
 # as <persona> <curl args...>  — a request with that persona's session cookie, body on stdout.
 as() { local user=$1; shift; curl -fsS -b "$jar_dir/$user.jar" "$@"; }
@@ -143,6 +147,34 @@ if [ "$distinct" -lt 2 ]; then
     failures=$((failures + 1))
 else
     echo "✓ $distinct distinct case lists across ${#ROWS_SEEN[@]} personas"
+fi
+
+# Looks a persona's comma-joined zaaknummers up by email from the index-aligned arrays above.
+rows_for() {
+    local want=$1 i=0
+    while [ "$i" -lt "${#USERS_SEEN[@]}" ]; do
+        if [ "${USERS_SEEN[$i]}" = "$want" ]; then
+            printf '%s' "${ROWS_SEEN[$i]}"
+            return 0
+        fi
+        i=$((i + 1))
+    done
+    return 1
+}
+
+# Asserted against two partners already known to see different sets, so a coordinator who could
+# only see what those two share would fail this rather than pass it.
+superset=$(python3 -c '
+import sys
+zin, first, second = (set(a.split(",")) - {""} for a in sys.argv[1:])
+print("yes" if zin > first | second and first != second else "no")' \
+    "$(rows_for "$COORDINATOR")" "$(rows_for "$MEMBER")" "$(rows_for "$OUTSIDER")")
+
+if [ "$superset" = "yes" ]; then
+    echo "✓ $COORDINATOR — sees every case both partners do, and more"
+else
+    echo "✗ $COORDINATOR — $(rows_for "$COORDINATOR") is not a strict superset of the partner lists"
+    failures=$((failures + 1))
 fi
 
 # An authenticated user outside the partner role must see nothing rather than be refused:
@@ -615,7 +647,7 @@ print(snap.get("versie", "-"), snap.get("editable", "-"), live.get("versie", "-"
             --data-binary "$(python3 -c '
 import json, sys
 print(json.dumps({"body": sys.argv[1]}))' "$COMMENT_BODY")" \
-            "$PP/api/v1/documents/$first/comments")
+            "$PP/api/v1/rooms/$first/comments")
 
         if [ "$posted" = "201" ]; then
             read -r comment_author comment_label <<<"$(python3 -c '
@@ -635,7 +667,7 @@ print(d["author"], d["authorLabel"].replace(" ", "_"))' "$jar_dir/comment.json")
             failures=$((failures + 1))
         fi
 
-        read -r seen unread <<<"$(as "$OTHER_MEMBER" "$PP/api/v1/documents/$first/comments" \
+        read -r seen unread <<<"$(as "$OTHER_MEMBER" "$PP/api/v1/rooms/$first/comments" \
             | python3 -c '
 import sys, json
 d = json.load(sys.stdin)
@@ -648,12 +680,12 @@ print(len(d["comments"]), d["unreadCount"])' || echo "0 0")"
         fi
 
         as "$OTHER_MEMBER" -o /dev/null -X POST -H "X-XSRF-TOKEN: $(csrf "$OTHER_MEMBER")" \
-            "$PP/api/v1/documents/$first/comments/read"
-        after_read=$(as "$OTHER_MEMBER" "$PP/api/v1/documents/$first/comments" \
+            "$PP/api/v1/rooms/$first/comments/read"
+        after_read=$(as "$OTHER_MEMBER" "$PP/api/v1/rooms/$first/comments" \
             | python3 -c 'import sys,json;print(json.load(sys.stdin)["unreadCount"])' || echo -1)
         # And unread for one reader is not unread for everyone: the author's own count was never
         # anything but zero, because writing something is reading it.
-        author_unread=$(as "$MEMBER" "$PP/api/v1/documents/$first/comments" \
+        author_unread=$(as "$MEMBER" "$PP/api/v1/rooms/$first/comments" \
             | python3 -c 'import sys,json;print(json.load(sys.stdin)["unreadCount"])' || echo -1)
         if [ "$after_read" = "0" ] && [ "$author_unread" = "0" ]; then
             echo "✓ marking the thread read clears it for that reader alone"
@@ -663,11 +695,11 @@ print(len(d["comments"]), d["unreadCount"])' || echo "0 0")"
             failures=$((failures + 1))
         fi
 
-        outsider_comments=$(status "$OUTSIDER" "/api/v1/documents/$first/comments")
+        outsider_comments=$(status "$OUTSIDER" "/api/v1/rooms/$first/comments")
         outsider_post=$(curl -sS -o /dev/null -w '%{http_code}' -X POST \
             -b "$jar_dir/$OUTSIDER.jar" -H "X-XSRF-TOKEN: $(csrf "$OUTSIDER")" \
             -H 'Content-Type: application/json' --data-binary '{"body":"mag ik meelezen?"}' \
-            "$PP/api/v1/documents/$first/comments")
+            "$PP/api/v1/rooms/$first/comments")
         if [ "$outsider_comments" = "403" ] && [ "$outsider_post" = "403" ]; then
             echo "✓ $OUTSIDER — can neither read nor write the thread ($outsider_comments/$outsider_post)"
         else
@@ -676,6 +708,567 @@ print(len(d["comments"]), d["unreadCount"])' || echo "0 0")"
             failures=$((failures + 1))
         fi
     fi
+
+    # -----------------------------------------------------------------------------------------
+    # Risicoduiding: compartments, and the claim the tender answer rests on.
+    #
+    # Field-level access control is room membership, so this has to assert something about the
+    # network rather than about the page. Three things, in order: the pharmaceutical section
+    # reads `none` for the insurer, none of its values appear anywhere in the insurer's response,
+    # and the insurer's handshake on that room is refused while their own section's is not.
+    # -----------------------------------------------------------------------------------------
+
+    INSURER=s.bakker@zn.nl
+
+    farma_values=$(as "$MEMBER" "$PP/api/v1/cases/$CASE_ID/form" | python3 -c '
+import sys, json
+form = json.load(sys.stdin)
+farma = next((c for c in form["compartments"] if c["key"] == "farma"), None)
+if farma is None or farma["access"] != "write":
+    sys.exit(1)
+print("\n".join(v for v in json.loads(farma["waarden"]).values() if isinstance(v, str) and v.strip()))' || true)
+
+    if [ -z "$farma_values" ]; then
+        echo "✗ $MEMBER — does not write the farma compartment; the form or the seed has changed"
+        failures=$((failures + 1))
+    else
+        echo "✓ $MEMBER — writes the farma compartment ($(printf '%s\n' "$farma_values" | wc -l | tr -d ' ') values)"
+    fi
+
+    insurer_form=$(as "$INSURER" "$PP/api/v1/cases/$CASE_ID/form" || true)
+    read -r farma_access farma_room zn_access zn_room <<<"$(printf '%s' "$insurer_form" | python3 -c '
+import sys, json
+c = {x["key"]: x for x in json.load(sys.stdin)["compartments"]}
+print(c["farma"]["access"], c["farma"]["roomId"], c["zn"]["access"], c["zn"]["roomId"])' || true)"
+
+    if [ "${farma_access:-}" = "none" ] && [ "${zn_access:-}" = "write" ]; then
+        echo "✓ $INSURER — farma is '$farma_access', their own zn is '$zn_access'"
+    else
+        echo "✗ $INSURER — farma read '${farma_access:-}' and zn '${zn_access:-}', expected none and write"
+        failures=$((failures + 1))
+    fi
+
+    # Not "the UI hides it": the bytes must not be in the response at all.
+    leaked=0
+    while IFS= read -r value; do
+        [ -z "$value" ] && continue
+        case "$insurer_form" in *"$value"*) leaked=$((leaked + 1)) ;; esac
+    done <<<"$farma_values"
+
+    if [ -n "$farma_values" ] && [ "$leaked" -eq 0 ]; then
+        echo "✓ none of the farma values appear anywhere in $INSURER's form response"
+    else
+        echo "✗ $leaked farma value(s) reached $INSURER's form response"
+        failures=$((failures + 1))
+    fi
+
+    # The relay's own answer, which curl cannot ask for: a real upgrade, then whatever the server
+    # says next. A refused room closes with 1008 before any frame; a joined room answers
+    # syncStep1 with syncStep2.
+    cat >"$jar_dir/ws_probe.py" <<'WSPROBE'
+import base64, os, socket, sys, urllib.parse
+
+url, jar_path, room = sys.argv[1], sys.argv[2], sys.argv[3]
+parts = urllib.parse.urlparse(url)
+
+cookies = []
+for line in open(jar_path):
+    fields = line.rstrip("\n").replace("#HttpOnly_", "").split("\t")
+    if len(fields) == 7 and not fields[0].startswith("#"):
+        cookies.append("%s=%s" % (fields[5], fields[6]))
+
+handshake = (
+    "GET /ws/documents/%s HTTP/1.1\r\nHost: %s\r\n"
+    "Upgrade: websocket\r\nConnection: Upgrade\r\n"
+    "Sec-WebSocket-Key: %s\r\nSec-WebSocket-Version: 13\r\nCookie: %s\r\n\r\n"
+) % (room, parts.netloc, base64.b64encode(os.urandom(16)).decode(), "; ".join(cookies))
+
+sock = socket.create_connection((parts.hostname, parts.port or 80), timeout=10)
+sock.settimeout(10)
+sock.sendall(handshake.encode())
+
+buffered = b""
+while b"\r\n\r\n" not in buffered:
+    chunk = sock.recv(4096)
+    if not chunk:
+        print("eof")
+        raise SystemExit
+    buffered += chunk
+
+head, buffered = buffered.split(b"\r\n\r\n", 1)
+status = head.split(b"\r\n")[0].decode("latin-1")
+if " 101 " not in status:
+    print("http " + status.split(" ")[1])
+    raise SystemExit
+
+
+def take(n):
+    global buffered
+    while len(buffered) < n:
+        chunk = sock.recv(max(n - len(buffered), 4096))
+        if not chunk:
+            raise EOFError
+        buffered += chunk
+    out, buffered = buffered[:n], buffered[n:]
+    return out
+
+
+# messageSync, syncStep1, an empty state vector — masked, as a client frame must be.
+payload = bytes([0, 0, 1, 0])
+mask = os.urandom(4)
+sock.sendall(
+    bytes([0x82, 0x80 | len(payload)])
+    + mask
+    + bytes(b ^ mask[i % 4] for i, b in enumerate(payload))
+)
+
+try:
+    first, second = take(2)
+    length = second & 0x7F
+    if length == 126:
+        length = int.from_bytes(take(2), "big")
+    elif length == 127:
+        length = int.from_bytes(take(8), "big")
+    body = take(length) if length else b""
+    opcode = first & 0x0F
+    print("closed %d" % int.from_bytes(body[:2], "big") if opcode == 8 else "frame %d" % opcode)
+except (EOFError, socket.timeout):
+    print("silent")
+WSPROBE
+
+    farma_ws=$(python3 "$jar_dir/ws_probe.py" "$PP" "$jar_dir/$INSURER.jar" "$farma_room")
+    zn_ws=$(python3 "$jar_dir/ws_probe.py" "$PP" "$jar_dir/$INSURER.jar" "$zn_room")
+
+    if [ "$farma_ws" = "closed 1008" ]; then
+        echo "✓ $INSURER — the farma room refuses their socket ($farma_ws)"
+    else
+        echo "✗ $INSURER — the farma room answered '$farma_ws', expected 'closed 1008'"
+        failures=$((failures + 1))
+    fi
+
+    # The control: the same persona, the same probe, a room they do belong in.
+    if [ "$zn_ws" = "frame 2" ]; then
+        echo "✓ $INSURER — their own zn room syncs ($zn_ws)"
+    else
+        echo "✗ $INSURER — the zn room answered '$zn_ws', expected a binary frame"
+        failures=$((failures + 1))
+    fi
+
+    # -----------------------------------------------------------------------------------------
+    # The discussion inherits the compartment's audience.
+    #
+    # A thread hangs off a room, so "may I read this thread" is "am I in this room" — the question
+    # the handshake above just answered with a 1008. All three directions, because a read path and
+    # a write path that disagree is exactly how a confidential remark leaks, and two controls
+    # beside them, because three refusals on their own would also pass if nothing worked at all.
+    # -----------------------------------------------------------------------------------------
+
+    # comments_status <persona> <room> <list|post|read> [body] — the HTTP status of that call.
+    comments_status() {
+        case "$3" in
+            list) status "$1" "/api/v1/rooms/$2/comments" ;;
+            post)
+                curl -sS -o /dev/null -w '%{http_code}' -X POST -b "$jar_dir/$1.jar" \
+                    -H "X-XSRF-TOKEN: $(csrf "$1")" -H 'Content-Type: application/json' \
+                    --data-binary "$(python3 -c '
+import json, sys
+print(json.dumps({"body": sys.argv[1]}))' "${4:-mag ik meelezen?}")" \
+                    "$PP/api/v1/rooms/$2/comments"
+                ;;
+            read)
+                curl -sS -o /dev/null -w '%{http_code}' -X POST -b "$jar_dir/$1.jar" \
+                    -H "X-XSRF-TOKEN: $(csrf "$1")" "$PP/api/v1/rooms/$2/comments/read"
+                ;;
+        esac
+    }
+
+    farma_thread="$(comments_status "$INSURER" "$farma_room" list)/$(comments_status "$INSURER" "$farma_room" post)/$(comments_status "$INSURER" "$farma_room" read)"
+    if [ "$farma_thread" = "403/403/403" ]; then
+        echo "✓ $INSURER — refused the farma thread reading, writing and read-marking ($farma_thread)"
+    else
+        echo "✗ $INSURER — the farma thread answered $farma_thread, expected 403 three times"
+        failures=$((failures + 1))
+    fi
+
+    zn_thread="$(comments_status "$INSURER" "$zn_room" post "smoke.sh over de sectie zorgverzekeraar")/$(comments_status "$INSURER" "$zn_room" list)"
+    if [ "$zn_thread" = "201/200" ]; then
+        echo "✓ $INSURER — posts and reads in their own zn section's thread ($zn_thread)"
+    else
+        echo "✗ $INSURER — their own zn thread answered $zn_thread, expected 201/200"
+        failures=$((failures + 1))
+    fi
+
+    zin_farma_thread=$(comments_status "$COORDINATOR" "$farma_room" list)
+    if [ "$zin_farma_thread" = "200" ]; then
+        echo "✓ $COORDINATOR — reads the farma thread the insurer cannot ($zin_farma_thread)"
+    else
+        echo "✗ $COORDINATOR — the farma thread answered $zin_farma_thread, expected 200"
+        failures=$((failures + 1))
+    fi
+
+    # -----------------------------------------------------------------------------------------
+    # The coordinator, and the compartment nobody else is in.
+    #
+    # Every audience so far is a fact about the case — who is on it, who handles a section. The
+    # internal control actions are not: they are a realm-role test, resolved against the ID token,
+    # and they are the one compartment whose audience no partner can ever match. So the same
+    # assertion the farma block makes is made again from the other end — the values exist, one
+    # persona has them, and none of the four partners' responses contain them anywhere.
+    # -----------------------------------------------------------------------------------------
+
+    coordinator_form=$(as "$COORDINATOR" "$PP/api/v1/cases/$CASE_ID/form" || true)
+    read -r zin_intern zin_profiel zin_fms <<<"$(printf '%s' "$coordinator_form" | python3 -c '
+import sys, json
+c = {x["key"]: x for x in json.load(sys.stdin)["compartments"]}
+print(c["intern"]["access"], c["profiel"]["access"], c["fms"]["access"])' || true)"
+
+    if [ "${zin_intern:-}" = "write" ] && [ "${zin_profiel:-}" = "write" ] && [ "${zin_fms:-}" = "read" ]; then
+        echo "✓ $COORDINATOR — writes intern and the product profile, reads the fms section"
+    else
+        echo "✗ $COORDINATOR — intern '${zin_intern:-}', profiel '${zin_profiel:-}', fms '${zin_fms:-}'," \
+             "expected write, write and read"
+        failures=$((failures + 1))
+    fi
+
+    # Read from the coordinator's own view rather than from the seed file, so this cannot quietly
+    # stop testing anything. Every cell of every internal row, since any of them would be a leak.
+    intern_values=$(printf '%s' "$coordinator_form" | python3 -c '
+import sys, json
+c = {x["key"]: x for x in json.load(sys.stdin)["compartments"]}
+rows = json.loads(c["intern"]["waarden"]).get("controlActionsIntern") or []
+print("\n".join(v for row in rows for v in row.values() if isinstance(v, str) and v.strip()))' || true)
+
+    if [ -z "$intern_values" ]; then
+        echo "✗ $COORDINATOR — the intern compartment is empty; the seed has changed"
+        failures=$((failures + 1))
+    else
+        intern_leaks=0
+        intern_scanned=0
+        for partner in "${USERS_SEEN[@]}"; do
+            [ "$partner" = "$COORDINATOR" ] && continue
+            # A partner off this case is refused the form outright, which is a stronger answer
+            # still — and the body of that refusal is not a form to scan.
+            [ "$(fetch_status "$partner" "/api/v1/cases/$CASE_ID/form")" = "200" ] || continue
+            partner_form=$(cat "$jar_dir/last.json")
+
+            partner_intern=$(printf '%s' "$partner_form" | python3 -c '
+import sys, json
+c = {x["key"]: x for x in json.load(sys.stdin)["compartments"]}
+print(c["intern"]["access"] if "intern" in c else "absent")' || true)
+            if [ "$partner_intern" != "none" ]; then
+                echo "✗ $partner — intern reads '$partner_intern', expected none"
+                failures=$((failures + 1))
+            fi
+
+            intern_scanned=$((intern_scanned + 1))
+            while IFS= read -r value; do
+                [ -z "$value" ] && continue
+                case "$partner_form" in *"$value"*) intern_leaks=$((intern_leaks + 1)) ;; esac
+            done <<<"$intern_values"
+        done
+
+        if [ "$intern_leaks" -eq 0 ] && [ "$intern_scanned" -gt 0 ]; then
+            echo "✓ none of $(printf '%s\n' "$intern_values" | wc -l | tr -d ' ') internal values" \
+                 "appear in any of $intern_scanned partner form responses"
+        else
+            echo "✗ $intern_leaks internal value(s) reached a partner's form response," \
+                 "over $intern_scanned response(s)"
+            failures=$((failures + 1))
+        fi
+    fi
+
+    # -----------------------------------------------------------------------------------------
+    # Gereedmelden: the form's write-back, and the regression that it stays repeatable.
+    #
+    # Marking a section ready is the one moment the CRDT becomes legible — the browser hands over
+    # the values and the portal writes that compartment's subtree onto the case document. The
+    # proof that it landed is not the 200 but the *next* read: `waarden` comes back from Valtimo
+    # resolving the widget's `doc:` paths against the stored content, so a value that shows up
+    # there is a value that reached the case.
+    #
+    # The regression this guards against is a section that silently becomes read-only the first
+    # time anyone declares it done. So: ready, withdraw, change a value, ready again — and the
+    # second write has to land as surely as the first.
+    #
+    # Written to leave the case as it found it: the last write puts the seeded values back and
+    # the last call withdraws the flag.
+    # -----------------------------------------------------------------------------------------
+
+    SECTION=fms
+    SECTION_OWNER=$OTHER_MEMBER   # the behandelaar of the fms section in seed 01
+
+    # <persona> — prints "<access> <readyOn> <aandachtspunten>" for the section under test.
+    section_state() {
+        as "$1" "$PP/api/v1/cases/$CASE_ID/form" | python3 -c '
+import sys, json
+c = next((x for x in json.load(sys.stdin)["compartments"] if x["key"] == sys.argv[1]), None)
+if c is None:
+    print("absent - -"); raise SystemExit
+print(c["access"], c.get("readyOn") or "-", json.loads(c["waarden"]).get("aandachtspunten", "-") or "-")' "$SECTION"
+    }
+
+    # <persona> <aandachtspunten> — marks ready with the section's values, that one changed.
+    #
+    # `baseline` is deliberately empty: it replaces the room's whole update log, this script has
+    # no Yjs with which to produce an honest one, and the server leaves the log alone without it.
+    mark_ready() {
+        local user=$1 note=$2 waarden
+        waarden=$(as "$user" "$PP/api/v1/cases/$CASE_ID/form" | python3 -c '
+import sys, json
+c = next(x for x in json.load(sys.stdin)["compartments"] if x["key"] == sys.argv[1])
+w = json.loads(c["waarden"])
+w["aandachtspunten"] = sys.argv[2]
+print(json.dumps({"waarden": json.dumps(w), "baseline": ""}))' "$SECTION" "$note")
+        curl -sS -o "$jar_dir/ready.json" -w '%{http_code}' -X POST \
+            -b "$jar_dir/$user.jar" -H "X-XSRF-TOKEN: $(csrf "$user")" \
+            -H 'Content-Type: application/json' --data-binary "$waarden" \
+            "$PP/api/v1/cases/$CASE_ID/form/sections/$SECTION/ready"
+    }
+
+    withdraw_ready() {
+        curl -sS -o "$jar_dir/ready.json" -w '%{http_code}' -X DELETE \
+            -b "$jar_dir/$1.jar" -H "X-XSRF-TOKEN: $(csrf "$1")" \
+            "$PP/api/v1/cases/$CASE_ID/form/sections/$SECTION/ready"
+    }
+
+    read -r owner_access _ ORIGINAL_NOTE <<<"$(section_state "$SECTION_OWNER")"
+    FIRST_NOTE="gereed door smoke.sh $(date -u '+%H:%M:%S')"
+    SECOND_NOTE="$FIRST_NOTE, en nog eens"
+
+    if [ "$owner_access" != "write" ]; then
+        echo "✗ $SECTION_OWNER — does not write the $SECTION section ('$owner_access'); the seed has changed"
+        failures=$((failures + 1))
+    else
+        first_ready=$(mark_ready "$SECTION_OWNER" "$FIRST_NOTE")
+        read -r ready_on ready_door <<<"$(python3 -c '
+import json, sys
+d = json.load(open(sys.argv[1]))
+print(d.get("readyOn") or "-", (d.get("readyDoor") or "-").replace(" ", "_"))' "$jar_dir/ready.json" 2>/dev/null || echo "- -")"
+
+        if [ "$first_ready" = "200" ] && [ "$ready_on" != "-" ] && [ "$ready_door" != "-" ]; then
+            echo "✓ $SECTION_OWNER — marks $SECTION gereed (${ready_door//_/ }, $ready_on)"
+        else
+            echo "✗ $SECTION_OWNER — marking $SECTION ready returned $first_ready," \
+                 "readyOn '$ready_on' readyDoor '$ready_door'"
+            failures=$((failures + 1))
+        fi
+
+        # Back out of Valtimo, not out of the portal's own memory: this value took the widget's
+        # `doc:` path through the stored case content on its way here.
+        read -r _ after_ready landed <<<"$(section_state "$SECTION_OWNER")"
+        if [ "$landed" = "$FIRST_NOTE" ] && [ "$after_ready" != "-" ]; then
+            echo "✓ the values are on the case document, read back through Valtimo"
+        else
+            echo "✗ the ready values did not reach the case document (read back '$landed', ready '$after_ready')"
+            failures=$((failures + 1))
+        fi
+
+        withdrawn=$(withdraw_ready "$SECTION_OWNER")
+        read -r _ after_withdraw _ <<<"$(section_state "$SECTION_OWNER")"
+        if [ "$withdrawn" = "200" ] && [ "$after_withdraw" = "-" ]; then
+            echo "✓ $SECTION_OWNER — withdraws the gereedmelding, and the section stays writable"
+        else
+            echo "✗ withdrawing returned $withdrawn and left readyOn '$after_withdraw', expected 200 and none"
+            failures=$((failures + 1))
+        fi
+
+        # The regression itself: a section that has been ready once must still take a second write.
+        second_ready=$(mark_ready "$SECTION_OWNER" "$SECOND_NOTE")
+        read -r _ _ second_landed <<<"$(section_state "$SECTION_OWNER")"
+        if [ "$second_ready" = "200" ] && [ "$second_landed" = "$SECOND_NOTE" ]; then
+            echo "✓ a second ready after a withdrawal writes again ($second_ready)"
+        else
+            echo "✗ the second ready returned $second_ready and left '$second_landed', expected a new value"
+            failures=$((failures + 1))
+        fi
+
+        # A partner who may not see this section may not declare it done either, in either
+        # direction — the same refusal the room's handshake gives.
+        refuse_post=$(mark_ready "$MEMBER" "mag ik?")
+        refuse_delete=$(withdraw_ready "$MEMBER")
+        if [ "$refuse_post" = "403" ] && [ "$refuse_delete" = "403" ]; then
+            echo "✓ $MEMBER — cannot mark or withdraw a section they do not write ($refuse_post/$refuse_delete)"
+        else
+            echo "✗ $MEMBER — marking returned $refuse_post and withdrawing $refuse_delete, expected 403 twice"
+            failures=$((failures + 1))
+        fi
+
+        # The DELETE is a write like any other, so the cookie alone must not be enough for it.
+        no_csrf_ready=$(curl -sS -o /dev/null -w '%{http_code}' -X DELETE -b "$jar_dir/$SECTION_OWNER.jar" \
+            "$PP/api/v1/cases/$CASE_ID/form/sections/$SECTION/ready")
+        if [ "$no_csrf_ready" = "403" ]; then
+            echo "✓ withdrawing without the X-XSRF-TOKEN header is refused ($no_csrf_ready)"
+        else
+            echo "✗ withdrawing without the CSRF header returned $no_csrf_ready, expected 403"
+            failures=$((failures + 1))
+        fi
+
+        # Put the seed's own text back and leave the section unmarked, so a demo after this script
+        # finds the case as the bootstrap left it. The withdrawal first is not tidiness: a ready
+        # over an already-ready section is a 200 that writes nothing, so a restore without it
+        # would quietly leave the probe's text on the case.
+        withdraw_ready "$SECTION_OWNER" >/dev/null
+        mark_ready "$SECTION_OWNER" "$ORIGINAL_NOTE" >/dev/null
+        withdraw_ready "$SECTION_OWNER" >/dev/null
+    fi
+
+    echo
+
+    # -----------------------------------------------------------------------------------------
+    # Vaststellen: the one irreversible action in the feature.
+    #
+    # An Operaton task cannot be un-completed, so unlike every block above this one cannot put the
+    # case back. It runs against **Olaritinib** rather than the case the demo presents, and leaves
+    # it vastgesteld; `POST /api/demo/reset` puts the four cases back as the bootstrap made them.
+    # On a stack where it already ran, the transition is skipped and only the end state asserted.
+    # -----------------------------------------------------------------------------------------
+
+    FINAL_CASE_NAME="Olaritinib"
+    FINAL_CASE_ID=$(as "$COORDINATOR" "$PP/api/v1/cases" | python3 -c '
+import sys, json
+rows = json.load(sys.stdin)["rows"]
+print(next((r["id"] for r in rows if sys.argv[1] in r["naam"]), ""))' "$FINAL_CASE_NAME")
+
+    # <persona> — prints "<finalisedOn> <mayFinalise> <key=access,...>" for that case's form.
+    form_state() {
+        as "$1" "$PP/api/v1/cases/$FINAL_CASE_ID/form" | python3 -c '
+import sys, json
+d = json.load(sys.stdin)
+print(d.get("finalisedOn") or "-",
+      str(d["mayFinalise"]).lower(),
+      ",".join(sorted("%s=%s" % (c["key"], c["access"]) for c in d["compartments"])))'
+    }
+
+    # <persona> — vaststellen, carrying every compartment that persona holds. Prints the status.
+    finalise_as() {
+        local user=$1 body
+        body=$(as "$user" "$PP/api/v1/cases/$FINAL_CASE_ID/form" | python3 -c '
+import sys, json
+d = json.load(sys.stdin)
+print(json.dumps({"compartments": [
+    {"key": c["key"], "waarden": c["waarden"], "baseline": ""}
+    for c in d["compartments"] if c["access"] != "none"]}))')
+        curl -sS -o "$jar_dir/finalise.json" -w '%{http_code}' -X POST \
+            -b "$jar_dir/$user.jar" -H "X-XSRF-TOKEN: $(csrf "$user")" \
+            -H 'Content-Type: application/json' --data-binary "$body" \
+            "$PP/api/v1/cases/$FINAL_CASE_ID/form/finalise"
+    }
+
+    # <persona> <section> — a gereedmelding with that section's values unchanged.
+    ready_section() {
+        local user=$1 section=$2 body
+        body=$(as "$user" "$PP/api/v1/cases/$FINAL_CASE_ID/form" | python3 -c '
+import sys, json
+c = next(x for x in json.load(sys.stdin)["compartments"] if x["key"] == sys.argv[1])
+print(json.dumps({"waarden": c["waarden"], "baseline": ""}))' "$section")
+        curl -sS -o /dev/null -w '%{http_code}' -X POST \
+            -b "$jar_dir/$user.jar" -H "X-XSRF-TOKEN: $(csrf "$user")" \
+            -H 'Content-Type: application/json' --data-binary "$body" \
+            "$PP/api/v1/cases/$FINAL_CASE_ID/form/sections/$section/ready"
+    }
+
+    # <persona> — the open-task count on this case from that persona's own list, which is
+    # Valtimo's answer to filter=MINE and so counts their own sectie-* task and nothing else.
+    open_tasks_for() {
+        as "$1" "$PP/api/v1/cases" | python3 -c '
+import sys, json
+print(next((r["openTaskCount"] for r in json.load(sys.stdin)["rows"] if r["id"] == sys.argv[1]), -1))' \
+            "$FINAL_CASE_ID"
+    }
+
+    # seed/02-olaritinib-crc.json runs two sections, and names these two as their behandelaars.
+    FMS_OWNER=m.devries@neurologie.nl
+    ZN_OWNER=s.bakker@zn.nl
+
+    if [ -z "$FINAL_CASE_ID" ]; then
+        echo "✗ $COORDINATOR sees no case matching '$FINAL_CASE_NAME' — cannot test vaststellen"
+        failures=$((failures + 1))
+    else
+        refused=$(finalise_as "$ZN_OWNER")
+        if [ "$refused" = "403" ]; then
+            echo "✓ $ZN_OWNER — cannot vaststellen a form they are only a party to ($refused)"
+        else
+            echo "✗ $ZN_OWNER — vaststellen returned $refused, expected 403"
+            failures=$((failures + 1))
+        fi
+
+        read -r already_final _ _ <<<"$(form_state "$COORDINATOR")"
+
+        if [ "$already_final" != "-" ]; then
+            echo "✓ $FINAL_CASE_NAME was already vastgesteld ($already_final) — asserting the end state only"
+        else
+            fms_before=$(open_tasks_for "$FMS_OWNER")
+            zn_before=$(open_tasks_for "$ZN_OWNER")
+
+            too_early=$(finalise_as "$COORDINATOR")
+            if [ "$too_early" = "409" ]; then
+                echo "✓ $COORDINATOR — vaststellen with a section still open is a 409"
+            else
+                echo "✗ $COORDINATOR — vaststellen with an open section returned $too_early, expected 409"
+                failures=$((failures + 1))
+            fi
+
+            fms_ready=$(ready_section "$FMS_OWNER" fms)
+            zn_ready=$(ready_section "$ZN_OWNER" zn)
+            if [ "$fms_ready" = "200" ] && [ "$zn_ready" = "200" ]; then
+                echo "✓ both parties mark their section gereed ($fms_ready/$zn_ready)"
+            else
+                echo "✗ marking the two sections ready returned $fms_ready and $zn_ready, expected 200 twice"
+                failures=$((failures + 1))
+            fi
+
+            vastgesteld=$(finalise_as "$COORDINATOR")
+            if [ "$vastgesteld" = "200" ]; then
+                echo "✓ $COORDINATOR — vaststellen with every section gereed is a 200"
+            else
+                echo "✗ $COORDINATOR — vaststellen returned $vastgesteld, expected 200"
+                failures=$((failures + 1))
+            fi
+
+            if [ "$fms_before" -gt 0 ] && [ "$zn_before" -gt 0 ]; then
+                echo "✓ both parties had an open sectie-taak before vaststellen ($fms_before/$zn_before)"
+            else
+                echo "✗ expected an open task per party before vaststellen, saw $fms_before and $zn_before"
+                failures=$((failures + 1))
+            fi
+        fi
+
+        # The process half, and the portal's only window on it: every sectie-* task the BPMN put
+        # on this case is gone, which is what lets the inclusive gateway join and the process end.
+        fms_after=$(open_tasks_for "$FMS_OWNER")
+        zn_after=$(open_tasks_for "$ZN_OWNER")
+        if [ "$fms_after" = "0" ] && [ "$zn_after" = "0" ]; then
+            echo "✓ no open sectie-taak is left on $FINAL_CASE_NAME for either party"
+        else
+            echo "✗ $FINAL_CASE_NAME still reports $fms_after and $zn_after open task(s), expected 0 and 0"
+            failures=$((failures + 1))
+        fi
+
+        # Finalisation demotes every writer and promotes nobody, so no compartment anywhere, for
+        # any of the three personas, still says write.
+        for persona in "$COORDINATOR" "$FMS_OWNER" "$ZN_OWNER"; do
+            read -r final_on may_finalise accesses <<<"$(form_state "$persona")"
+            if [ "$final_on" != "-" ] && [ "$may_finalise" = "false" ] &&
+                [ -n "$accesses" ] && [ "${accesses#*=write}" = "$accesses" ]; then
+                echo "✓ $persona — vastgesteld op $final_on, and reads $accesses"
+            else
+                echo "✗ $persona — finalisedOn '$final_on', mayFinalise '$may_finalise', access '$accesses'"
+                failures=$((failures + 1))
+            fi
+        done
+
+        # Verified against this stack: completing an already-completed task is a Valtimo 500, so
+        # the conditional UPDATE is what stands between a double click and that.
+        again=$(finalise_as "$COORDINATOR")
+        if [ "$again" = "409" ]; then
+            echo "✓ a second vaststellen is a 409 rather than a second pass over the tasks"
+        else
+            echo "✗ a second vaststellen returned $again, expected 409"
+            failures=$((failures + 1))
+        fi
+    fi
+
+    echo
 
     # Two different refusals on purpose, and the difference is the contract.
     #

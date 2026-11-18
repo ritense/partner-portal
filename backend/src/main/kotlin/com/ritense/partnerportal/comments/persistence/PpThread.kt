@@ -24,8 +24,8 @@ import java.time.Instant
 import java.util.UUID
 
 /**
- * A conversation, scoped either to a document or to a case. A document thread keeps `case_id` as
- * well, so the authorization question — which is always about the case — needs no join.
+ * A conversation, scoped either to a room or to a case. A room thread keeps `case_id` as well, so
+ * the authorization question — which begins with the case — needs no join.
  */
 @Entity
 @Table(name = "pp_thread")
@@ -35,12 +35,12 @@ class PpThread(
     val id: UUID,
     @Column(name = "case_id", nullable = false)
     val caseId: UUID,
-    /**
-     * `null` is a case-level thread (the Gesprek tab, when it is built). Unique among non-null
-     * values, so a document has one conversation however many people open the panel at once.
-     */
-    @Column(name = "document_id")
-    val documentId: UUID? = null,
+    /** `null` is a case-level thread (the Gesprek tab, when it is built). */
+    @Column(name = "room_id")
+    val roomId: UUID? = null,
+    /** Reserved for a form field key; nothing writes it, so every thread is compartment-level. */
+    @Column(name = "field_key", length = 64)
+    val fieldKey: String? = null,
     @Column(name = "created_on", nullable = false)
     val createdOn: Instant,
 )

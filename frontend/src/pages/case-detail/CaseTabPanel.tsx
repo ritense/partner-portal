@@ -17,6 +17,7 @@ import {useTranslation} from 'react-i18next'
 import type {CaseTabDto} from '@/api/generated/models/caseTabDto'
 import {EmptyState} from '@/components/EmptyState'
 import {DocumentsTab} from '@/pages/case-detail/DocumentsTab'
+import {FormTabPanel} from '@/pages/case-detail/FormTabPanel'
 import {WidgetsTabPanel} from '@/pages/case-detail/WidgetsTabPanel'
 
 interface CaseTabPanelProps {
@@ -36,6 +37,9 @@ interface CaseTabPanelProps {
  */
 const DOCUMENTS_CONTENT_KEY = 'documenten'
 
+// `custom`, because a `formio` tab would need a renderer neither half of this project has.
+const FORM_CONTENT_KEY = 'risicoduiding'
+
 /**
  * One tab of the case detail screen, dispatched on what Valtimo says it is.
  *
@@ -52,6 +56,9 @@ export function CaseTabPanel({caseId, tab, active}: CaseTabPanelProps) {
         case 'custom':
             if (tab.contentKey === DOCUMENTS_CONTENT_KEY) {
                 return <DocumentsTab caseId={caseId} />
+            }
+            if (tab.contentKey === FORM_CONTENT_KEY) {
+                return <FormTabPanel caseId={caseId} />
             }
             return <EmptyState title={t('caseDetail.tabs.unsupported')} />
         default:

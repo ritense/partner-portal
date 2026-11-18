@@ -14,15 +14,11 @@
  * limitations under the License.
  */
 import {useMemo} from 'react'
-import {
-    markDocumentCommentsRead,
-    postDocumentComment,
-    useListDocumentComments,
-} from '@/api/generated'
-import type {DocumentCommentDto} from '@/api/generated/models/documentCommentDto'
+import {markRoomCommentsRead, postRoomComment, useListRoomComments} from '@/api/generated'
+import type {RoomCommentDto} from '@/api/generated/models/roomCommentDto'
 
 export interface CommentsResult {
-    comments: DocumentCommentDto[]
+    comments: RoomCommentDto[]
     /** Messages by somebody else since this reader's marker — the badge on the collapsed panel. */
     unreadCount: number
     isLoading: boolean
@@ -30,12 +26,11 @@ export interface CommentsResult {
 }
 
 /**
- * One document's thread, oldest first. Not polled: new comments arrive because the server nudges
- * everyone in the document over the editor's socket and the panel invalidates this query, in
- * `useCollaborativeDoc`.
+ * One room's thread, oldest first. Not polled: new comments arrive because the server nudges
+ * everyone in the room over its own socket and the panel invalidates this query.
  */
-export function useComments(documentId: string | undefined): CommentsResult {
-    const query = useListDocumentComments(documentId ?? '')
+export function useComments(roomId: string | undefined): CommentsResult {
+    const query = useListRoomComments(roomId ?? '')
 
     return useMemo(
         () => ({
@@ -49,8 +44,8 @@ export function useComments(documentId: string | undefined): CommentsResult {
 }
 
 /** Writes a comment and returns it as the database recorded it — author, time and all. */
-export async function postComment(documentId: string, body: string): Promise<DocumentCommentDto> {
-    const response = await postDocumentComment(documentId, {body})
+export async function postComment(roomId: string, body: string): Promise<RoomCommentDto> {
+    const response = await postRoomComment(roomId, {body})
     if (response.status !== 201) {
         throw Object.assign(new Error(response.data.message), {status: response.status})
     }
@@ -58,6 +53,6 @@ export async function postComment(documentId: string, body: string): Promise<Doc
 }
 
 /** Fire-and-forget: a badge that fails to clear is not worth interrupting a reader for. */
-export async function markCommentsRead(documentId: string): Promise<void> {
-    await markDocumentCommentsRead(documentId)
+export async function markCommentsRead(roomId: string): Promise<void> {
+    await markRoomCommentsRead(roomId)
 }

@@ -38,7 +38,7 @@ docker compose --profile demo up -d --build
 empties the portal's own database, so the seeded `.docx` opens as a fresh document rather than
 with the previous rehearsal's typing still in it.
 
-`smoke.sh` is not decoration: it logs all four personas in, opens a case, lists its files, uploads
+`smoke.sh` is not decoration: it logs all five personas in, opens a case, lists its files, uploads
 one, opens an editing session, commits a version and posts a comment. If it passes, everything in
 sections 1–8 works on *this* machine right now.
 
@@ -66,6 +66,7 @@ Then:
 | `m.devries@neurologie.nl` | Beroepsvereniging Neurologie | beroepsgroep | 3 |
 | `s.bakker@zn.nl` | Zorgverzekeraars Nederland | zorgverzekeraars | 3 |
 | `p.willems@hoofdpijnvereniging.nl` | Patiëntenvereniging Hoofdpijn | patiëntenorganisatie | 2 |
+| `r.dekker@zinl.nl` | Zorginstituut Nederland | coördinator | 4 |
 
 The case everything below happens on is **Velatrimab – niet-kleincellig longcarcinoom**. Jansen,
 De Vries and Bakker are on it; Willems is not, which is what makes section 3 land.

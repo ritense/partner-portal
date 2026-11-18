@@ -26,8 +26,10 @@ import com.ritense.partnerportal.comments.persistence.PpReadState
 import com.ritense.partnerportal.comments.persistence.PpReadStateRepository
 import com.ritense.partnerportal.comments.persistence.PpThread
 import com.ritense.partnerportal.comments.persistence.PpThreadRepository
-import com.ritense.partnerportal.documents.persistence.PpDocument
-import com.ritense.partnerportal.documents.persistence.PpDocumentRepository
+import com.ritense.partnerportal.documents.persistence.PpRoom
+import com.ritense.partnerportal.documents.persistence.PpRoomRepository
+import com.ritense.partnerportal.forms.FormAccess
+import com.ritense.partnerportal.forms.RoomAccessService
 import com.ritense.partnerportal.valtimo.ValtimoCaseRow
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
@@ -57,42 +59,56 @@ import java.util.Optional
 import java.util.UUID
 
 /**
- * Opmerkingen with the database, Valtimo and the socket mocked out. Three things the panel would
- * be silently wrong about: a document has exactly one thread however many people open it at once,
- * an unread count is a fact about one reader rather than about the thread, and a comment is
- * attributed to the username the rest of the stack uses rather than to Keycloak's `sub`.
+ * Opmerkingen with the database, Valtimo and the socket mocked out. Four things the panel would
+ * be silently wrong about: a room has exactly one thread however many people open it at once,
+ * an unread count is a fact about one reader rather than about the thread, a comment is
+ * attributed to the username the rest of the stack uses rather than to Keycloak's `sub`, and a
+ * compartment's thread reaches exactly the people its values do.
  */
 class CommentServiceTest {
-    private val documents: PpDocumentRepository = mock()
+    private val rooms: PpRoomRepository = mock()
     private val threads: PpThreadRepository = mock()
     private val messages: PpMessageRepository = mock()
     private val readStates: PpReadStateRepository = mock()
     private val caseDetail: CaseDetailService = mock()
-    private val rooms: DocumentRoomRegistry = mock()
+    private val registry: DocumentRoomRegistry = mock()
+    private val access: RoomAccessService = mock()
     private lateinit var service: CommentService
 
     private val caseId = UUID.fromString("a93c63fa-a9f4-4f48-b7ac-63d03a046ee5")
     private val documentId = UUID.fromString("2c1e3b8a-1f8a-4f52-9c5f-6e2f0a31bb11")
+    private val compartmentId = UUID.fromString("5f2a7c04-9b1e-4a3d-8c66-20d1e4f7a8b3")
     private val threadId = UUID.fromString("7b3e5c91-2a4d-4f18-9e63-0d5a1c7f9b42")
 
     private val me = "j.jansen@farmabv.nl"
     private val other = "m.devries@neurologie.nl"
 
     private fun document(committedVersion: Int = 0) =
-        PpDocument(
+        PpRoom(
             id = documentId,
             caseId = caseId,
+            kind = PpRoom.KIND_DOCUMENT,
             valtimoResourceId = "44d42c58-c5e2-47e1-bc20-858b91442571",
             createdBy = me,
             createdOn = Instant.parse("2026-11-16T15:39:46.840Z"),
             committedVersion = committedVersion,
         )
 
+    private fun compartment() =
+        PpRoom(
+            id = compartmentId,
+            caseId = caseId,
+            kind = PpRoom.KIND_COMPARTMENT,
+            compartmentKey = "farma",
+            createdBy = me,
+            createdOn = Instant.parse("2026-11-17T09:00:00Z"),
+        )
+
     private val thread =
         PpThread(
             id = threadId,
             caseId = caseId,
-            documentId = documentId,
+            roomId = documentId,
             createdOn = Instant.parse("2026-11-16T16:00:00Z"),
         )
 
@@ -114,9 +130,10 @@ class CommentServiceTest {
 
     @BeforeEach
     fun setUp() {
-        service = CommentService(documents, threads, messages, readStates, caseDetail, testProperties(), rooms)
+        service = CommentService(rooms, threads, messages, readStates, caseDetail, testProperties(), registry, access)
         signedInAs(me)
-        whenever(documents.findById(documentId)).thenReturn(Optional.of(document()))
+        whenever(rooms.findById(documentId)).thenReturn(Optional.of(document()))
+        whenever(rooms.findById(compartmentId)).thenReturn(Optional.of(compartment()))
         whenever(caseDetail.requireVisible(caseId.toString())).thenReturn(ValtimoCaseRow(id = caseId.toString()))
         whenever(messages.saveAndFlush(any())).thenAnswer { it.arguments[0] }
         whenever(readStates.findById(any())).thenReturn(Optional.empty())
@@ -129,7 +146,7 @@ class CommentServiceTest {
 
     @Test
     fun `the first comment creates the thread and the second reuses it`() {
-        whenever(threads.findByDocumentId(documentId)).thenReturn(null).thenReturn(thread)
+        whenever(threads.findByRoomIdAndFieldKeyIsNull(documentId)).thenReturn(null).thenReturn(thread)
         whenever(threads.saveAndFlush(any())).thenAnswer { it.arguments[0] }
 
         service.post(documentId, "Eerste opmerking")
@@ -141,7 +158,7 @@ class CommentServiceTest {
 
     @Test
     fun `losing the thread-create race reads the winner's thread rather than failing`() {
-        whenever(threads.findByDocumentId(documentId)).thenReturn(null).thenReturn(thread)
+        whenever(threads.findByRoomIdAndFieldKeyIsNull(documentId)).thenReturn(null).thenReturn(thread)
         whenever(threads.saveAndFlush(any())).thenThrow(DataIntegrityViolationException("duplicate key"))
 
         service.post(documentId, "Tegelijk getypt")
@@ -154,7 +171,7 @@ class CommentServiceTest {
 
     @Test
     fun `a comment is attributed to the username, not to Keycloak's subject`() {
-        whenever(threads.findByDocumentId(documentId)).thenReturn(thread)
+        whenever(threads.findByRoomIdAndFieldKeyIsNull(documentId)).thenReturn(thread)
 
         val posted = service.post(documentId, "Wie schreef dit?")
 
@@ -164,7 +181,7 @@ class CommentServiceTest {
 
     @Test
     fun `an unmapped author is named from their username rather than shown raw`() {
-        whenever(threads.findByDocumentId(documentId)).thenReturn(thread)
+        whenever(threads.findByRoomIdAndFieldKeyIsNull(documentId)).thenReturn(thread)
         signedInAs("s.bakker@zn.nl")
 
         service.post(documentId, "Geen configuratie voor mij").authorLabel shouldBe "S. Bakker"
@@ -172,39 +189,39 @@ class CommentServiceTest {
 
     @Test
     fun `a comment records the version the document had reached, and nothing when it has none`() {
-        whenever(threads.findByDocumentId(documentId)).thenReturn(thread)
+        whenever(threads.findByRoomIdAndFieldKeyIsNull(documentId)).thenReturn(thread)
 
         service.post(documentId, "Over de concepttekst").committedVersion shouldBe null
 
-        whenever(documents.findById(documentId)).thenReturn(Optional.of(document(committedVersion = 1)))
+        whenever(rooms.findById(documentId)).thenReturn(Optional.of(document(committedVersion = 1)))
         service.post(documentId, "Bij versie 1.0").committedVersion shouldBe 1L
     }
 
     @Test
-    fun `posting nudges everyone in the document rather than sending them the comment`() {
-        whenever(threads.findByDocumentId(documentId)).thenReturn(thread)
+    fun `posting nudges everyone in the room rather than sending them the comment`() {
+        whenever(threads.findByRoomIdAndFieldKeyIsNull(documentId)).thenReturn(thread)
 
         service.post(documentId, "Kijk even mee")
 
         // The frame carries no text and no author: a socket authorized minutes ago learns only
         // that something changed, and the panel re-reads the thread through the per-request
         // authorized GET.
-        verify(rooms).broadcast(eq(documentId), eq(YFrames.commentsChangedFrame()), isNull())
+        verify(registry).broadcast(eq(documentId), eq(YFrames.commentsChangedFrame()), isNull())
     }
 
     @Test
     fun `an empty comment is refused before a thread is created`() {
-        whenever(threads.findByDocumentId(documentId)).thenReturn(null)
+        whenever(threads.findByRoomIdAndFieldKeyIsNull(documentId)).thenReturn(null)
 
         shouldThrow<IllegalArgumentException> { service.post(documentId, "   ") }
 
         verify(threads, never()).saveAndFlush(any())
-        verify(rooms, never()).broadcast(any(), any(), anyOrNull())
+        verify(registry, never()).broadcast(any(), any(), anyOrNull())
     }
 
     @Test
     fun `everything is unread until the reader has a marker`() {
-        whenever(threads.findByDocumentId(documentId)).thenReturn(thread)
+        whenever(threads.findByRoomIdAndFieldKeyIsNull(documentId)).thenReturn(thread)
         whenever(messages.findAllByThreadIdOrderByCreatedOnAscIdAsc(threadId))
             .thenReturn(listOf(first, second, mine))
 
@@ -217,7 +234,7 @@ class CommentServiceTest {
 
     @Test
     fun `the unread count follows the reader's own marker`() {
-        whenever(threads.findByDocumentId(documentId)).thenReturn(thread)
+        whenever(threads.findByRoomIdAndFieldKeyIsNull(documentId)).thenReturn(thread)
         whenever(messages.findAllByThreadIdOrderByCreatedOnAscIdAsc(threadId))
             .thenReturn(listOf(first, second, mine))
         whenever(readStates.findById(PpReadState.Key(username = me, threadId = threadId)))
@@ -228,7 +245,7 @@ class CommentServiceTest {
 
     @Test
     fun `marking read records the newest message, so the next one is unread again`() {
-        whenever(threads.findByDocumentId(documentId)).thenReturn(thread)
+        whenever(threads.findByRoomIdAndFieldKeyIsNull(documentId)).thenReturn(thread)
         whenever(messages.findAllByThreadIdOrderByCreatedOnAscIdAsc(threadId))
             .thenReturn(listOf(first, second))
 
@@ -242,8 +259,8 @@ class CommentServiceTest {
     }
 
     @Test
-    fun `a document with no thread yet reads as an empty panel rather than an error`() {
-        whenever(threads.findByDocumentId(documentId)).thenReturn(null)
+    fun `a room with no thread yet reads as an empty panel rather than an error`() {
+        whenever(threads.findByRoomIdAndFieldKeyIsNull(documentId)).thenReturn(null)
 
         val listed = service.list(documentId)
 
@@ -261,14 +278,41 @@ class CommentServiceTest {
 
         verify(messages, never()).saveAndFlush(any())
         verify(readStates, never()).save(any())
-        verify(rooms, never()).broadcast(any(), any(), anyOrNull())
+        verify(registry, never()).broadcast(any(), any(), anyOrNull())
     }
 
     @Test
-    fun `a document that does not exist is a refusal, not a 404 that confirms it`() {
-        whenever(documents.findById(documentId)).thenReturn(Optional.empty())
+    fun `a room that does not exist is a refusal, not a 404 that confirms it`() {
+        whenever(rooms.findById(documentId)).thenReturn(Optional.empty())
 
         shouldThrow<AccessDeniedException> { service.list(documentId) }
+        verify(caseDetail, never()).requireVisible(any())
+    }
+
+    @Test
+    fun `a compartment the caller is not in refuses all three calls, and writes nothing`() {
+        whenever(access.forRoom(compartmentId)).thenReturn(FormAccess.NONE)
+
+        shouldThrow<AccessDeniedException> { service.list(compartmentId) }
+        shouldThrow<AccessDeniedException> { service.post(compartmentId, "Mag ik meelezen?") }
+        shouldThrow<AccessDeniedException> { service.markRead(compartmentId) }
+
+        verify(threads, never()).findByRoomIdAndFieldKeyIsNull(compartmentId)
+        verify(messages, never()).saveAndFlush(any())
+        verify(readStates, never()).save(any())
+        verify(registry, never()).broadcast(any(), any(), anyOrNull())
+    }
+
+    @Test
+    fun `a read-only member of a compartment may both read and post`() {
+        whenever(access.forRoom(compartmentId)).thenReturn(FormAccess.READ)
+        whenever(threads.findByRoomIdAndFieldKeyIsNull(compartmentId)).thenReturn(thread)
+        whenever(messages.findAllByThreadIdOrderByCreatedOnAscIdAsc(threadId)).thenReturn(listOf(first))
+
+        service.list(compartmentId).comments.size shouldBe 1
+        service.post(compartmentId, "Klopt dit bedrag?").author shouldBe me
+
+        // Case visibility is resolved inside the compartment's audience, not asked a second time.
         verify(caseDetail, never()).requireVisible(any())
     }
 

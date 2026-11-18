@@ -20,8 +20,9 @@ import com.ritense.partnerportal.api.generated.model.CaseDocumentDto
 import com.ritense.partnerportal.api.generated.model.CaseDocumentListDto
 import com.ritense.partnerportal.cases.CaseDetailService
 import com.ritense.partnerportal.config.PartnerPortalProperties
-import com.ritense.partnerportal.documents.persistence.PpDocumentRepository
 import com.ritense.partnerportal.documents.persistence.PpDocumentVersionRepository
+import com.ritense.partnerportal.documents.persistence.PpRoom
+import com.ritense.partnerportal.documents.persistence.PpRoomRepository
 import com.ritense.partnerportal.valtimo.ValtimoClient
 import com.ritense.partnerportal.valtimo.ValtimoRelatedFile
 import com.ritense.partnerportal.valtimo.ValtimoResourceContent
@@ -42,7 +43,7 @@ class DocumentListService(
     private val valtimo: ValtimoClient,
     private val caseDetail: CaseDetailService,
     private val props: PartnerPortalProperties,
-    private val documents: PpDocumentRepository,
+    private val documents: PpRoomRepository,
     private val versions: PpDocumentVersionRepository,
 ) {
     fun list(caseId: String): CaseDocumentListDto {
@@ -66,7 +67,8 @@ class DocumentListService(
     /** Files the portal has never been asked to open are absent, and read as `concept`. */
     private fun versionsOn(caseId: String): Map<String, FileVersion> {
         val caseUuid = runCatching { UUID.fromString(caseId) }.getOrNull() ?: return emptyMap()
-        val live = documents.findAllByCaseId(caseUuid)
+        // Document rooms only: a compartment room is on the same case but has no file behind it.
+        val live = documents.findAllByCaseIdAndKind(caseUuid, PpRoom.KIND_DOCUMENT)
         if (live.isEmpty()) return emptyMap()
 
         val snapshots =
@@ -74,8 +76,10 @@ class DocumentListService(
                 .findAllByDocumentIdIn(live.map { it.id })
                 .associate { it.valtimoResourceId to FileVersion(it.version, snapshot = true) }
 
-        return live.associate { it.valtimoResourceId to FileVersion(it.committedVersion, snapshot = false) } +
-            snapshots
+        return live
+            .mapNotNull { room ->
+                room.valtimoResourceId?.let { it to FileVersion(room.committedVersion, snapshot = false) }
+            }.toMap() + snapshots
     }
 
     /**

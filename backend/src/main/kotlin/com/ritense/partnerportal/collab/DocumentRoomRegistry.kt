@@ -19,6 +19,7 @@ package com.ritense.partnerportal.collab
 import io.github.oshai.kotlinlogging.KotlinLogging
 import org.springframework.stereotype.Component
 import org.springframework.web.socket.BinaryMessage
+import org.springframework.web.socket.CloseStatus
 import org.springframework.web.socket.WebSocketSession
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
@@ -74,6 +75,17 @@ class DocumentRoomRegistry {
                 runCatching { session.sendMessage(BinaryMessage(frame)) }
                     .onFailure { logger.debug(it) { "Dropping a frame for socket ${session.id}" } }
             }
+    }
+
+    /** A normal close, not [YRelayHandler.DENIED]: the client should reconnect and find itself read-only. */
+    fun closeAll(
+        documentId: UUID,
+        status: CloseStatus,
+    ) {
+        occupants(documentId).forEach { session ->
+            runCatching { session.close(status) }
+                .onFailure { logger.debug(it) { "Socket ${session.id} was already gone" } }
+        }
     }
 
     private companion object {

@@ -19,6 +19,7 @@ import {GlobalTheme, Loading} from '@carbon/react'
 import {ToastProvider} from '@/providers/ToastProvider'
 import {QueryProvider} from '@/providers/QueryProvider'
 import {AppLayout} from '@/components/layout/AppLayout'
+import {ErrorBoundary} from '@/components/ErrorBoundary'
 import {allRoutes, detailRoutes} from '@/config/routes'
 
 // No AuthProvider here, unlike the exchange scaffold: the browser holds no token. The BFF
@@ -32,16 +33,18 @@ function App() {
                 <QueryProvider>
                     <BrowserRouter>
                         <AppLayout>
-                            <Suspense fallback={<Loading withOverlay={false} />}>
-                                <Routes>
-                                    {allRoutes.map(({path, element}) => (
-                                        <Route key={path} path={path} element={element} />
-                                    ))}
-                                    {detailRoutes.map(({path, element}) => (
-                                        <Route key={path} path={path} element={element} />
-                                    ))}
-                                </Routes>
-                            </Suspense>
+                            <ErrorBoundary>
+                                <Suspense fallback={<Loading withOverlay={false} />}>
+                                    <Routes>
+                                        {allRoutes.map(({path, element}) => (
+                                            <Route key={path} path={path} element={element} />
+                                        ))}
+                                        {detailRoutes.map(({path, element}) => (
+                                            <Route key={path} path={path} element={element} />
+                                        ))}
+                                    </Routes>
+                                </Suspense>
+                            </ErrorBoundary>
                         </AppLayout>
                     </BrowserRouter>
                 </QueryProvider>

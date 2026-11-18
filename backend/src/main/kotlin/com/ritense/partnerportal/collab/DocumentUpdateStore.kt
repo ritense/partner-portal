@@ -18,6 +18,7 @@ package com.ritense.partnerportal.collab
 
 import com.ritense.partnerportal.documents.persistence.PpDocUpdate
 import com.ritense.partnerportal.documents.persistence.PpDocUpdateRepository
+import io.github.oshai.kotlinlogging.KotlinLogging
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Instant
@@ -53,4 +54,28 @@ class DocumentUpdateStore(
      */
     @Transactional(readOnly = true)
     fun replay(documentId: UUID): List<ByteArray> = updates.payloads(documentId)
+
+    /**
+     * [baseline] must be a full `Y.encodeStateAsUpdate`, never a diff. A frame appended between
+     * the browser serialising it and this insert goes with the rest of the log, and comes back
+     * from the client that still holds it on its next sync — the protocol's own repair.
+     */
+    @Transactional
+    fun compact(
+        documentId: UUID,
+        baseline: ByteArray,
+    ) {
+        if (baseline.isEmpty()) {
+            logger.warn { "Refusing to compact document $documentId against an empty baseline" }
+            return
+        }
+
+        val row = updates.saveAndFlush(PpDocUpdate(documentId = documentId, payload = baseline, createdOn = Instant.now()))
+        val removed = updates.deleteBelow(documentId, row.seq)
+        logger.debug { "Compacted document $documentId: $removed update(s) replaced by ${baseline.size} bytes" }
+    }
+
+    private companion object {
+        private val logger = KotlinLogging.logger {}
+    }
 }

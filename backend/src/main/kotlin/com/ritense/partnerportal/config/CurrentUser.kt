@@ -16,6 +16,7 @@
 
 package com.ritense.partnerportal.config
 
+import org.springframework.security.core.Authentication
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.security.oauth2.core.oidc.user.OidcUser
 
@@ -27,12 +28,23 @@ import org.springframework.security.oauth2.core.oidc.user.OidcUser
  */
 object CurrentUser {
     /** The signed-in partner, or `unknown` on a thread with no security context (the scheduler). */
-    fun username(): String {
-        val authentication = SecurityContextHolder.getContext().authentication ?: return UNKNOWN
-        return (authentication.principal as? OidcUser)?.preferredUsername
-            ?: authentication.name
+    fun username(): String = usernameOf(SecurityContextHolder.getContext().authentication)
+
+    fun usernameOf(authentication: Authentication?): String =
+        (authentication?.principal as? OidcUser)?.preferredUsername
+            ?: authentication?.name
             ?: UNKNOWN
+
+    fun realmRoles(): Set<String> = realmRolesOf(SecurityContextHolder.getContext().authentication)
+
+    /** Off the ID token, which needs a second Keycloak mapper: the stock one writes the access token. */
+    fun realmRolesOf(authentication: Authentication?): Set<String> {
+        val realmAccess = (authentication?.principal as? OidcUser)?.claims?.get(REALM_ACCESS) as? Map<*, *> ?: return emptySet()
+        val roles = realmAccess[ROLES] as? Collection<*> ?: return emptySet()
+        return roles.filterIsInstance<String>().toSet()
     }
 
     private const val UNKNOWN = "unknown"
+    private const val REALM_ACCESS = "realm_access"
+    private const val ROLES = "roles"
 }

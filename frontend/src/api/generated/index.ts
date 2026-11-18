@@ -23,20 +23,24 @@ import type {
 import type {
     CaseDetailDto,
     CaseDocumentListDto,
+    CaseFormDto,
     CaseListDto,
     CaseWidgetTabDto,
     CommentReadStateDto,
     CommitVersionRequestDto,
     CurrentUserDto,
-    DocumentCommentDto,
-    DocumentCommentListDto,
     DocumentSeedClaimDto,
     DocumentSessionDto,
     DocumentVersionDto,
     DocumentVersionListDto,
     ErrorResponseDto,
+    FinaliseFormDto,
+    FormCompartmentDto,
     GetCasesParams,
     PostCommentRequestDto,
+    RoomCommentDto,
+    RoomCommentListDto,
+    SectionValuesDto,
 } from './models'
 
 import {customFetch} from '../mutator'
@@ -529,98 +533,96 @@ export const useClaimDocumentSeed = <TError = ErrorResponseDto, TContext = unkno
     return useMutation(getClaimDocumentSeedMutationOptions(options), queryClient)
 }
 
-export type listDocumentCommentsResponse200 = {
-    data: DocumentCommentListDto
+export type listRoomCommentsResponse200 = {
+    data: RoomCommentListDto
     status: 200
 }
 
-export type listDocumentCommentsResponse403 = {
+export type listRoomCommentsResponse403 = {
     data: ErrorResponseDto
     status: 403
 }
 
-export type listDocumentCommentsResponse500 = {
+export type listRoomCommentsResponse500 = {
     data: ErrorResponseDto
     status: 500
 }
 
-export type listDocumentCommentsResponseSuccess = listDocumentCommentsResponse200 & {
+export type listRoomCommentsResponseSuccess = listRoomCommentsResponse200 & {
     headers: Headers
 }
-export type listDocumentCommentsResponseError = (
-    | listDocumentCommentsResponse403
-    | listDocumentCommentsResponse500
+export type listRoomCommentsResponseError = (
+    | listRoomCommentsResponse403
+    | listRoomCommentsResponse500
 ) & {
     headers: Headers
 }
 
-export type listDocumentCommentsResponse =
-    | listDocumentCommentsResponseSuccess
-    | listDocumentCommentsResponseError
+export type listRoomCommentsResponse =
+    | listRoomCommentsResponseSuccess
+    | listRoomCommentsResponseError
 
-export const getListDocumentCommentsUrl = (documentId: string) => {
-    return `/api/v1/documents/${documentId}/comments`
+export const getListRoomCommentsUrl = (roomId: string) => {
+    return `/api/v1/rooms/${roomId}/comments`
 }
 
-export const listDocumentComments = async (
-    documentId: string,
+export const listRoomComments = async (
+    roomId: string,
     options?: RequestInit,
-): Promise<listDocumentCommentsResponse> => {
-    return customFetch<listDocumentCommentsResponse>(getListDocumentCommentsUrl(documentId), {
+): Promise<listRoomCommentsResponse> => {
+    return customFetch<listRoomCommentsResponse>(getListRoomCommentsUrl(roomId), {
         ...options,
         method: 'GET',
     })
 }
 
-export const getListDocumentCommentsQueryKey = (documentId: string) => {
-    return [`/api/v1/documents/${documentId}/comments`] as const
+export const getListRoomCommentsQueryKey = (roomId: string) => {
+    return [`/api/v1/rooms/${roomId}/comments`] as const
 }
 
-export const getListDocumentCommentsQueryOptions = <
-    TData = Awaited<ReturnType<typeof listDocumentComments>>,
+export const getListRoomCommentsQueryOptions = <
+    TData = Awaited<ReturnType<typeof listRoomComments>>,
     TError = ErrorResponseDto,
 >(
-    documentId: string,
+    roomId: string,
     options?: {
         query?: Partial<
-            UseQueryOptions<Awaited<ReturnType<typeof listDocumentComments>>, TError, TData>
+            UseQueryOptions<Awaited<ReturnType<typeof listRoomComments>>, TError, TData>
         >
         request?: SecondParameter<typeof customFetch>
     },
 ) => {
     const {query: queryOptions, request: requestOptions} = options ?? {}
 
-    const queryKey = queryOptions?.queryKey ?? getListDocumentCommentsQueryKey(documentId)
+    const queryKey = queryOptions?.queryKey ?? getListRoomCommentsQueryKey(roomId)
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof listDocumentComments>>> = ({signal}) =>
-        listDocumentComments(documentId, {signal, ...requestOptions})
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listRoomComments>>> = ({signal}) =>
+        listRoomComments(roomId, {signal, ...requestOptions})
 
-    return {queryKey, queryFn, enabled: !!documentId, ...queryOptions} as UseQueryOptions<
-        Awaited<ReturnType<typeof listDocumentComments>>,
+    return {queryKey, queryFn, enabled: !!roomId, ...queryOptions} as UseQueryOptions<
+        Awaited<ReturnType<typeof listRoomComments>>,
         TError,
         TData
     > & {queryKey: DataTag<QueryKey, TData, TError>}
 }
 
-export type ListDocumentCommentsQueryResult = NonNullable<
-    Awaited<ReturnType<typeof listDocumentComments>>
->
-export type ListDocumentCommentsQueryError = ErrorResponseDto
+export type ListRoomCommentsQueryResult = NonNullable<Awaited<ReturnType<typeof listRoomComments>>>
+export type ListRoomCommentsQueryError = ErrorResponseDto
 
-export function useListDocumentComments<
-    TData = Awaited<ReturnType<typeof listDocumentComments>>,
+export function useListRoomComments<
+    TData = Awaited<ReturnType<typeof listRoomComments>>,
     TError = ErrorResponseDto,
 >(
-    documentId: string,
+    roomId: string,
     options: {
         query: Partial<
-            UseQueryOptions<Awaited<ReturnType<typeof listDocumentComments>>, TError, TData>
+            UseQueryOptions<Awaited<ReturnType<typeof listRoomComments>>, TError, TData>
         > &
             Pick<
                 DefinedInitialDataOptions<
-                    Awaited<ReturnType<typeof listDocumentComments>>,
+                    Awaited<ReturnType<typeof listRoomComments>>,
                     TError,
-                    Awaited<ReturnType<typeof listDocumentComments>>
+                    Awaited<ReturnType<typeof listRoomComments>>
                 >,
                 'initialData'
             >
@@ -628,20 +630,20 @@ export function useListDocumentComments<
     },
     queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & {queryKey: DataTag<QueryKey, TData, TError>}
-export function useListDocumentComments<
-    TData = Awaited<ReturnType<typeof listDocumentComments>>,
+export function useListRoomComments<
+    TData = Awaited<ReturnType<typeof listRoomComments>>,
     TError = ErrorResponseDto,
 >(
-    documentId: string,
+    roomId: string,
     options?: {
         query?: Partial<
-            UseQueryOptions<Awaited<ReturnType<typeof listDocumentComments>>, TError, TData>
+            UseQueryOptions<Awaited<ReturnType<typeof listRoomComments>>, TError, TData>
         > &
             Pick<
                 UndefinedInitialDataOptions<
-                    Awaited<ReturnType<typeof listDocumentComments>>,
+                    Awaited<ReturnType<typeof listRoomComments>>,
                     TError,
-                    Awaited<ReturnType<typeof listDocumentComments>>
+                    Awaited<ReturnType<typeof listRoomComments>>
                 >,
                 'initialData'
             >
@@ -649,34 +651,34 @@ export function useListDocumentComments<
     },
     queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {queryKey: DataTag<QueryKey, TData, TError>}
-export function useListDocumentComments<
-    TData = Awaited<ReturnType<typeof listDocumentComments>>,
+export function useListRoomComments<
+    TData = Awaited<ReturnType<typeof listRoomComments>>,
     TError = ErrorResponseDto,
 >(
-    documentId: string,
+    roomId: string,
     options?: {
         query?: Partial<
-            UseQueryOptions<Awaited<ReturnType<typeof listDocumentComments>>, TError, TData>
+            UseQueryOptions<Awaited<ReturnType<typeof listRoomComments>>, TError, TData>
         >
         request?: SecondParameter<typeof customFetch>
     },
     queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {queryKey: DataTag<QueryKey, TData, TError>}
 
-export function useListDocumentComments<
-    TData = Awaited<ReturnType<typeof listDocumentComments>>,
+export function useListRoomComments<
+    TData = Awaited<ReturnType<typeof listRoomComments>>,
     TError = ErrorResponseDto,
 >(
-    documentId: string,
+    roomId: string,
     options?: {
         query?: Partial<
-            UseQueryOptions<Awaited<ReturnType<typeof listDocumentComments>>, TError, TData>
+            UseQueryOptions<Awaited<ReturnType<typeof listRoomComments>>, TError, TData>
         >
         request?: SecondParameter<typeof customFetch>
     },
     queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {queryKey: DataTag<QueryKey, TData, TError>} {
-    const queryOptions = getListDocumentCommentsQueryOptions(documentId, options)
+    const queryOptions = getListRoomCommentsQueryOptions(roomId, options)
 
     const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
         queryKey: DataTag<QueryKey, TData, TError>
@@ -685,45 +687,43 @@ export function useListDocumentComments<
     return {...query, queryKey: queryOptions.queryKey}
 }
 
-export type postDocumentCommentResponse201 = {
-    data: DocumentCommentDto
+export type postRoomCommentResponse201 = {
+    data: RoomCommentDto
     status: 201
 }
 
-export type postDocumentCommentResponse403 = {
+export type postRoomCommentResponse403 = {
     data: ErrorResponseDto
     status: 403
 }
 
-export type postDocumentCommentResponse500 = {
+export type postRoomCommentResponse500 = {
     data: ErrorResponseDto
     status: 500
 }
 
-export type postDocumentCommentResponseSuccess = postDocumentCommentResponse201 & {
+export type postRoomCommentResponseSuccess = postRoomCommentResponse201 & {
     headers: Headers
 }
-export type postDocumentCommentResponseError = (
-    | postDocumentCommentResponse403
-    | postDocumentCommentResponse500
+export type postRoomCommentResponseError = (
+    | postRoomCommentResponse403
+    | postRoomCommentResponse500
 ) & {
     headers: Headers
 }
 
-export type postDocumentCommentResponse =
-    | postDocumentCommentResponseSuccess
-    | postDocumentCommentResponseError
+export type postRoomCommentResponse = postRoomCommentResponseSuccess | postRoomCommentResponseError
 
-export const getPostDocumentCommentUrl = (documentId: string) => {
-    return `/api/v1/documents/${documentId}/comments`
+export const getPostRoomCommentUrl = (roomId: string) => {
+    return `/api/v1/rooms/${roomId}/comments`
 }
 
-export const postDocumentComment = async (
-    documentId: string,
+export const postRoomComment = async (
+    roomId: string,
     postCommentRequestDto: PostCommentRequestDto,
     options?: RequestInit,
-): Promise<postDocumentCommentResponse> => {
-    return customFetch<postDocumentCommentResponse>(getPostDocumentCommentUrl(documentId), {
+): Promise<postRoomCommentResponse> => {
+    return customFetch<postRoomCommentResponse>(getPostRoomCommentUrl(roomId), {
         ...options,
         method: 'POST',
         headers: {'Content-Type': 'application/json', ...options?.headers},
@@ -731,24 +731,24 @@ export const postDocumentComment = async (
     })
 }
 
-export const getPostDocumentCommentMutationOptions = <
+export const getPostRoomCommentMutationOptions = <
     TError = ErrorResponseDto,
     TContext = unknown,
 >(options?: {
     mutation?: UseMutationOptions<
-        Awaited<ReturnType<typeof postDocumentComment>>,
+        Awaited<ReturnType<typeof postRoomComment>>,
         TError,
-        {documentId: string; data: PostCommentRequestDto},
+        {roomId: string; data: PostCommentRequestDto},
         TContext
     >
     request?: SecondParameter<typeof customFetch>
 }): UseMutationOptions<
-    Awaited<ReturnType<typeof postDocumentComment>>,
+    Awaited<ReturnType<typeof postRoomComment>>,
     TError,
-    {documentId: string; data: PostCommentRequestDto},
+    {roomId: string; data: PostCommentRequestDto},
     TContext
 > => {
-    const mutationKey = ['postDocumentComment']
+    const mutationKey = ['postRoomComment']
     const {mutation: mutationOptions, request: requestOptions} = options
         ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
             ? options
@@ -756,107 +756,102 @@ export const getPostDocumentCommentMutationOptions = <
         : {mutation: {mutationKey}, request: undefined}
 
     const mutationFn: MutationFunction<
-        Awaited<ReturnType<typeof postDocumentComment>>,
-        {documentId: string; data: PostCommentRequestDto}
+        Awaited<ReturnType<typeof postRoomComment>>,
+        {roomId: string; data: PostCommentRequestDto}
     > = (props) => {
-        const {documentId, data} = props ?? {}
+        const {roomId, data} = props ?? {}
 
-        return postDocumentComment(documentId, data, requestOptions)
+        return postRoomComment(roomId, data, requestOptions)
     }
 
     return {mutationFn, ...mutationOptions}
 }
 
-export type PostDocumentCommentMutationResult = NonNullable<
-    Awaited<ReturnType<typeof postDocumentComment>>
->
-export type PostDocumentCommentMutationBody = PostCommentRequestDto
-export type PostDocumentCommentMutationError = ErrorResponseDto
+export type PostRoomCommentMutationResult = NonNullable<Awaited<ReturnType<typeof postRoomComment>>>
+export type PostRoomCommentMutationBody = PostCommentRequestDto
+export type PostRoomCommentMutationError = ErrorResponseDto
 
-export const usePostDocumentComment = <TError = ErrorResponseDto, TContext = unknown>(
+export const usePostRoomComment = <TError = ErrorResponseDto, TContext = unknown>(
     options?: {
         mutation?: UseMutationOptions<
-            Awaited<ReturnType<typeof postDocumentComment>>,
+            Awaited<ReturnType<typeof postRoomComment>>,
             TError,
-            {documentId: string; data: PostCommentRequestDto},
+            {roomId: string; data: PostCommentRequestDto},
             TContext
         >
         request?: SecondParameter<typeof customFetch>
     },
     queryClient?: QueryClient,
 ): UseMutationResult<
-    Awaited<ReturnType<typeof postDocumentComment>>,
+    Awaited<ReturnType<typeof postRoomComment>>,
     TError,
-    {documentId: string; data: PostCommentRequestDto},
+    {roomId: string; data: PostCommentRequestDto},
     TContext
 > => {
-    return useMutation(getPostDocumentCommentMutationOptions(options), queryClient)
+    return useMutation(getPostRoomCommentMutationOptions(options), queryClient)
 }
 
-export type markDocumentCommentsReadResponse200 = {
+export type markRoomCommentsReadResponse200 = {
     data: CommentReadStateDto
     status: 200
 }
 
-export type markDocumentCommentsReadResponse403 = {
+export type markRoomCommentsReadResponse403 = {
     data: ErrorResponseDto
     status: 403
 }
 
-export type markDocumentCommentsReadResponse500 = {
+export type markRoomCommentsReadResponse500 = {
     data: ErrorResponseDto
     status: 500
 }
 
-export type markDocumentCommentsReadResponseSuccess = markDocumentCommentsReadResponse200 & {
+export type markRoomCommentsReadResponseSuccess = markRoomCommentsReadResponse200 & {
     headers: Headers
 }
-export type markDocumentCommentsReadResponseError = (
-    | markDocumentCommentsReadResponse403
-    | markDocumentCommentsReadResponse500
+export type markRoomCommentsReadResponseError = (
+    | markRoomCommentsReadResponse403
+    | markRoomCommentsReadResponse500
 ) & {
     headers: Headers
 }
 
-export type markDocumentCommentsReadResponse =
-    | markDocumentCommentsReadResponseSuccess
-    | markDocumentCommentsReadResponseError
+export type markRoomCommentsReadResponse =
+    | markRoomCommentsReadResponseSuccess
+    | markRoomCommentsReadResponseError
 
-export const getMarkDocumentCommentsReadUrl = (documentId: string) => {
-    return `/api/v1/documents/${documentId}/comments/read`
+export const getMarkRoomCommentsReadUrl = (roomId: string) => {
+    return `/api/v1/rooms/${roomId}/comments/read`
 }
 
-export const markDocumentCommentsRead = async (
-    documentId: string,
+export const markRoomCommentsRead = async (
+    roomId: string,
     options?: RequestInit,
-): Promise<markDocumentCommentsReadResponse> => {
-    return customFetch<markDocumentCommentsReadResponse>(
-        getMarkDocumentCommentsReadUrl(documentId),
-        {
-            ...options,
-            method: 'POST',
-        },
-    )
+): Promise<markRoomCommentsReadResponse> => {
+    return customFetch<markRoomCommentsReadResponse>(getMarkRoomCommentsReadUrl(roomId), {
+        ...options,
+        method: 'POST',
+    })
 }
 
-export const getMarkDocumentCommentsReadMutationOptions = <
+export const getMarkRoomCommentsReadMutationOptions = <
     TError = ErrorResponseDto,
     TContext = unknown,
 >(options?: {
     mutation?: UseMutationOptions<
-        Awaited<ReturnType<typeof markDocumentCommentsRead>>,
+        Awaited<ReturnType<typeof markRoomCommentsRead>>,
         TError,
-        {documentId: string},
+        {roomId: string},
         TContext
     >
     request?: SecondParameter<typeof customFetch>
 }): UseMutationOptions<
-    Awaited<ReturnType<typeof markDocumentCommentsRead>>,
+    Awaited<ReturnType<typeof markRoomCommentsRead>>,
     TError,
-    {documentId: string},
+    {roomId: string},
     TContext
 > => {
-    const mutationKey = ['markDocumentCommentsRead']
+    const mutationKey = ['markRoomCommentsRead']
     const {mutation: mutationOptions, request: requestOptions} = options
         ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
             ? options
@@ -864,41 +859,554 @@ export const getMarkDocumentCommentsReadMutationOptions = <
         : {mutation: {mutationKey}, request: undefined}
 
     const mutationFn: MutationFunction<
-        Awaited<ReturnType<typeof markDocumentCommentsRead>>,
-        {documentId: string}
+        Awaited<ReturnType<typeof markRoomCommentsRead>>,
+        {roomId: string}
     > = (props) => {
-        const {documentId} = props ?? {}
+        const {roomId} = props ?? {}
 
-        return markDocumentCommentsRead(documentId, requestOptions)
+        return markRoomCommentsRead(roomId, requestOptions)
     }
 
     return {mutationFn, ...mutationOptions}
 }
 
-export type MarkDocumentCommentsReadMutationResult = NonNullable<
-    Awaited<ReturnType<typeof markDocumentCommentsRead>>
+export type MarkRoomCommentsReadMutationResult = NonNullable<
+    Awaited<ReturnType<typeof markRoomCommentsRead>>
 >
 
-export type MarkDocumentCommentsReadMutationError = ErrorResponseDto
+export type MarkRoomCommentsReadMutationError = ErrorResponseDto
 
-export const useMarkDocumentCommentsRead = <TError = ErrorResponseDto, TContext = unknown>(
+export const useMarkRoomCommentsRead = <TError = ErrorResponseDto, TContext = unknown>(
     options?: {
         mutation?: UseMutationOptions<
-            Awaited<ReturnType<typeof markDocumentCommentsRead>>,
+            Awaited<ReturnType<typeof markRoomCommentsRead>>,
             TError,
-            {documentId: string},
+            {roomId: string},
             TContext
         >
         request?: SecondParameter<typeof customFetch>
     },
     queryClient?: QueryClient,
 ): UseMutationResult<
-    Awaited<ReturnType<typeof markDocumentCommentsRead>>,
+    Awaited<ReturnType<typeof markRoomCommentsRead>>,
     TError,
-    {documentId: string},
+    {roomId: string},
     TContext
 > => {
-    return useMutation(getMarkDocumentCommentsReadMutationOptions(options), queryClient)
+    return useMutation(getMarkRoomCommentsReadMutationOptions(options), queryClient)
+}
+
+export type getCaseFormResponse200 = {
+    data: CaseFormDto
+    status: 200
+}
+
+export type getCaseFormResponse403 = {
+    data: ErrorResponseDto
+    status: 403
+}
+
+export type getCaseFormResponse404 = {
+    data: ErrorResponseDto
+    status: 404
+}
+
+export type getCaseFormResponse500 = {
+    data: ErrorResponseDto
+    status: 500
+}
+
+export type getCaseFormResponseSuccess = getCaseFormResponse200 & {
+    headers: Headers
+}
+export type getCaseFormResponseError = (
+    | getCaseFormResponse403
+    | getCaseFormResponse404
+    | getCaseFormResponse500
+) & {
+    headers: Headers
+}
+
+export type getCaseFormResponse = getCaseFormResponseSuccess | getCaseFormResponseError
+
+export const getGetCaseFormUrl = (caseId: string) => {
+    return `/api/v1/cases/${caseId}/form`
+}
+
+export const getCaseForm = async (
+    caseId: string,
+    options?: RequestInit,
+): Promise<getCaseFormResponse> => {
+    return customFetch<getCaseFormResponse>(getGetCaseFormUrl(caseId), {
+        ...options,
+        method: 'GET',
+    })
+}
+
+export const getGetCaseFormQueryKey = (caseId: string) => {
+    return [`/api/v1/cases/${caseId}/form`] as const
+}
+
+export const getGetCaseFormQueryOptions = <
+    TData = Awaited<ReturnType<typeof getCaseForm>>,
+    TError = ErrorResponseDto,
+>(
+    caseId: string,
+    options?: {
+        query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getCaseForm>>, TError, TData>>
+        request?: SecondParameter<typeof customFetch>
+    },
+) => {
+    const {query: queryOptions, request: requestOptions} = options ?? {}
+
+    const queryKey = queryOptions?.queryKey ?? getGetCaseFormQueryKey(caseId)
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCaseForm>>> = ({signal}) =>
+        getCaseForm(caseId, {signal, ...requestOptions})
+
+    return {queryKey, queryFn, enabled: !!caseId, ...queryOptions} as UseQueryOptions<
+        Awaited<ReturnType<typeof getCaseForm>>,
+        TError,
+        TData
+    > & {queryKey: DataTag<QueryKey, TData, TError>}
+}
+
+export type GetCaseFormQueryResult = NonNullable<Awaited<ReturnType<typeof getCaseForm>>>
+export type GetCaseFormQueryError = ErrorResponseDto
+
+export function useGetCaseForm<
+    TData = Awaited<ReturnType<typeof getCaseForm>>,
+    TError = ErrorResponseDto,
+>(
+    caseId: string,
+    options: {
+        query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getCaseForm>>, TError, TData>> &
+            Pick<
+                DefinedInitialDataOptions<
+                    Awaited<ReturnType<typeof getCaseForm>>,
+                    TError,
+                    Awaited<ReturnType<typeof getCaseForm>>
+                >,
+                'initialData'
+            >
+        request?: SecondParameter<typeof customFetch>
+    },
+    queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {queryKey: DataTag<QueryKey, TData, TError>}
+export function useGetCaseForm<
+    TData = Awaited<ReturnType<typeof getCaseForm>>,
+    TError = ErrorResponseDto,
+>(
+    caseId: string,
+    options?: {
+        query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getCaseForm>>, TError, TData>> &
+            Pick<
+                UndefinedInitialDataOptions<
+                    Awaited<ReturnType<typeof getCaseForm>>,
+                    TError,
+                    Awaited<ReturnType<typeof getCaseForm>>
+                >,
+                'initialData'
+            >
+        request?: SecondParameter<typeof customFetch>
+    },
+    queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {queryKey: DataTag<QueryKey, TData, TError>}
+export function useGetCaseForm<
+    TData = Awaited<ReturnType<typeof getCaseForm>>,
+    TError = ErrorResponseDto,
+>(
+    caseId: string,
+    options?: {
+        query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getCaseForm>>, TError, TData>>
+        request?: SecondParameter<typeof customFetch>
+    },
+    queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {queryKey: DataTag<QueryKey, TData, TError>}
+
+export function useGetCaseForm<
+    TData = Awaited<ReturnType<typeof getCaseForm>>,
+    TError = ErrorResponseDto,
+>(
+    caseId: string,
+    options?: {
+        query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getCaseForm>>, TError, TData>>
+        request?: SecondParameter<typeof customFetch>
+    },
+    queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {queryKey: DataTag<QueryKey, TData, TError>} {
+    const queryOptions = getGetCaseFormQueryOptions(caseId, options)
+
+    const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+        queryKey: DataTag<QueryKey, TData, TError>
+    }
+
+    return {...query, queryKey: queryOptions.queryKey}
+}
+
+/**
+ * A toggle, not a transition: marking an already-ready section is a 200, not a 409.
+ */
+export type markSectionReadyResponse200 = {
+    data: FormCompartmentDto
+    status: 200
+}
+
+export type markSectionReadyResponse400 = {
+    data: ErrorResponseDto
+    status: 400
+}
+
+export type markSectionReadyResponse403 = {
+    data: ErrorResponseDto
+    status: 403
+}
+
+export type markSectionReadyResponse404 = {
+    data: ErrorResponseDto
+    status: 404
+}
+
+export type markSectionReadyResponse500 = {
+    data: ErrorResponseDto
+    status: 500
+}
+
+export type markSectionReadyResponseSuccess = markSectionReadyResponse200 & {
+    headers: Headers
+}
+export type markSectionReadyResponseError = (
+    | markSectionReadyResponse400
+    | markSectionReadyResponse403
+    | markSectionReadyResponse404
+    | markSectionReadyResponse500
+) & {
+    headers: Headers
+}
+
+export type markSectionReadyResponse =
+    | markSectionReadyResponseSuccess
+    | markSectionReadyResponseError
+
+export const getMarkSectionReadyUrl = (caseId: string, sectionKey: string) => {
+    return `/api/v1/cases/${caseId}/form/sections/${sectionKey}/ready`
+}
+
+export const markSectionReady = async (
+    caseId: string,
+    sectionKey: string,
+    sectionValuesDto: SectionValuesDto,
+    options?: RequestInit,
+): Promise<markSectionReadyResponse> => {
+    return customFetch<markSectionReadyResponse>(getMarkSectionReadyUrl(caseId, sectionKey), {
+        ...options,
+        method: 'POST',
+        headers: {'Content-Type': 'application/json', ...options?.headers},
+        body: JSON.stringify(sectionValuesDto),
+    })
+}
+
+export const getMarkSectionReadyMutationOptions = <
+    TError = ErrorResponseDto,
+    TContext = unknown,
+>(options?: {
+    mutation?: UseMutationOptions<
+        Awaited<ReturnType<typeof markSectionReady>>,
+        TError,
+        {caseId: string; sectionKey: string; data: SectionValuesDto},
+        TContext
+    >
+    request?: SecondParameter<typeof customFetch>
+}): UseMutationOptions<
+    Awaited<ReturnType<typeof markSectionReady>>,
+    TError,
+    {caseId: string; sectionKey: string; data: SectionValuesDto},
+    TContext
+> => {
+    const mutationKey = ['markSectionReady']
+    const {mutation: mutationOptions, request: requestOptions} = options
+        ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+            ? options
+            : {...options, mutation: {...options.mutation, mutationKey}}
+        : {mutation: {mutationKey}, request: undefined}
+
+    const mutationFn: MutationFunction<
+        Awaited<ReturnType<typeof markSectionReady>>,
+        {caseId: string; sectionKey: string; data: SectionValuesDto}
+    > = (props) => {
+        const {caseId, sectionKey, data} = props ?? {}
+
+        return markSectionReady(caseId, sectionKey, data, requestOptions)
+    }
+
+    return {mutationFn, ...mutationOptions}
+}
+
+export type MarkSectionReadyMutationResult = NonNullable<
+    Awaited<ReturnType<typeof markSectionReady>>
+>
+export type MarkSectionReadyMutationBody = SectionValuesDto
+export type MarkSectionReadyMutationError = ErrorResponseDto
+
+export const useMarkSectionReady = <TError = ErrorResponseDto, TContext = unknown>(
+    options?: {
+        mutation?: UseMutationOptions<
+            Awaited<ReturnType<typeof markSectionReady>>,
+            TError,
+            {caseId: string; sectionKey: string; data: SectionValuesDto},
+            TContext
+        >
+        request?: SecondParameter<typeof customFetch>
+    },
+    queryClient?: QueryClient,
+): UseMutationResult<
+    Awaited<ReturnType<typeof markSectionReady>>,
+    TError,
+    {caseId: string; sectionKey: string; data: SectionValuesDto},
+    TContext
+> => {
+    return useMutation(getMarkSectionReadyMutationOptions(options), queryClient)
+}
+
+export type withdrawSectionReadyResponse200 = {
+    data: FormCompartmentDto
+    status: 200
+}
+
+export type withdrawSectionReadyResponse403 = {
+    data: ErrorResponseDto
+    status: 403
+}
+
+export type withdrawSectionReadyResponse404 = {
+    data: ErrorResponseDto
+    status: 404
+}
+
+export type withdrawSectionReadyResponse500 = {
+    data: ErrorResponseDto
+    status: 500
+}
+
+export type withdrawSectionReadyResponseSuccess = withdrawSectionReadyResponse200 & {
+    headers: Headers
+}
+export type withdrawSectionReadyResponseError = (
+    | withdrawSectionReadyResponse403
+    | withdrawSectionReadyResponse404
+    | withdrawSectionReadyResponse500
+) & {
+    headers: Headers
+}
+
+export type withdrawSectionReadyResponse =
+    | withdrawSectionReadyResponseSuccess
+    | withdrawSectionReadyResponseError
+
+export const getWithdrawSectionReadyUrl = (caseId: string, sectionKey: string) => {
+    return `/api/v1/cases/${caseId}/form/sections/${sectionKey}/ready`
+}
+
+export const withdrawSectionReady = async (
+    caseId: string,
+    sectionKey: string,
+    options?: RequestInit,
+): Promise<withdrawSectionReadyResponse> => {
+    return customFetch<withdrawSectionReadyResponse>(
+        getWithdrawSectionReadyUrl(caseId, sectionKey),
+        {
+            ...options,
+            method: 'DELETE',
+        },
+    )
+}
+
+export const getWithdrawSectionReadyMutationOptions = <
+    TError = ErrorResponseDto,
+    TContext = unknown,
+>(options?: {
+    mutation?: UseMutationOptions<
+        Awaited<ReturnType<typeof withdrawSectionReady>>,
+        TError,
+        {caseId: string; sectionKey: string},
+        TContext
+    >
+    request?: SecondParameter<typeof customFetch>
+}): UseMutationOptions<
+    Awaited<ReturnType<typeof withdrawSectionReady>>,
+    TError,
+    {caseId: string; sectionKey: string},
+    TContext
+> => {
+    const mutationKey = ['withdrawSectionReady']
+    const {mutation: mutationOptions, request: requestOptions} = options
+        ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+            ? options
+            : {...options, mutation: {...options.mutation, mutationKey}}
+        : {mutation: {mutationKey}, request: undefined}
+
+    const mutationFn: MutationFunction<
+        Awaited<ReturnType<typeof withdrawSectionReady>>,
+        {caseId: string; sectionKey: string}
+    > = (props) => {
+        const {caseId, sectionKey} = props ?? {}
+
+        return withdrawSectionReady(caseId, sectionKey, requestOptions)
+    }
+
+    return {mutationFn, ...mutationOptions}
+}
+
+export type WithdrawSectionReadyMutationResult = NonNullable<
+    Awaited<ReturnType<typeof withdrawSectionReady>>
+>
+
+export type WithdrawSectionReadyMutationError = ErrorResponseDto
+
+export const useWithdrawSectionReady = <TError = ErrorResponseDto, TContext = unknown>(
+    options?: {
+        mutation?: UseMutationOptions<
+            Awaited<ReturnType<typeof withdrawSectionReady>>,
+            TError,
+            {caseId: string; sectionKey: string},
+            TContext
+        >
+        request?: SecondParameter<typeof customFetch>
+    },
+    queryClient?: QueryClient,
+): UseMutationResult<
+    Awaited<ReturnType<typeof withdrawSectionReady>>,
+    TError,
+    {caseId: string; sectionKey: string},
+    TContext
+> => {
+    return useMutation(getWithdrawSectionReadyMutationOptions(options), queryClient)
+}
+
+/**
+ * The one irreversible action. The 409 is both "a section is not ready" and "somebody already
+ finalised this": the caller's answer to either is to refetch and look.
+ */
+export type finaliseFormResponse200 = {
+    data: CaseFormDto
+    status: 200
+}
+
+export type finaliseFormResponse400 = {
+    data: ErrorResponseDto
+    status: 400
+}
+
+export type finaliseFormResponse403 = {
+    data: ErrorResponseDto
+    status: 403
+}
+
+export type finaliseFormResponse404 = {
+    data: ErrorResponseDto
+    status: 404
+}
+
+export type finaliseFormResponse409 = {
+    data: ErrorResponseDto
+    status: 409
+}
+
+export type finaliseFormResponse500 = {
+    data: ErrorResponseDto
+    status: 500
+}
+
+export type finaliseFormResponseSuccess = finaliseFormResponse200 & {
+    headers: Headers
+}
+export type finaliseFormResponseError = (
+    | finaliseFormResponse400
+    | finaliseFormResponse403
+    | finaliseFormResponse404
+    | finaliseFormResponse409
+    | finaliseFormResponse500
+) & {
+    headers: Headers
+}
+
+export type finaliseFormResponse = finaliseFormResponseSuccess | finaliseFormResponseError
+
+export const getFinaliseFormUrl = (caseId: string) => {
+    return `/api/v1/cases/${caseId}/form/finalise`
+}
+
+export const finaliseForm = async (
+    caseId: string,
+    finaliseFormDto: FinaliseFormDto,
+    options?: RequestInit,
+): Promise<finaliseFormResponse> => {
+    return customFetch<finaliseFormResponse>(getFinaliseFormUrl(caseId), {
+        ...options,
+        method: 'POST',
+        headers: {'Content-Type': 'application/json', ...options?.headers},
+        body: JSON.stringify(finaliseFormDto),
+    })
+}
+
+export const getFinaliseFormMutationOptions = <
+    TError = ErrorResponseDto,
+    TContext = unknown,
+>(options?: {
+    mutation?: UseMutationOptions<
+        Awaited<ReturnType<typeof finaliseForm>>,
+        TError,
+        {caseId: string; data: FinaliseFormDto},
+        TContext
+    >
+    request?: SecondParameter<typeof customFetch>
+}): UseMutationOptions<
+    Awaited<ReturnType<typeof finaliseForm>>,
+    TError,
+    {caseId: string; data: FinaliseFormDto},
+    TContext
+> => {
+    const mutationKey = ['finaliseForm']
+    const {mutation: mutationOptions, request: requestOptions} = options
+        ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+            ? options
+            : {...options, mutation: {...options.mutation, mutationKey}}
+        : {mutation: {mutationKey}, request: undefined}
+
+    const mutationFn: MutationFunction<
+        Awaited<ReturnType<typeof finaliseForm>>,
+        {caseId: string; data: FinaliseFormDto}
+    > = (props) => {
+        const {caseId, data} = props ?? {}
+
+        return finaliseForm(caseId, data, requestOptions)
+    }
+
+    return {mutationFn, ...mutationOptions}
+}
+
+export type FinaliseFormMutationResult = NonNullable<Awaited<ReturnType<typeof finaliseForm>>>
+export type FinaliseFormMutationBody = FinaliseFormDto
+export type FinaliseFormMutationError = ErrorResponseDto
+
+export const useFinaliseForm = <TError = ErrorResponseDto, TContext = unknown>(
+    options?: {
+        mutation?: UseMutationOptions<
+            Awaited<ReturnType<typeof finaliseForm>>,
+            TError,
+            {caseId: string; data: FinaliseFormDto},
+            TContext
+        >
+        request?: SecondParameter<typeof customFetch>
+    },
+    queryClient?: QueryClient,
+): UseMutationResult<
+    Awaited<ReturnType<typeof finaliseForm>>,
+    TError,
+    {caseId: string; data: FinaliseFormDto},
+    TContext
+> => {
+    return useMutation(getFinaliseFormMutationOptions(options), queryClient)
 }
 
 export type getCurrentUserResponse200 = {

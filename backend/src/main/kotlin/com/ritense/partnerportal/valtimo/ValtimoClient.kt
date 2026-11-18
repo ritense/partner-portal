@@ -19,6 +19,7 @@ package com.ritense.partnerportal.valtimo
 import com.ritense.partnerportal.config.PartnerPortalProperties
 import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.core.ParameterizedTypeReference
+import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
 import org.springframework.stereotype.Component
 import org.springframework.web.client.RestClient
@@ -80,6 +81,32 @@ class ValtimoClient(
             .body(object : ParameterizedTypeReference<RestPage<ValtimoTask>>() {})!!
             .content
 
+    /** `filter=ALL` drops only the assignee predicate; PBAC's `VIEW_LIST` still applies (13.53.0). */
+    fun openTasks(): List<ValtimoTask> =
+        rest
+            .get()
+            .uri {
+                it
+                    .path("/api/v2/task")
+                    .queryParam("filter", "ALL")
+                    .queryParam("page", 0)
+                    .queryParam("size", props.valtimo.pageSize)
+                    .build()
+            }.retrieve()
+            .body(object : ParameterizedTypeReference<RestPage<ValtimoTask>>() {})!!
+            .content
+
+    /** The `{}` body is required: bodyless is a 400 and `{}` a 200, the same quirk [attachToCase] has. */
+    fun completeTask(taskId: String) {
+        rest
+            .post()
+            .uri("/api/v1/task/{taskId}/complete", taskId)
+            .contentType(MediaType.APPLICATION_JSON)
+            .body("{}")
+            .retrieve()
+            .toBodilessEntity()
+    }
+
     fun internalStatuses(): List<ValtimoInternalStatus> =
         rest
             .get()
@@ -99,6 +126,68 @@ class ValtimoClient(
             .body(ValtimoCaseDocument::class.java)
             ?.relatedFiles
             .orEmpty()
+
+    /** A widget, because `GET /api/v1/document/{id}` does **not** carry the document's `content`. */
+    fun formValues(caseId: String): JsonNode = formValues(rest, caseId, bearer = null)
+
+    fun formValuesAs(
+        caseId: String,
+        accessToken: String,
+    ): JsonNode = formValues(background, caseId, bearer = accessToken)
+
+    private fun formValues(
+        client: RestClient,
+        caseId: String,
+        bearer: String?,
+    ): JsonNode =
+        client
+            .get()
+            .uri(
+                "/api/v1/document/{id}/widget-tab/{tab}/widget/{widget}",
+                caseId,
+                props.case.formWidget.tabKey,
+                props.case.formWidget.widgetKey,
+            ).apply { bearer?.let { token -> headers { headers -> headers.setBearerAuth(token) } } }
+            .retrieve()
+            .body(JsonNode::class.java)!!
+
+    /** A `table` widget of its own, and `size` is explicit because the endpoint defaults to five rows. */
+    fun formRows(
+        caseId: String,
+        widgetKey: String,
+    ): JsonNode =
+        rest
+            .get()
+            .uri {
+                it
+                    .path("/api/v1/document/{id}/widget-tab/{tab}/widget/{widget}")
+                    .queryParam("page", 0)
+                    .queryParam("size", props.valtimo.pageSize)
+                    .build(caseId, props.case.formWidget.tabKey, widgetKey)
+            }.retrieve()
+            .body(JsonNode::class.java)
+            ?.path("content")
+            ?: error("Valtimo returned no rows for widget $widgetKey on case $caseId")
+
+    /** The 400 is read, not thrown: this endpoint reports business failures in the body. */
+    fun modifyDocument(
+        caseId: String,
+        content: JsonNode,
+    ) {
+        val answer =
+            rest
+                .put()
+                .uri("/api/v1/document")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(ValtimoModifyDocument(documentId = caseId, content = content))
+                .retrieve()
+                .onStatus({ it == HttpStatus.BAD_REQUEST }) { _, _ -> }
+                .body(JsonNode::class.java)
+                ?: error("Valtimo answered the write to case $caseId with no body")
+
+        val errors = answer.path("errors").mapNotNull { it.takeIf { node -> node.isString }?.asString() }
+        if (errors.isNotEmpty()) throw ValtimoRejectedException(ValtimoFailure.FieldErrors(errors))
+    }
 
     /**
      * The bytes of one registered file, in two hops: `/api/v1/resource/{id}/download` is absent

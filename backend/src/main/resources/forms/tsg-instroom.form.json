@@ -1,0 +1,256 @@
+{
+  "caseDefinitionKey": "tsg-instroom",
+  "compartments": [
+    {
+      "key": "profiel",
+      "titel": "Productprofiel",
+      "audience": {
+        "write": [
+          "role:ROLE_ZIN_COORDINATOR"
+        ],
+        "read": [
+          "participants"
+        ]
+      },
+      "velden": [
+        {
+          "key": "risicoprofiel",
+          "pointer": "/rapidReview/risicoprofiel",
+          "label": "Risicoprofiel",
+          "type": "textarea"
+        },
+        {
+          "key": "planning",
+          "pointer": "/rapidReview/planning",
+          "label": "Planning",
+          "type": "text"
+        },
+        {
+          "key": "adviesRoute",
+          "pointer": "/rapidReview/adviesRoute",
+          "label": "Adviesroute",
+          "type": "text"
+        },
+        {
+          "key": "doelgroep",
+          "pointer": "/doelgroep",
+          "label": "Doelgroep",
+          "type": "textarea"
+        },
+        {
+          "key": "instroomroute",
+          "pointer": "/instroomroute",
+          "label": "Instroomroute",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "key": "fms",
+      "titel": "Sectie beroepsvereniging",
+      "sectie": "fms",
+      "audience": {
+        "write": [
+          "owner"
+        ],
+        "read": [
+          "role:ROLE_ZIN_COORDINATOR"
+        ]
+      },
+      "velden": [
+        {
+          "key": "plaatsbepaling",
+          "pointer": "/secties/fms/plaatsbepaling",
+          "label": "Plaatsbepaling in de behandelrichtlijn",
+          "type": "textarea"
+        },
+        {
+          "key": "ervaring",
+          "pointer": "/secties/fms/ervaring",
+          "label": "Ervaring in de praktijk",
+          "type": "textarea"
+        },
+        {
+          "key": "aandachtspunten",
+          "pointer": "/secties/fms/aandachtspunten",
+          "label": "Aandachtspunten",
+          "type": "textarea"
+        }
+      ]
+    },
+    {
+      "key": "zn",
+      "titel": "Sectie zorgverzekeraar",
+      "sectie": "zn",
+      "audience": {
+        "write": [
+          "owner"
+        ],
+        "read": [
+          "role:ROLE_ZIN_COORDINATOR"
+        ]
+      },
+      "velden": [
+        {
+          "key": "plaatsbepaling",
+          "pointer": "/secties/zn/plaatsbepaling",
+          "label": "Plaatsbepaling in de inkoop",
+          "type": "textarea"
+        },
+        {
+          "key": "uitvoerbaarheid",
+          "pointer": "/secties/zn/uitvoerbaarheid",
+          "label": "Uitvoerbaarheid",
+          "type": "textarea"
+        },
+        {
+          "key": "aandachtspunten",
+          "pointer": "/secties/zn/aandachtspunten",
+          "label": "Aandachtspunten",
+          "type": "textarea"
+        }
+      ]
+    },
+    {
+      "key": "farma",
+      "titel": "Sectie farmaceut",
+      "sectie": "farma",
+      "audience": {
+        "write": [
+          "owner"
+        ],
+        "read": [
+          "role:ROLE_ZIN_COORDINATOR"
+        ]
+      },
+      "velden": [
+        {
+          "key": "plaatsbepaling",
+          "pointer": "/secties/farma/plaatsbepaling",
+          "label": "Plaatsbepaling van het product",
+          "type": "textarea"
+        },
+        {
+          "key": "levering",
+          "pointer": "/secties/farma/levering",
+          "label": "Beschikbaarheid en levering",
+          "type": "textarea"
+        },
+        {
+          "key": "aandachtspunten",
+          "pointer": "/secties/farma/aandachtspunten",
+          "label": "Aandachtspunten",
+          "type": "textarea"
+        }
+      ]
+    },
+    {
+      "key": "patienten",
+      "titel": "Sectie patiëntenorganisatie",
+      "sectie": "patienten",
+      "audience": {
+        "write": [
+          "owner"
+        ],
+        "read": [
+          "role:ROLE_ZIN_COORDINATOR"
+        ]
+      },
+      "velden": [
+        {
+          "key": "plaatsbepaling",
+          "pointer": "/secties/patienten/plaatsbepaling",
+          "label": "Plaatsbepaling voor patiënten",
+          "type": "textarea"
+        },
+        {
+          "key": "ervaring",
+          "pointer": "/secties/patienten/ervaring",
+          "label": "Ervaring van patiënten",
+          "type": "textarea"
+        },
+        {
+          "key": "aandachtspunten",
+          "pointer": "/secties/patienten/aandachtspunten",
+          "label": "Aandachtspunten",
+          "type": "textarea"
+        }
+      ]
+    },
+    {
+      "key": "acties",
+      "titel": "Beheersacties",
+      "audience": {
+        "write": [
+          "participants",
+          "role:ROLE_ZIN_COORDINATOR"
+        ],
+        "read": []
+      },
+      "velden": [
+        {
+          "key": "controlActions",
+          "pointer": "/controlActions",
+          "label": "Beheersacties",
+          "type": "rijen",
+          "kolommen": [
+            {
+              "key": "actie",
+              "label": "Actie"
+            },
+            {
+              "key": "eigenaar",
+              "label": "Eigenaar"
+            },
+            {
+              "key": "status",
+              "label": "Status"
+            },
+            {
+              "key": "deadline",
+              "label": "Deadline",
+              "type": "datum"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "intern",
+      "titel": "Beheersacties intern",
+      "audience": {
+        "write": [
+          "role:ROLE_ZIN_COORDINATOR"
+        ],
+        "read": []
+      },
+      "velden": [
+        {
+          "key": "controlActionsIntern",
+          "pointer": "/controlActionsIntern",
+          "label": "Beheersacties intern",
+          "type": "rijen",
+          "kolommen": [
+            {
+              "key": "actie",
+              "label": "Actie"
+            },
+            {
+              "key": "eigenaar",
+              "label": "Eigenaar"
+            },
+            {
+              "key": "status",
+              "label": "Status"
+            },
+            {
+              "key": "deadline",
+              "label": "Deadline",
+              "type": "datum"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

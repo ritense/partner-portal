@@ -26,8 +26,11 @@
       "kosten": {"aantalPatienten": "Ongeveer 350 per jaar", "budgetimpact": "Circa € 31 miljoen per jaar na drie jaar", "prijs": "Vertrouwelijk, zie prijsafspraak"},
       "controlActions": [
         {"actie": "Behandelcentra aanwijzen", "eigenaar": "Beroepsvereniging Neurologie", "status": "Lopend", "deadline": "2026-12-31"},
-        {"actie": "Financieel arrangement verkennen", "eigenaar": "Zorginstituut Nederland", "status": "Gepland", "deadline": "2027-02-01"},
         {"actie": "Patiënteninformatie opstellen", "eigenaar": "Patiëntenvereniging Hoofdpijn", "status": "Gepland", "deadline": "2027-03-15"}
+      ],
+      "controlActionsIntern": [
+        {"actie": "Financieel arrangement verkennen", "eigenaar": "Zorginstituut Nederland", "status": "Gepland", "deadline": "2027-02-01"},
+        {"actie": "Standpunt over pakketopname voorbereiden", "eigenaar": "Zorginstituut Nederland", "status": "Lopend", "deadline": "2027-01-20"}
       ],
       "startStatus": "aanvullende-informatie",
       "participants": [
@@ -41,10 +44,30 @@
       ],
       "formConfig": { "sections": ["fms", "zn", "farma", "patienten"] },
       "secties": {
-        "fms":       { "behandelaar": "m.devries@neurologie.nl" },
-        "zn":        { "behandelaar": "s.bakker@zn.nl" },
-        "farma":     { "behandelaar": "j.jansen@farmabv.nl" },
-        "patienten": { "behandelaar": "p.willems@hoofdpijnvereniging.nl" }
+        "fms": {
+          "behandelaar": "m.devries@neurologie.nl",
+          "plaatsbepaling": "Alleen bij actieve, matige tot ernstige schildoogziekte in expertisecentra.",
+          "ervaring": "Twee centra hebben ervaring opgedaan via compassionate use.",
+          "aandachtspunten": "Gehoorverlies als bijwerking vraagt audiometrische monitoring."
+        },
+        "zn": {
+          "behandelaar": "s.bakker@zn.nl",
+          "plaatsbepaling": "Intramuraal, via de add-on; concentratie van zorg is voorwaarde.",
+          "uitvoerbaarheid": "Uitvoerbaar zodra de behandelcentra zijn aangewezen.",
+          "aandachtspunten": "Kleine patiëntengroep, hoge kosten per behandeling."
+        },
+        "farma": {
+          "behandelaar": "j.jansen@farmabv.nl",
+          "plaatsbepaling": "Eerste gerichte behandeling voor deze indicatie in Nederland.",
+          "levering": "Toelevering verloopt via één productielocatie; allocatie bij schaarste.",
+          "aandachtspunten": "Het kortingspercentage in de prijsafspraak is bedrijfsvertrouwelijk."
+        },
+        "patienten": {
+          "behandelaar": "p.willems@hoofdpijnvereniging.nl",
+          "plaatsbepaling": "Voor patiënten met ernstige klachten die het dagelijks functioneren raken.",
+          "ervaring": "Achterban noemt vermindering van proptosis als belangrijkste uitkomst.",
+          "aandachtspunten": "Reistijd naar een expertisecentrum is voor velen een drempel."
+        }
       }
     }
   }

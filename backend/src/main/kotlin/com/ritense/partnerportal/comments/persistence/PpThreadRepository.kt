@@ -20,6 +20,6 @@ import org.springframework.data.jpa.repository.JpaRepository
 import java.util.UUID
 
 interface PpThreadRepository : JpaRepository<PpThread, UUID> {
-    /** A document has at most one thread — `uq_pp_thread_document` is what makes that true. */
-    fun findByDocumentId(documentId: UUID): PpThread?
+    /** A room has at most one unanchored thread — `uq_pp_thread_room` is what makes that true. */
+    fun findByRoomIdAndFieldKeyIsNull(roomId: UUID): PpThread?
 }

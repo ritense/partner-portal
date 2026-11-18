@@ -17,6 +17,7 @@
 package com.ritense.partnerportal.documents.persistence
 
 import org.springframework.data.jpa.repository.JpaRepository
+import org.springframework.data.jpa.repository.Modifying
 import org.springframework.data.jpa.repository.Query
 import org.springframework.data.repository.query.Param
 import java.util.UUID
@@ -39,4 +40,12 @@ interface PpDocUpdateRepository : JpaRepository<PpDocUpdate, Long> {
     fun hasUpdates(
         @Param("documentId") documentId: UUID,
     ): Boolean
+
+    /** Strictly below the baseline's own `seq`, so a frame that arrived while it was written survives. */
+    @Modifying
+    @Query("DELETE FROM PpDocUpdate u WHERE u.documentId = :documentId AND u.seq < :seq")
+    fun deleteBelow(
+        @Param("documentId") documentId: UUID,
+        @Param("seq") seq: Long,
+    ): Int
 }
