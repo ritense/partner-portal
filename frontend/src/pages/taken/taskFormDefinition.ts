@@ -22,12 +22,16 @@ interface FormComponent {
     [key: string]: unknown
 }
 
-/** The page carries its own Taak afronden / Annuleren, so the form's buttons go. */
+/**
+ * The page carries its own Taak afronden / Annuleren, so the form's buttons go. A file field
+ * lists names without a link: a staged file is not a case file yet, so it has no download.
+ */
 function withoutButtons(components: FormComponent[]): FormComponent[] {
     return components
         .filter((component) => component.type !== 'button')
         .map((component) => ({
             ...component,
+            ...(component.type === 'file' && {uploadOnly: true}),
             ...(component.components && {components: withoutButtons(component.components)}),
             ...(component.columns && {
                 columns: component.columns.map((column) => ({

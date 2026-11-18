@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import {useCallback, useRef, useState} from 'react'
+import {useCallback, useMemo, useRef, useState} from 'react'
 import {Link, useLocation, useNavigate, useParams} from 'react-router-dom'
 import type {Webform} from '@formio/js'
 import {useTranslation} from 'react-i18next'
@@ -25,6 +25,7 @@ import {EmptyState} from '@/components/EmptyState'
 import {ErrorState} from '@/components/ErrorState'
 import {backLink} from '@/pages/taken/backLink'
 import {TaskForm} from '@/pages/taken/TaskForm'
+import {createTaskFileService} from '@/pages/taken/taskFileService'
 import {parseTaskForm} from '@/pages/taken/taskFormDefinition'
 import {taskStatus} from '@/pages/taken/taskStatus'
 import {formatDate} from '@/utils/formatDate'
@@ -45,8 +46,15 @@ export function TaskDetailPage() {
     const formRef = useRef<Webform | null>(null)
     const onFormReady = useCallback((form: Webform) => {
         formRef.current = form
+        // FormIO hands a failed upload to this event as a rejected promise; the row shows it.
+        form.on('fileUploadingEnd', (result: Promise<unknown>) => result.catch(() => undefined))
     }, [])
     const [validating, setValidating] = useState(false)
+    const [pendingUploads, setPendingUploads] = useState(0)
+    const fileService = useMemo(
+        () => createTaskFileService(taskId, t, setPendingUploads),
+        [taskId, t],
+    )
 
     const origin = backLink(location.state)
     const back = (
@@ -93,12 +101,16 @@ export function TaskDetailPage() {
     const formUsable = definition !== null && parseTaskForm(definition) !== null
     const claimErrorKey = claimError(claim.error)
     const submitErrorKey = submitError(submit.error)
-    const busy = validating || submit.isPending
+    const uploading = pendingUploads > 0
+    const busy = validating || submit.isPending || uploading
+    let completeLabel = 'taken.detail.complete'
+    if (busy) completeLabel = 'taken.detail.completing'
+    if (uploading) completeLabel = 'taken.detail.uploading'
     const goBack = () => navigate(origin.to, {state: origin.state})
 
     const onComplete = async () => {
         const form = formRef.current
-        if (!form || busy) return
+        if (!form || busy || isSyncingFiles(form)) return
         setValidating(true)
         let submission: {data: Record<string, unknown>}
         try {
@@ -136,9 +148,7 @@ export function TaskDetailPage() {
                 </Tag>
             </div>
             {meta.length > 0 && <p className="taken-detail__meta">{meta.join(' · ')}</p>}
-            {task.beschrijving && (
-                <p className="taken-detail__description">{task.beschrijving}</p>
-            )}
+            {task.beschrijving && <p className="taken-detail__description">{task.beschrijving}</p>}
             {task.canClaim && (
                 <div className="taken-detail__actions">
                     <Button size="md" onClick={onClaim} disabled={claim.isPending}>
@@ -161,6 +171,7 @@ export function TaskDetailPage() {
                         definition={definition!}
                         readOnly={data.readOnly}
                         onReady={onFormReady}
+                        fileService={task.canSubmit ? fileService : undefined}
                     />
                 ) : (
                     <ErrorState title={t('taken.detail.formError')} />
@@ -178,7 +189,7 @@ export function TaskDetailPage() {
                         )}
                         <div className="taken-detail__form-actions">
                             <Button size="md" onClick={onComplete} disabled={busy}>
-                                {t(busy ? 'taken.detail.completing' : 'taken.detail.complete')}
+                                {t(completeLabel)}
                             </Button>
                             <Button size="md" kind="secondary" onClick={goBack} disabled={busy}>
                                 {t('taken.detail.cancel')}
@@ -206,4 +217,12 @@ function submitError(error: unknown) {
     if (status === 400) return 'taken.detail.submitInvalid'
     if (status === 422) return 'taken.detail.submitRefused'
     return 'taken.detail.submitFailed'
+}
+
+function isSyncingFiles(form: Webform) {
+    let syncing = false
+    form.everyComponent((component: {isSyncing?: boolean}) => {
+        if (component.isSyncing) syncing = true
+    })
+    return syncing
 }

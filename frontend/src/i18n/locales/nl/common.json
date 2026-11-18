@@ -189,6 +189,14 @@
       "submitInvalid": "Het formulier bevat gegevens die niet kunnen worden verwerkt.",
       "submitRefused": "Valtimo heeft het afronden geweigerd. Controleer de gegevens en probeer het opnieuw.",
       "submitFailed": "De taak kon niet worden afgerond. Probeer het later opnieuw.",
+      "uploading": "Bezig met uploaden…",
+      "upload": {
+        "tooLarge": "Het bestand is te groot (maximaal 25 MB).",
+        "wrongType": "Dit bestandstype is niet toegestaan.",
+        "notClaimed": "Pak de taak eerst op.",
+        "gone": "Deze taak is niet meer beschikbaar.",
+        "failed": "Het uploaden is mislukt. Probeer het opnieuw."
+      },
       "notFound": "Deze taak bestaat niet of is niet (meer) voor u beschikbaar."
     },
     "emptyOpen": "U heeft geen open taken.",
