@@ -60,17 +60,11 @@ class ValtimoClientConfig {
     }
 
     /**
-     * The same Valtimo, asked from a thread that has no security context: the scheduled
-     * re-authorization of open editor sockets.
-     *
-     * [valtimoRestClient] cannot serve that call. Its interceptor resolves the principal from
-     * `SecurityContextHolder`, which is empty on a scheduler thread, and the authorized-client
-     * store it reads is reached through the servlet request. So this client has the base URL and
-     * nothing else, and the one caller that uses it — `ValtimoClient.searchCasesAs` — supplies
-     * the bearer token itself, out of the credential the handshake copied onto the socket. There
-     * is no second identity here and no service account: it is still the user's own token, asked
-     * on the user's own behalf, which is the only way the answer means the same thing as the one
-     * the handshake got.
+     * The same Valtimo, asked from a thread with no security context: the scheduled
+     * re-authorization of open editor sockets. [valtimoRestClient] cannot serve that, because its
+     * interceptor resolves the principal from `SecurityContextHolder`. So this client carries
+     * only the base URL, and `ValtimoClient.searchCasesAs` supplies the user's own bearer token
+     * out of the credential the handshake copied onto the socket — no service account.
      */
     @Bean
     fun valtimoBackgroundRestClient(
@@ -80,18 +74,12 @@ class ValtimoClientConfig {
 
     /**
      * For the second hop of a download: the pre-signed URL Valtimo mints, fetched server-side.
+     * Deliberately bare — no base URL, no interceptor, no credential — because the URL carries
+     * its own SigV4 signature and an `Authorization` header beside it is two auth mechanisms.
      *
-     * Deliberately bare — no base URL, no interceptor, no credential. The URL already carries
-     * its own SigV4 signature in the query string, and sending an `Authorization` header
-     * alongside it is how an S3 implementation decides a request has two conflicting auth
-     * mechanisms. The portal holds no bucket credentials and never will; see [ValtimoClient].
-     *
-     * One operational note: the URL names the object store by its compose service name, because
-     * the signature covers the Host header and so the URL cannot be re-pointed. Inside the
-     * network that resolves. On the host (the dev loop) it does not, so `connect-to` sends the
-     * request to the published port as if that were an HTTP proxy: the URL and its Host stay
-     * untouched, only the TCP connection moves — the JVM equivalent of the scripts' `curl
-     * --resolve`.
+     * The URL names the object store by its compose service name and cannot be re-pointed, since
+     * the signature covers the Host header. On the host (the dev loop) `connect-to` moves only the
+     * TCP connection to the published port, like the scripts' `curl --resolve`.
      */
     @Bean
     fun objectStoreRestClient(
@@ -120,11 +108,7 @@ class ValtimoClientConfig {
         }
 
     companion object {
-        /**
-         * The one OIDC registration this app has. Named here rather than spelled as a literal in
-         * three places, because the WebSocket handshake now loads an authorized client by it too
-         * and a typo there would fail closed and silently.
-         */
+        /** Named rather than repeated: the WebSocket handshake loads an authorized client by it. */
         const val REGISTRATION_ID = "keycloak"
     }
 }

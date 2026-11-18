@@ -24,14 +24,10 @@ import java.time.Instant
 import java.util.UUID
 
 /**
- * One committed version of one live document.
- *
- * Like [PpDocument] it holds no bytes: the snapshot is a file on the case in Valtimo, registered
- * through the same sign → PUT → register → attach choreography an upload uses, and
- * [valtimoResourceId] is the only way back to it. That is deliberate — a version that lived only
- * in the portal would be invisible to the system of record, and the whole reason to have a
- * `Versie vastleggen` button rather than just a CRDT is that somebody outside the portal can read
- * what was agreed.
+ * One committed version of one live document. Like [PpDocument] it holds no bytes: the snapshot
+ * is a file on the case in Valtimo and [valtimoResourceId] is the way back to it. A version that
+ * lived only in the portal would be invisible to the system of record, which is the whole reason
+ * for a `Versie vastleggen` button rather than just a CRDT.
  */
 @Entity
 @Table(name = "pp_document_version")

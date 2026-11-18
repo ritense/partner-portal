@@ -22,13 +22,11 @@ import org.springframework.security.oauth2.client.OAuth2AuthorizedClient
 /**
  * Who opened a socket, and the credential that can still ask Valtimo about them once the request
  * that opened it is gone: **a copy of the user's OAuth2 tokens, held in memory for as long as
- * their editor is open.** A scheduled task has no request and no security context, so without
- * this it could ask Valtimo nothing at all.
+ * their editor is open.** A scheduled task has no request and no security context without it.
  *
- * Two consequences worth knowing. The refreshed client is deliberately not written back into the
- * authorized-client store — the realm's `revokeRefreshToken: false` is what makes the two
- * independent refresh paths safe side by side. And refreshing renews the user's Keycloak SSO
- * session, so an editor left open keeps them logged in past the 30-minute idle timeout.
+ * The refreshed client is deliberately not written back into the authorized-client store; the
+ * realm's `revokeRefreshToken: false` is what makes the two refresh paths safe side by side.
+ * Refreshing also renews the Keycloak SSO session, so an open editor keeps someone signed in.
  */
 class SocketIdentity(
     val username: String,

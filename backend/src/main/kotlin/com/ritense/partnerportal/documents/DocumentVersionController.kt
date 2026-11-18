@@ -27,12 +27,9 @@ interface DocumentVersionApi :
     CommitDocumentVersion.Handler
 
 /**
- * The version dropdown's read, and the button that fills it.
- *
  * Unlike the upload, both of these fit in the contract: the body is HTML in a JSON field rather
- * than bytes on the wire, so Wirespec's hard-coded `application/json` is the right content type
- * for once. A snapshot's *bytes* are read back through the ordinary download endpoint, because a
- * committed version is a file on the case like any other.
+ * than bytes on the wire. A snapshot's bytes are read back through the download endpoint, because
+ * a committed version is a file on the case like any other.
  */
 @RestController
 class DocumentVersionController(

@@ -21,13 +21,9 @@ import java.util.UUID
 
 interface PpMessageRepository : JpaRepository<PpMessage, UUID> {
     /**
-     * The whole thread, oldest first — the only read the panel makes.
-     *
-     * Unpaged on purpose: a document-level thread in this portal is a handful of remarks, the
-     * panel scrolls rather than pages, and the unread count is derived from the same list, so
-     * fetching it whole is one query instead of two plus a cursor. `id` breaks ties, because two
-     * comments posted in the same microsecond must still have a stable order on every reader's
-     * screen.
+     * The whole thread, oldest first. Unpaged on purpose: the panel scrolls rather than pages and
+     * the unread count is derived from the same list. `id` breaks ties, so two comments posted in
+     * the same microsecond still have a stable order on every reader's screen.
      */
     fun findAllByThreadIdOrderByCreatedOnAscIdAsc(threadId: UUID): List<PpMessage>
 }

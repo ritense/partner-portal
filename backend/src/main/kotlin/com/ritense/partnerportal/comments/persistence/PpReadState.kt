@@ -25,30 +25,20 @@ import java.io.Serializable
 import java.util.UUID
 
 /**
- * How far one person has read one thread.
- *
- * A marker rather than a counter: storing "3 unread" would be a number that is wrong for
- * everybody else and goes stale the moment anyone writes. [lastReadMessageId] is a fact about
- * what this reader saw, and the count is derived from it — which also means a comment posted
- * while the panel was open never shows as unread to the person who was looking at it.
+ * How far one person has read one thread. A marker rather than a counter: "3 unread" would be
+ * wrong for everybody else and stale the moment anyone writes, whereas [lastReadMessageId] is a
+ * fact about what this reader saw and the count is derived from it.
  */
 @Entity
 @Table(name = "pp_read_state")
 class PpReadState(
     @EmbeddedId
     val id: Key,
-    /**
-     * The newest message this reader had on screen, or `null` if they have opened the thread
-     * while it was empty. Everything after it, by somebody else, is unread.
-     */
+    /** The newest message this reader saw; everything after it, by somebody else, is unread. */
     @Column(name = "last_read_message_id")
     val lastReadMessageId: UUID? = null,
 ) {
-    /**
-     * The composite primary key the baseline migration declared, `(username, thread_id)`. An
-     * `@Embeddable` rather than an `@IdClass` because it is the only composite key in the
-     * repository and this keeps the shape in one place.
-     */
+    /** The baseline migration's composite key, `(username, thread_id)`. */
     @Embeddable
     data class Key(
         @Column(name = "username", nullable = false)
@@ -57,10 +47,7 @@ class PpReadState(
         val threadId: UUID = ZERO,
     ) : Serializable {
         private companion object {
-            /**
-             * JPA needs a no-arg constructor for an `@Embeddable`, and Kotlin gives it one only
-             * if every parameter has a default. Neither default is ever a real key.
-             */
+            /** Only so Kotlin generates the no-arg constructor JPA needs; never a real key. */
             private val ZERO: UUID = UUID(0, 0)
 
             private const val serialVersionUID: Long = 1L

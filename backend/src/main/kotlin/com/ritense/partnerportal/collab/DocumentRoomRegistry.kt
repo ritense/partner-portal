@@ -53,17 +53,14 @@ class DocumentRoomRegistry {
     fun occupants(documentId: UUID): Set<WebSocketSession> = rooms[documentId].orEmpty()
 
     /**
-     * Every room as it stands right now, copied. The re-authorization pass calls Valtimo and then
-     * closes sockets, which mutates the very sets it walks, so it must not hold a view onto the
-     * live map. A stale snapshot is fine: anything that joined since was authorized at its own
-     * handshake.
+     * Copied, because the re-authorization pass closes sockets and so mutates the very sets it
+     * walks. A stale snapshot is fine: anything that joined since was authorized at its handshake.
      */
     fun snapshot(): Map<UUID, Set<WebSocketSession>> = rooms.mapValues { (_, sessions) -> sessions.toSet() }
 
     /**
-     * Sends to everyone in the room except [except], which for a relayed frame is the sender —
-     * Yjs clients already applied their own update locally. It is `null` for a frame the server
-     * originated, which everybody wants. A send that fails drops that one socket and nothing else.
+     * [except] is the sender on a relayed frame (Yjs clients already applied their own update) and
+     * `null` on a frame the server originated. A failed send drops that one socket, nothing else.
      */
     fun broadcast(
         documentId: UUID,

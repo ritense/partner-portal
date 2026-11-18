@@ -25,29 +25,14 @@ import org.springframework.web.socket.WebSocketSession
 import java.util.UUID
 
 /**
- * The socket that keeps proving itself.
+ * A socket is authorized once, at the upgrade, and then lives for as long as somebody leaves the
+ * editor open. This sweep bounds that: a user removed from a case's `participants` keeps seeing
+ * live edits for at most one interval rather than until they close the tab.
  *
- * Every request under `/api` re-proves the session, and an expired one produces the 401 the SPA
- * acts on. A WebSocket has no equivalent: it is authorized once, during the upgrade, and
- * then lives for as long as somebody leaves the editor open. That is the one place this design is
- * weaker than the request/response app it grew out of, and this is the thing that bounds it — a
- * user removed from a case's `participants` keeps seeing live edits and presence for at most one
- * interval, rather than until they close the tab.
- *
- * The budget it has to respect is the reason this is a scheduled sweep and not a check in the
- * typing path: Valtimo is touched **zero times per update frame**, and a room of three people
- * typing costs three calls every five minutes, not three per keystroke. One call per distinct
- * user, not per socket — two tabs are one person.
- *
- * It is a bound, not a guarantee, and the backstop is unchanged: `Versie vastleggen` registers
- * through Valtimo, where PBAC is applied in SQL, so nothing a lapsed user typed inside the window
- * can reach the system of record.
- *
- * Two close codes, not one, because the pass can fail for two unrelated reasons. 1008 means "you
- * are off this case"; 4401 means "we can no longer prove who you are", which the browser answers
- * by signing in again — see [SocketVerdict]. Conflating them would tell someone whose session
- * merely expired that they had lost access to the document, and leave them reading that sentence
- * instead of logging back in.
+ * A scheduled pass rather than a check in the typing path, so Valtimo is touched zero times per
+ * update frame — one call per distinct user per interval, not per socket and not per keystroke.
+ * It is a bound rather than a guarantee; the backstop is that `Versie vastleggen` registers
+ * through Valtimo, where PBAC is applied in SQL.
  */
 @Component
 class CollabReauthorizer(
@@ -55,10 +40,7 @@ class CollabReauthorizer(
     private val documents: PpDocumentRepository,
     private val authorization: SocketAuthorization,
 ) {
-    /**
-     * `fixedDelay`, not `fixedRate`: a pass that runs long because Valtimo is slow must not have
-     * the next one queued up behind it.
-     */
+    /** `fixedDelay`, so a pass that runs long does not have the next one queued up behind it. */
     @Scheduled(
         fixedDelayString = "\${partnerportal.collab.reauthorize-interval}",
         initialDelayString = "\${partnerportal.collab.reauthorize-interval}",
@@ -82,8 +64,8 @@ class CollabReauthorizer(
                 ?.caseId
                 ?.toString()
         if (caseId == null) {
-            // The document row is gone — the demo reset truncates these — so there is no case to
-            // ask about and nothing left to authorize against.
+            // The document row is gone (the demo reset truncates these), so there is no case to
+            // ask about.
             close(sessions, YRelayHandler.DENIED, "document $documentId no longer exists")
             return
         }
@@ -91,9 +73,8 @@ class CollabReauthorizer(
         sessions.groupBy { it.identity()?.username }.forEach { (username, theirSockets) ->
             val identity = theirSockets.firstNotNullOfOrNull { it.identity() }
             if (identity == null) {
-                // No credential was captured at the handshake, so this user cannot be re-asked
-                // about. Not a denial — nothing here says they are off the case — but not a free
-                // pass either: signing in again produces a session this *can* ask with.
+                // No credential was captured, so this user cannot be re-asked about. Not a denial,
+                // but not a free pass: signing in again produces a session this *can* ask with.
                 close(theirSockets, YRelayHandler.EXPIRED, "no credential for ${username ?: "an unnamed socket"}")
                 return@forEach
             }

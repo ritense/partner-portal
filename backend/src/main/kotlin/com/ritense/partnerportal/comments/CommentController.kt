@@ -29,11 +29,8 @@ interface CommentApi :
     MarkDocumentCommentsRead.Handler
 
 /**
- * The Opmerkingen panel's three calls. All of them fit the contract — a comment is text in a JSON
- * field, which is the one thing Wirespec's hard-coded `application/json` is exactly right for.
- *
- * The read marker is a POST with an empty request body and a small response rather than a 204,
- * because the panel uses what comes back to clear its own badge without a second round trip.
+ * The Opmerkingen panel's three calls. The read marker answers with a body rather than a 204
+ * because the panel uses what comes back to clear its badge without a second round trip.
  */
 @RestController
 class CommentController(

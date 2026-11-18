@@ -34,14 +34,11 @@ import java.util.UUID
 /**
  * Everything that has to be decided while the upgrade is still an HTTP request. This is the last
  * moment a Valtimo call can borrow the user's token: the handshake runs through the servlet filter
- * chain, so `SecurityContextHolder` is populated, whereas every later callback is a bare container
- * thread. The credential is also *copied* here, for [CollabReauthorizer] to re-ask with later —
- * see [SocketIdentity] for what that costs.
+ * chain, whereas every later callback is a bare container thread. The credential is also *copied*
+ * here, for [CollabReauthorizer] to re-ask with later — see [SocketIdentity] for what that costs.
  *
- * **The `Origin` check below is the socket's only CSRF defence.** CSRF protection covers non-GET
- * requests and a WebSocket handshake is a GET, while the session cookie is `SameSite=Lax` and so
- * is sent on top-level navigations. Without it a page on another origin could open this socket
- * with the user's own session and read every keystroke in the room.
+ * **The `Origin` check is the socket's only CSRF defence**, because a handshake is a GET and the
+ * session cookie is `SameSite=Lax`.
  */
 class CollabHandshakeInterceptor(
     private val sessions: DocumentSessionService,
@@ -56,8 +53,7 @@ class CollabHandshakeInterceptor(
         attributes: MutableMap<String, Any>,
     ): Boolean {
         // Browsers always send Origin on a handshake, so a mismatched one is a cross-site page. An
-        // absent one is not a browser (the smoke and integration tests) and still has to present a
-        // valid session cookie, which no cross-site attacker can read.
+        // absent one is not a browser and still has to present a session cookie.
         val origin = request.headers.origin
         if (origin != null && origin != allowedOrigin) {
             logger.warn { "Refusing a WebSocket handshake from origin $origin" }
@@ -73,8 +69,8 @@ class CollabHandshakeInterceptor(
 
         attributes[ATTR_DOCUMENT_ID] = documentId
         attributes[ATTR_USERNAME] = request.principal?.name.orEmpty()
-        // Recorded rather than enforced here: a refused handshake is an opaque failed upgrade,
-        // and the browser deserves a close code it can act on. YRelayHandler closes with 1008.
+        // Recorded rather than enforced here: a refused handshake is an opaque failed upgrade, so
+        // YRelayHandler closes with 1008 instead, which the browser can act on.
         attributes[ATTR_AUTHORIZED] = sessions.mayEdit(documentId)
         identityOf(request)?.let { attributes[ATTR_IDENTITY] = it }
         return true
@@ -82,12 +78,8 @@ class CollabHandshakeInterceptor(
 
     /**
      * The user's authorized client, lifted out of the request so a scheduled thread can still
-     * speak for them.
-     *
-     * In practice this never comes back null on a socket that was authorized: `mayEdit` above
-     * called Valtimo with this very credential a line earlier, so if that worked, it is here. The
-     * null branch is therefore not a tolerated gap — [CollabReauthorizer] closes a socket it
-     * cannot re-ask about, which is the only answer that is not a guess.
+     * speak for them. Null is not a tolerated gap: [CollabReauthorizer] closes a socket it cannot
+     * re-ask about.
      */
     private fun identityOf(request: ServerHttpRequest): SocketIdentity? {
         val servletRequest = (request as? ServletServerHttpRequest)?.servletRequest ?: return null
