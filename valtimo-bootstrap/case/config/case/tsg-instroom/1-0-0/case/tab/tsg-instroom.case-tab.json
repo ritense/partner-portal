@@ -1,5 +1,6 @@
 [
     {"key": "gegevens", "name": "Gegevens", "type": "widgets", "contentKey": "gegevens", "showTasks": false},
-    {"key": "documenten", "name": "Documenten", "type": "custom", "contentKey": "documenten", "showTasks": false},
-    {"key": "summary", "name": "Samenvatting", "type": "standard", "contentKey": "summary", "showTasks": true}
+    {"key": "documenten", "name": "Documenten", "type": "standard", "contentKey": "documents", "showTasks": false},
+    {"key": "summary", "name": "Samenvatting", "type": "standard", "contentKey": "summary", "showTasks": true},
+    {"key": "taken", "name": "Taken", "type": "widgets", "contentKey": "taken", "showTasks": false}
 ]

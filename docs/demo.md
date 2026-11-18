@@ -64,8 +64,8 @@ Then:
   Nederland). Not two tabs — two profiles, so both sessions are live at once and the two people in
   the document are genuinely two people.
 - Have a third window on Valtimo at `http://localhost:4200`, logged in as `admin`.
-- Have a terminal open. Section 5 uses it for one command, and that command is the only honest way
-  to show the file turning up on the Valtimo side (see the note there).
+- Have a terminal open. Section 10 uses it to show a task's answers in Valtimo's database, and
+  section 6 has an optional API call for the files.
 
 | | URL | Login |
 |---|---|---|
@@ -169,10 +169,12 @@ Back in Jansen's window, click **Velatrimab – niet-kleincellig longcarcinoom**
 Above the tabs: breadcrumb, title, zaaknummer, status tag, and the `Betrokken:` line naming each
 organisation with its role.
 
-Worth one sentence, because it is the join between the two halves of this demo: **Documenten is one
-of Valtimo's tabs**, configured next to *Gegevens* and *Samenvatting* and filtered by the same
-permission model section 4 just showed. The portal does not decide that this tab exists — it only
-knows how to draw it.
+Worth one sentence, because it is the join between the two halves of this demo: **Documenten is
+Valtimo's own Documents tab**, configured next to *Gegevens*, *Samenvatting* and *Taken* and
+filtered by the same permission model section 4 just showed. Valtimo draws its file list for it; the
+portal draws the collaborative Documenten over the same files. *Taken* is a widgets tab holding one
+custom widget the portal draws as the task cards. The portal does not decide that these tabs exist —
+it only knows how to draw them.
 
 The table is the files on this case **in Valtimo** — `Naam`, `Status`, `Versie`,
 `Laatst gewijzigd door`, `Datum`:
@@ -209,11 +211,11 @@ different person, same registry.
 > Valtimo told it to, and registered the result against the case. It holds no bucket credentials
 > and it cannot name an object."
 
-If someone asks for the other direction — a file put on the case by ZIN, appearing in the portal —
-the honest answer is a terminal, not a screen. **Valtimo's own UI has no Documents screen in this
-stack**: that screen is backed by the ZGW/Documenten API path, which is a slice we deliberately did
-not stand up. The registry really is shared; Valtimo simply has no page for it here. Show it as an
-API call instead:
+Now the Valtimo window: open the same case and its **Documenten** tab. *Gerelateerde documenten*
+lists the file Jansen just added, next to the seeded ones, with Jansen's username under *Created by*.
+That is Valtimo's own documents component on the same registry — not a copy, not a sync.
+
+If you would rather show it without a screen, the same list is one API call:
 
 ```bash
 TOKEN=$(curl -s -d client_id=valtimo-console -d grant_type=password \
@@ -394,9 +396,10 @@ Pick one and do it live:
   field — say *Betrokkenen* on `doc:participants`. Reload the case in the portal: the field is
   there, in the position you gave it.
 - **Rename or reorder a tab.** Under **Tabs**, rename *Gegevens* or move *Samenvatting* first.
-  Reload: the tab bar follows, and the first tab becomes the one a case opens on. **Documenten is
-  one of those tabs**, configured in exactly the same place — hide it for a role and it is gone
-  from the portal, because the portal never decided it was there.
+  Reload: the tab bar follows, and the first tab becomes the one a case opens on. **Documenten and
+  Taken are two of those tabs** — Valtimo's own Documents tab and a widgets tab — configured in
+  exactly the same place: hide one for a role and it is gone from the portal, because the portal
+  never decided it was there.
 
 > "Nothing was rebuilt and nothing was redeployed. A functional administrator at ZIN does this,
 > not a developer, and not in a release."
@@ -550,9 +553,10 @@ Say these before you're caught by them. Each was a decision, not an omission.
 
 **Around it**
 
-- **No Documents tab in Valtimo's own UI.** The registry is shared and the round trip is real
-  (section 6), but Valtimo's screen for files is backed by the ZGW/Documenten API, which this stack
-  does not run.
+- **Valtimo's Taken tab is empty.** In Valtimo's own UI the Taken tab says *"Het maatwerkcomponent
+  dat voor deze widget is geconfigureerd, is niet beschikbaar"*: the custom widget is drawn by the
+  portal only, and the stock Valtimo image has no component for it. ZIN sees tasks under **Taken**
+  in Valtimo's main menu instead.
 - **No notifications.** The bell has no count, on purpose — a fake number is a question you can't
   answer.
 - **No persona switcher.** Two browser profiles instead, which shows two partners at once rather

@@ -323,5 +323,21 @@
                 }
             }
         ]
+    },
+    {
+        "key": "taken",
+        "widgets": [
+            {
+                "key": "taken",
+                "type": "custom",
+                "title": "Taken",
+                "width": 4,
+                "highContrast": false,
+                "properties": {
+                    "componentKey": "taken",
+                    "componentValue": {}
+                }
+            }
+        ]
     }
 ]

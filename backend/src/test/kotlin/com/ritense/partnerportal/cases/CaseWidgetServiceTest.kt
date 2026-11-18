@@ -82,7 +82,9 @@ class CaseWidgetServiceTest {
                   "widgets": [
                     { "type": "divider", "key": "aanvraag", "title": "Aanvraag", "width": 4 },
                     { "type": "text", "key": "toelichting", "title": "Toelichting", "width": 2,
-                      "properties": { "content": "Tekst" } }
+                      "properties": { "content": "Tekst" } },
+                    { "type": "custom", "key": "taken", "title": "Taken", "width": 4,
+                      "properties": { "componentKey": "taken", "componentValue": {} } }
                   ]
                 }
                 """.trimIndent(),
@@ -91,7 +93,7 @@ class CaseWidgetServiceTest {
 
         val result = service.widgetTab("doc-1", "gegevens")
 
-        result.widgets.map { it.data } shouldBe listOf("null", "null")
+        result.widgets.map { it.data } shouldBe listOf("null", "null", "null")
         result.widgets.first().icon shouldBe null
         verify(valtimo, never()).widgetData(any(), any(), any())
     }

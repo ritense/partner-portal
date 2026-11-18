@@ -219,17 +219,30 @@ else
         failures=$((failures + 1))
     fi
 
-    # …and the Documenten tab, which is a `custom` tab in the same Valtimo configuration rather
-    # than something the frontend hardcodes. If this fails, the portal has silently gone back to
-    # deciding its own tabs and PBAC no longer governs which ones a partner gets.
+    # …and the Documenten tab, which is Valtimo's own Documents tab (`standard`, `documents`) in the
+    # same configuration rather than something the frontend hardcodes. If this fails, the portal has
+    # silently gone back to deciding its own tabs and PBAC no longer governs which ones a partner gets.
     if python3 -c 'import sys, json
 tabs = {t["key"]: t for t in json.load(open(sys.argv[1]))["tabs"]}
 tab = tabs.get("documenten")
-sys.exit(0 if tab and tab["tabType"] == "custom" and tab["contentKey"] == "documenten" else 1)' \
+sys.exit(0 if tab and tab["tabType"] == "standard" and tab["contentKey"] == "documents" else 1)' \
         "$jar_dir/last.json"; then
-        echo "✓ case detail lists the documenten tab, as a Valtimo custom tab"
+        echo "✓ case detail lists the documenten tab, as Valtimo's standard documents tab"
     else
-        echo "✗ case detail does not list a custom documenten tab"
+        echo "✗ case detail does not list documenten as a standard documents tab"
+        failures=$((failures + 1))
+    fi
+
+    # The Taken tab is configured the same way: a `widgets` tab Valtimo hands over, not one the
+    # portal appends.
+    if python3 -c 'import sys, json
+tabs = {t["key"]: t for t in json.load(open(sys.argv[1]))["tabs"]}
+tab = tabs.get("taken")
+sys.exit(0 if tab and tab["tabType"] == "widgets" else 1)' \
+        "$jar_dir/last.json"; then
+        echo "✓ case detail lists the taken tab, as a Valtimo widgets tab"
+    else
+        echo "✗ case detail does not list a widgets taken tab"
         failures=$((failures + 1))
     fi
 
@@ -240,6 +253,19 @@ sys.exit(0 if tab and tab["tabType"] == "custom" and tab["contentKey"] == "docum
         echo "✓ case detail carries its participants"
     else
         echo "✗ case detail carries no participants"
+        failures=$((failures + 1))
+    fi
+
+    # The Taken tab holds one Valtimo `custom` widget whose componentKey the portal draws as the
+    # case's task cards.
+    if [ "$(fetch_status "$detail_owner" "/api/v1/cases/$foreign_id/widget-tabs/taken")" = "200" ] &&
+        python3 -c 'import sys, json
+w = json.load(open(sys.argv[1]))["widgets"]
+sys.exit(0 if any(x["widgetType"] == "custom" and json.loads(x["properties"]).get("componentKey") == "taken" for x in w) else 1)' \
+            "$jar_dir/last.json"; then
+        echo "✓ the taken widgets tab holds the custom taken widget"
+    else
+        echo "✗ the taken widgets tab does not hold a custom taken widget"
         failures=$((failures + 1))
     fi
 

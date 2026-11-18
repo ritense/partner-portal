@@ -21,16 +21,13 @@ import {Breadcrumbs} from '@/components/Breadcrumbs'
 import {EmptyState} from '@/components/EmptyState'
 import {carbonTagType} from '@/pages/dossiers/statusTag'
 import {CaseTabPanel} from '@/pages/case-detail/CaseTabPanel'
-import {TAKEN_TAB} from '@/pages/case-detail/portalTabs'
 
 /**
  * The case detail screen: breadcrumb, header, and a tab bar that is Valtimo's.
  *
- * All tabs but one come from Valtimo. `CaseDetailDto.tabs` is the case-tab configuration Valtimo
- * holds for this case definition, which it filters by the caller's `CaseTab` view permission —
- * so what a partner sees is governed by PBAC rather than by a list in the frontend. The one
- * exception is Taken, which the portal appends itself so that every case has one, whatever is
- * configured. Each tab is dispatched on its `tabType`/`contentKey` by `CaseTabPanel`; a type the
+ * Every tab comes from Valtimo. `CaseDetailDto.tabs` is the case-tab configuration Valtimo holds
+ * for this case definition, which it filters by the caller's `CaseTab` view permission — so what
+ * a partner sees is governed by PBAC rather than by a list in the frontend. Each tab is dispatched on its `tabType`/`contentKey` by `CaseTabPanel`; a type the
  * portal has no renderer for says so rather than rendering an empty frame.
  *
  * Which tab is open lives in `?tab=<key>`, so a tab is a link somebody can send. The document
@@ -87,12 +84,7 @@ export function CaseDetailPage() {
         )
     }
 
-    // The portal's own tab claims its key: a Valtimo tab configured as `taken` would make
-    // `?tab=taken` ambiguous, so that one gives way.
-    const tabs = [
-        ...data.tabs.filter((tab) => tab.key !== TAKEN_TAB.key),
-        {...TAKEN_TAB, name: t('caseDetail.tabs.taken')},
-    ]
+    const tabs = data.tabs
     const activeIndex = Math.max(
         0,
         tabs.findIndex((tab) => tab.key === params.get('tab')),

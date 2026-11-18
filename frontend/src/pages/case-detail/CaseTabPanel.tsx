@@ -17,8 +17,6 @@ import {useTranslation} from 'react-i18next'
 import type {CaseTabDto} from '@/api/generated/models/caseTabDto'
 import {EmptyState} from '@/components/EmptyState'
 import {DocumentsTab} from '@/pages/case-detail/DocumentsTab'
-import {TasksTab} from '@/pages/case-detail/TasksTab'
-import {TAKEN_TAB} from '@/pages/case-detail/portalTabs'
 import {WidgetsTabPanel} from '@/pages/case-detail/WidgetsTabPanel'
 
 interface CaseTabPanelProps {
@@ -28,15 +26,10 @@ interface CaseTabPanelProps {
 }
 
 /**
- * The portal's `contentKey` for the collaborative Documenten tab.
- *
- * It is a `custom` tab in Valtimo's case-tab configuration, not a `standard`/`documents` one.
- * That is deliberate: `standard`/`documents` is Valtimo's *own* Documenten tab, and Valtimo
- * seeds a tab with exactly that shape ("Files") when a case definition is deployed — dispatching
- * on it would render this panel twice. `custom` is accepted by the importer and comes back
- * through `GET /api/v1/document/{id}/tab` unchanged; verified against the running 13.53.0.
+ * Valtimo's own Documenten tab (`standard`, contentKey `documents`). Valtimo draws its documents
+ * component for it; the portal draws the collaborative Documenten over the same files.
  */
-const DOCUMENTS_CONTENT_KEY = 'documenten'
+const DOCUMENTS_CONTENT_KEY = 'documents'
 
 /**
  * One tab of the case detail screen, dispatched on what Valtimo says it is.
@@ -51,14 +44,9 @@ export function CaseTabPanel({caseId, tab, active}: CaseTabPanelProps) {
     switch (tab.tabType) {
         case 'widgets':
             return <WidgetsTabPanel caseId={caseId} tabKey={tab.key} active={active} />
-        case 'custom':
+        case 'standard':
             if (tab.contentKey === DOCUMENTS_CONTENT_KEY) {
                 return <DocumentsTab caseId={caseId} />
-            }
-            return <EmptyState title={t('caseDetail.tabs.unsupported')} />
-        case 'portal':
-            if (tab.contentKey === TAKEN_TAB.contentKey) {
-                return <TasksTab caseId={caseId} />
             }
             return <EmptyState title={t('caseDetail.tabs.unsupported')} />
         default:
