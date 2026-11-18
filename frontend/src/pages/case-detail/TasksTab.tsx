@@ -111,9 +111,16 @@ function OpenTaskCard({task}: {task: TaskRowDto}) {
                 {meta && <div className="case-tasks__meta">{meta}</div>}
             </div>
             <div className="case-tasks__status">
-                <Tag type={tagType} size="sm">
-                    {t(`taken.status.${key}`)}
-                </Tag>
+                <div className="case-tasks__tags">
+                    {!task.canClaim && !task.canSubmit && (
+                        <Tag type="gray" size="sm">
+                            {t('caseDetail.taken.alleenInzien')}
+                        </Tag>
+                    )}
+                    <Tag type={tagType} size="sm">
+                        {t(`taken.status.${key}`)}
+                    </Tag>
+                </div>
                 {task.assignee && (
                     <div className="case-tasks__meta">
                         {t('taken.opgepaktDoor', {naam: task.assignee})}

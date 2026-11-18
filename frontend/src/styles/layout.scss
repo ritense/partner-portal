@@ -403,6 +403,11 @@
     text-align: right;
   }
 
+  &__tags {
+    display: flex;
+    gap: 0.5rem;
+  }
+
   &__empty {
     color: var(--pp-text-muted);
     margin: 0;

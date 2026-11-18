@@ -42,6 +42,7 @@
       "afgerondOp": "Afgerond op {{datum}}",
       "emptyOpen": "Er zijn geen open taken voor dit dossier.",
       "emptyAfgerond": "Er zijn nog geen taken afgerond.",
+      "alleenInzien": "Alleen inzien",
       "error": "De taken van dit dossier konden niet worden geladen."
     },
     "widgets": {
