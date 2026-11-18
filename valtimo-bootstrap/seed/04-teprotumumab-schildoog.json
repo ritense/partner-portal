@@ -42,7 +42,12 @@
         { "naam": "Zorgverzekeraars Nederland", "rol": "zorgverzekeraar" },
         { "naam": "Patiëntenvereniging Hoofdpijn", "rol": "patiëntenorganisatie" }
       ],
-      "formConfig": { "sections": ["fms", "zn", "farma", "patienten"] },
+      "formConfig": { "sections": ["fms", "zn", "farma", "patienten"], "taken": ["startStopcriteria", "budgetimpact", "patientervaringen"] },
+      "deadlines": {
+        "startStopcriteria": 20,
+        "budgetimpact": 20,
+        "patientervaringen": -5
+      },
       "secties": {
         "fms": {
           "behandelaar": "m.devries@neurologie.nl",

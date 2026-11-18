@@ -27,15 +27,10 @@ interface CaseTabPanelProps {
 }
 
 /**
- * The portal's `contentKey` for the collaborative Documenten tab.
- *
- * It is a `custom` tab in Valtimo's case-tab configuration, not a `standard`/`documents` one.
- * That is deliberate: `standard`/`documents` is Valtimo's *own* Documenten tab, and Valtimo
- * seeds a tab with exactly that shape ("Files") when a case definition is deployed — dispatching
- * on it would render this panel twice. `custom` is accepted by the importer and comes back
- * through `GET /api/v1/document/{id}/tab` unchanged; verified against the running 13.53.0.
+ * Valtimo's own Documenten tab (`standard`, contentKey `documents`). Valtimo draws its documents
+ * component for it; the portal draws the collaborative Documenten over the same files.
  */
-const DOCUMENTS_CONTENT_KEY = 'documenten'
+const DOCUMENTS_CONTENT_KEY = 'documents'
 
 // `custom`, because a `formio` tab would need a renderer neither half of this project has.
 const FORM_CONTENT_KEY = 'risicoduiding'
@@ -53,10 +48,12 @@ export function CaseTabPanel({caseId, tab, active}: CaseTabPanelProps) {
     switch (tab.tabType) {
         case 'widgets':
             return <WidgetsTabPanel caseId={caseId} tabKey={tab.key} active={active} />
-        case 'custom':
+        case 'standard':
             if (tab.contentKey === DOCUMENTS_CONTENT_KEY) {
                 return <DocumentsTab caseId={caseId} />
             }
+            return <EmptyState title={t('caseDetail.tabs.unsupported')} />
+        case 'custom':
             if (tab.contentKey === FORM_CONTENT_KEY) {
                 return <FormTabPanel caseId={caseId} />
             }

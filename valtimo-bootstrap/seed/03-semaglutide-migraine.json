@@ -38,7 +38,11 @@
         { "naam": "Farma BV", "rol": "farmaceut" },
         { "naam": "Patiëntenvereniging Hoofdpijn", "rol": "patiëntenorganisatie" }
       ],
-      "formConfig": { "sections": ["farma", "patienten"] },
+      "formConfig": { "sections": ["farma", "patienten"], "taken": ["aanvullendeInformatie", "patientervaringen"] },
+      "deadlines": {
+        "aanvullendeInformatie": 3,
+        "patientervaringen": 12
+      },
       "secties": {
         "farma": {
           "behandelaar": "j.jansen@farmabv.nl",

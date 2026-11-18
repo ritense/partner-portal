@@ -41,7 +41,6 @@
     "tabsLabel": "Onderdelen van dit dossier",
     "tabs": {
       "label": "Dossieronderdelen",
-      "empty": "Er zijn voor dit dossier geen onderdelen beschikbaar.",
       "unsupported": "Dit onderdeel is niet beschikbaar in het Partnerportaal.",
       "gegevens": "Gegevens",
       "voortgang": "Voortgang",
@@ -50,6 +49,19 @@
       "documenten": "Documenten",
       "taken": "Taken",
       "gesprek": "Gesprek"
+    },
+    "taken": {
+      "open": "Open taken",
+      "afgerond": "Afgerond",
+      "voorUiterlijk": "Voor {{voor}}, uiterlijk {{datum}}",
+      "voor": "Voor {{voor}}",
+      "uiterlijk": "Uiterlijk {{datum}}",
+      "afgerondOpDoor": "Afgerond op {{datum}} door {{door}}",
+      "afgerondOp": "Afgerond op {{datum}}",
+      "emptyOpen": "Er zijn geen open taken voor dit dossier.",
+      "emptyAfgerond": "Er zijn nog geen taken afgerond.",
+      "alleenInzien": "Alleen inzien",
+      "error": "De taken van dit dossier konden niet worden geladen."
     },
     "widgets": {
       "notFound": "Dit onderdeel is niet beschikbaar.",
@@ -204,6 +216,70 @@
       "deniedBody": "U bent geen betrokkene bij dit dossier. Neem contact op met Zorginstituut Nederland als dit niet klopt.",
       "loadTitle": "Er ging iets mis bij het laden van dit dossier.",
       "loadBody": "Probeer het later opnieuw."
+    }
+  },
+  "taken": {
+    "title": "Mijn taken",
+    "columns": {
+      "taak": "Taak", "dossier": "Dossier", "voor": "Voor", "uiterlijk": "Uiterlijk", "status": "Status"
+    },
+    "status": { "open": "Open", "verlopen": "Verlopen", "afgerond": "Afgerond" },
+    "filters": {
+      "status": "Status", "statusAlle": "Alle",
+      "voor": "Voor", "voorAll": "Alle organisaties",
+      "soort": "Soort dossier", "soortAll": "Alle dossiers"
+    },
+    "opgepaktDoor": "Opgepakt door {{naam}}",
+    "afgerondOp": "Afgerond op {{datum}}",
+    "count_one": "{{count}} taak",
+    "count_other": "{{count}} taken",
+    "detail": {
+      "back": "Terug naar taken",
+      "backToCase": "Terug naar dossier",
+      "uiterlijk": "Uiterlijk {{datum}}",
+      "voor": "Voor {{voor}}",
+      "error": "De taak kon niet worden geladen.",
+      "formError": "Het formulier van deze taak kan niet worden getoond.",
+      "section": {
+        "title": "Afronden via Risicoduiding",
+        "body": "Deze taak heeft geen eigen formulier: hij wordt afgerond als het Risicoduiding-formulier van het dossier wordt vastgesteld.",
+        "open": "Naar Risicoduiding"
+      },
+      "readOnly": {
+        "title": "Alleen inzien",
+        "claimable": "Pak de taak op om het formulier in te vullen.",
+        "heldBy": "Deze taak is opgepakt door {{naam}}. U kunt hem bekijken maar niet uitvoeren.",
+        "otherOrganisation": "Deze taak is voor {{voor}}. U kunt hem bekijken maar niet uitvoeren."
+      },
+      "claim": "Taak oppakken",
+      "claiming": "Bezig met oppakken…",
+      "claimed": "Taak opgepakt",
+      "claimConflict": "Deze taak is al door iemand anders opgepakt.",
+      "claimForbidden": "U kunt deze taak niet oppakken.",
+      "claimFailed": "De taak kon niet worden opgepakt. Probeer het later opnieuw.",
+      "complete": "Taak afronden",
+      "completing": "Bezig met afronden…",
+      "cancel": "Annuleren",
+      "completed": "Taak afgerond",
+      "submitConflict": "U heeft deze taak niet (meer) opgepakt.",
+      "submitInvalid": "Het formulier bevat gegevens die niet kunnen worden verwerkt.",
+      "submitRefused": "Valtimo heeft het afronden geweigerd. Controleer de gegevens en probeer het opnieuw.",
+      "submitFailed": "De taak kon niet worden afgerond. Probeer het later opnieuw.",
+      "uploading": "Bezig met uploaden…",
+      "upload": {
+        "tooLarge": "Het bestand is te groot (maximaal 25 MB).",
+        "wrongType": "Dit bestandstype is niet toegestaan.",
+        "notClaimed": "Pak de taak eerst op.",
+        "gone": "Deze taak is niet meer beschikbaar.",
+        "failed": "Het uploaden is mislukt. Probeer het opnieuw."
+      },
+      "notFound": "Deze taak bestaat niet of is niet (meer) voor u beschikbaar."
+    },
+    "emptyOpen": "U heeft geen open taken.",
+    "empty": "Er zijn geen taken die aan uw selectie voldoen.",
+    "error": {
+      "title": "De taken konden niet worden geladen",
+      "body": "Probeer het later opnieuw."
     }
   },
   "placeholder": {

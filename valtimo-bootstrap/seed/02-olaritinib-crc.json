@@ -39,7 +39,11 @@
         { "naam": "Beroepsvereniging Neurologie", "rol": "beroepsgroep" },
         { "naam": "Zorgverzekeraars Nederland", "rol": "zorgverzekeraar" }
       ],
-      "formConfig": { "sections": ["fms", "zn"] },
+      "formConfig": { "sections": ["fms", "zn"], "taken": ["startStopcriteria", "budgetimpact"] },
+      "deadlines": {
+        "startStopcriteria": -2,
+        "budgetimpact": -3
+      },
       "secties": {
         "fms": {
           "behandelaar": "m.devries@neurologie.nl",

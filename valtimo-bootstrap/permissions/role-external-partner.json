@@ -21,6 +21,24 @@
         ]}
     ]
   },
+  {
+    "resourceType": "com.ritense.valtimo.operaton.domain.OperatonTask",
+    "actions": ["assign", "assignable"],
+    "conditions": [
+      { "type": "container",
+        "resourceType": "com.ritense.valtimo.operaton.domain.OperatonIdentityLink",
+        "conditions": [
+          { "type": "field", "field": "groupId", "operator": "in", "value": "${currentUserTeams}" }
+        ]}
+    ]
+  },
+  {
+    "resourceType": "com.ritense.valtimo.operaton.domain.OperatonTask",
+    "actions": ["complete"],
+    "conditions": [
+      { "type": "field", "field": "assignee", "operator": "==", "value": "${currentUsername}" }
+    ]
+  },
   { "resourceType": "com.ritense.case_.domain.definition.CaseDefinition",
     "actions": ["view", "view_list"], "conditions": [] },
   { "resourceType": "com.ritense.document.domain.impl.JsonSchemaDocumentDefinition",

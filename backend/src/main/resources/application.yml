@@ -72,8 +72,8 @@ partnerportal:
     valtimo:
         base-url: ${VALTIMO_BASE_URL:http://localhost:8080}
         page-size: 200
-        # MINE = "tasks waiting on you". ALL would make Open taken a case-level count.
-        task-filter: MINE
+        # TEAM = tasks offered to your organisation's team, claimed or not.
+        task-filter: TEAM
     case:
         definition-key: tsg-instroom
         document-definition-name: tsg-instroom
@@ -103,6 +103,9 @@ partnerportal:
         coordinator-role: ROLE_ZIN_COORDINATOR
     tasks:
         section-task-prefix: "sectie-"
+    object-store:
+        # Where file transfers to the object store connect; empty = straight to the URL's host.
+        connect-to: ${PP_OBJECT_STORE_CONNECT_TO:127.0.0.1:9000}
     documents:
         # Lowercase, no dot. Anything else is listed as `Alleen lezen` and downloads only.
         editable-extensions: [docx, doc, odt, html, htm, md, txt, rtf]

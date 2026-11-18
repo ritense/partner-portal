@@ -21,9 +21,11 @@ import com.ritense.partnerportal.api.generated.model.CaseListDto
 import com.ritense.partnerportal.api.generated.model.CaseRowDto
 import com.ritense.partnerportal.api.generated.model.CaseStatusDto
 import com.ritense.partnerportal.api.generated.model.CaseTabDto
+import com.ritense.partnerportal.config.CurrentUser
 import com.ritense.partnerportal.config.PartnerPortalProperties
 import com.ritense.partnerportal.domain.CaseRow
 import com.ritense.partnerportal.exceptions.CaseNotFoundException
+import com.ritense.partnerportal.tasks.openTasksForMe
 import com.ritense.partnerportal.valtimo.ValtimoCaseTab
 import com.ritense.partnerportal.valtimo.ValtimoClient
 import com.ritense.partnerportal.valtimo.ValtimoInternalStatus
@@ -38,7 +40,7 @@ class CaseListService(
         val documents = valtimo.searchCases()
         val openByCase =
             valtimo
-                .myOpenTasks()
+                .openTasksForMe(props, CurrentUser.username())
                 .mapNotNull { it.caseDocumentId }
                 .groupingBy { it }
                 .eachCount()

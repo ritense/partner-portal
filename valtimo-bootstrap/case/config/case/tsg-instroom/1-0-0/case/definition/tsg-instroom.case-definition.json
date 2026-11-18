@@ -4,5 +4,5 @@
   "name": "TSG-instroom",
   "description": "Risicogestuurde instroom van een geneesmiddel x indicatie (POC)",
   "canHaveAssignee": true,
-  "autoAssignTasks": false
+  "autoAssignTasks": true
 }

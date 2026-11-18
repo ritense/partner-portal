@@ -254,6 +254,8 @@ services:
             - KEYCLOAK_CLIENT_SECRET=partner-portal-poc-secret
             - PP_PUBLIC_URL=http://localhost:3000
             - VALTIMO_BASE_URL=http://valtimo-backend:8080
+            # Empty: object-store resolves in here, so pre-signed URLs are fetched directly.
+            - PP_OBJECT_STORE_CONNECT_TO=
             - PP_DATASOURCE_URL=jdbc:postgresql://pp-database:5432/partnerportal
             # Container-facing, for the demo reset endpoint (POST /api/demo/reset), which re-runs
             # the bootstrap script from inside the container. It needs no loopback forwarder: the

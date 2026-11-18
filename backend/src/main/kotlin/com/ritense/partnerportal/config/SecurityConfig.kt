@@ -17,23 +17,29 @@
 package com.ritense.partnerportal.config
 
 import com.ritense.partnerportal.api.generated.endpoint.ClaimDocumentSeed
+import com.ritense.partnerportal.api.generated.endpoint.ClaimTask
 import com.ritense.partnerportal.api.generated.endpoint.CommitDocumentVersion
 import com.ritense.partnerportal.api.generated.endpoint.FinaliseForm
 import com.ritense.partnerportal.api.generated.endpoint.GetCase
 import com.ritense.partnerportal.api.generated.endpoint.GetCaseDocuments
 import com.ritense.partnerportal.api.generated.endpoint.GetCaseForm
+import com.ritense.partnerportal.api.generated.endpoint.GetCaseTasks
 import com.ritense.partnerportal.api.generated.endpoint.GetCaseWidgetTab
 import com.ritense.partnerportal.api.generated.endpoint.GetCases
 import com.ritense.partnerportal.api.generated.endpoint.GetCurrentUser
+import com.ritense.partnerportal.api.generated.endpoint.GetTask
+import com.ritense.partnerportal.api.generated.endpoint.GetTasks
 import com.ritense.partnerportal.api.generated.endpoint.ListDocumentVersions
 import com.ritense.partnerportal.api.generated.endpoint.ListRoomComments
 import com.ritense.partnerportal.api.generated.endpoint.MarkRoomCommentsRead
 import com.ritense.partnerportal.api.generated.endpoint.MarkSectionReady
 import com.ritense.partnerportal.api.generated.endpoint.OpenDocumentSession
 import com.ritense.partnerportal.api.generated.endpoint.PostRoomComment
+import com.ritense.partnerportal.api.generated.endpoint.SubmitTask
 import com.ritense.partnerportal.api.generated.endpoint.WithdrawSectionReady
 import com.ritense.partnerportal.collab.CollabWebSocketConfig
 import com.ritense.partnerportal.documents.DocumentBinaryController
+import com.ritense.partnerportal.tasks.TaskFileController
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
@@ -105,6 +111,20 @@ class SecurityConfig(
                     .requestMatchers(HttpMethod.GET, GetCaseWidgetTab.Handler.pathTemplate)
                     .authenticated()
                     .requestMatchers(HttpMethod.GET, GetCaseDocuments.Handler.pathTemplate)
+                    .authenticated()
+                    .requestMatchers(HttpMethod.GET, GetTasks.Handler.pathTemplate)
+                    .authenticated()
+                    .requestMatchers(HttpMethod.GET, GetCaseTasks.Handler.pathTemplate)
+                    .authenticated()
+                    .requestMatchers(HttpMethod.GET, GetTask.Handler.pathTemplate)
+                    .authenticated()
+                    .requestMatchers(HttpMethod.POST, ClaimTask.Handler.pathTemplate)
+                    .authenticated()
+                    .requestMatchers(HttpMethod.POST, SubmitTask.Handler.pathTemplate)
+                    .authenticated()
+                    // Multipart, so hand-written like the document upload; the task's assignee
+                    // check lives in TaskActionService.
+                    .requestMatchers(HttpMethod.POST, TaskFileController.UPLOAD_PATH)
                     .authenticated()
                     .requestMatchers(HttpMethod.GET, GetCaseForm.Handler.pathTemplate)
                     .authenticated()

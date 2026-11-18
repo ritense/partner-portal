@@ -40,7 +40,7 @@ fun testProperties(
             PartnerPortalProperties.Valtimo(
                 baseUrl = "http://localhost:8080",
                 pageSize = 200,
-                taskFilter = "MINE",
+                taskFilter = "TEAM",
             ),
         case =
             PartnerPortalProperties.Case(

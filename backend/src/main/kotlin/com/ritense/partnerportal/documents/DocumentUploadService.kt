@@ -48,7 +48,7 @@ class DocumentUploadService(
     ): CaseDocumentDto {
         caseDetail.requireVisible(caseId)
 
-        val resourceId = store(caseId, displayName(file), file.bytes)
+        val resourceId = store(caseId, file.displayName(), file.bytes)
         return documents.row(caseId, resourceId)
     }
 
@@ -69,15 +69,6 @@ class DocumentUploadService(
         logger.info { "Attached '$fileName' ($resourceId) to case $caseId" }
         return resourceId
     }
-
-    /** Base name only: a browser may send a path, and Valtimo keys the object on what it is given. */
-    private fun displayName(file: MultipartFile): String =
-        file.originalFilename
-            ?.substringAfterLast('/')
-            ?.substringAfterLast('\\')
-            ?.trim()
-            ?.takeIf { it.isNotEmpty() }
-            ?: throw IllegalArgumentException("The uploaded part carries no filename")
 
     companion object {
         private val logger = KotlinLogging.logger {}

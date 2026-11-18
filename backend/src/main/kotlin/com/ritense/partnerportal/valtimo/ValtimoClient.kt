@@ -22,6 +22,7 @@ import org.springframework.core.ParameterizedTypeReference
 import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
 import org.springframework.stereotype.Component
+import org.springframework.web.client.HttpClientErrorException
 import org.springframework.web.client.RestClient
 import tools.jackson.databind.JsonNode
 import java.net.URI
@@ -67,19 +68,90 @@ class ValtimoClient(
             .content
 
     /** `TaskExtended` carries `caseDocumentId`, so one call yields every per-case count. */
-    fun myOpenTasks(): List<ValtimoTask> =
+    fun myOpenTasks(): List<ValtimoTask> = tasks(props.valtimo.taskFilter)
+
+    /** `TEAM` = offered to my teams; `ALL` = every open task Valtimo lets me see (case-scoped). */
+    fun tasks(filter: String): List<ValtimoTask> =
         rest
             .get()
             .uri {
                 it
                     .path("/api/v2/task")
-                    .queryParam("filter", props.valtimo.taskFilter)
+                    .queryParam("filter", filter)
                     .queryParam("page", 0)
                     .queryParam("size", props.valtimo.pageSize)
                     .build()
             }.retrieve()
             .body(object : ParameterizedTypeReference<RestPage<ValtimoTask>>() {})!!
             .content
+
+    /** A task's linked form, prefilled from the case; null when the task has none or is out of reach. */
+    fun taskForm(taskId: String): ValtimoTaskForm? =
+        try {
+            rest
+                .get()
+                .uri("/api/v2/process-link/task/{id}", taskId)
+                .retrieve()
+                .body(ValtimoTaskForm::class.java)
+        } catch (_: HttpClientErrorException.NotFound) {
+            null
+        }
+
+    /** Valtimo takes the assignee's Keycloak `sub`; an e-mail address here is a 500. */
+    fun assign(
+        taskId: String,
+        assignee: String,
+    ) {
+        rest
+            .post()
+            .uri("/api/v1/task/{id}/assign", taskId)
+            .contentType(MediaType.APPLICATION_JSON)
+            .body(mapOf("assignee" to assignee))
+            .retrieve()
+            .toBodilessEntity()
+    }
+
+    /**
+     * Completes the task with its form data. Valtimo maps each field to the case through the
+     * form's own targetKeys and validates nothing else. A refusal is a 400 whose only content is
+     * "Unexpected error … referenceId", hence the errors list rather than a model.
+     */
+    fun submitTaskForm(
+        processLinkId: String,
+        documentId: String,
+        taskId: String,
+        data: JsonNode,
+    ): List<String> =
+        rest
+            .post()
+            .uri {
+                it
+                    .path("/api/v1/process-link/{id}/form/submission")
+                    .queryParam("documentId", documentId)
+                    .queryParam("taskInstanceId", taskId)
+                    .build(processLinkId)
+            }.contentType(MediaType.APPLICATION_JSON)
+            .body(data)
+            .retrieve()
+            .body(ValtimoSubmissionResult::class.java)
+            ?.errors
+            .orEmpty()
+
+    /** The case audit's task completions: the only record of a finished task a partner may read. */
+    fun completedTasks(caseId: String): List<ValtimoAuditEvent> =
+        rest
+            .get()
+            .uri {
+                it
+                    .path("/api/v1/process-document/instance/document/{id}/audit")
+                    .queryParam("page", 0)
+                    .queryParam("size", props.valtimo.pageSize)
+                    .build(caseId)
+            }.retrieve()
+            .body(object : ParameterizedTypeReference<RestPage<ValtimoAuditRecord>>() {})!!
+            .content
+            .map { it.auditEvent }
+            .filter { it.className.endsWith(".TaskCompletedEvent") }
 
     /** `filter=ALL` drops only the assignee predicate; PBAC's `VIEW_LIST` still applies (13.53.0). */
     fun openTasks(): List<ValtimoTask> =

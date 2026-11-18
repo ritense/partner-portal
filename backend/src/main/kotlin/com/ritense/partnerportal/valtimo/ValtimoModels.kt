@@ -55,6 +55,46 @@ data class ValtimoTask(
     val id: String,
     val caseDocumentId: String?,
     val taskDefinitionKey: String? = null,
+    val name: String = "",
+    val description: String? = null,
+    val due: String? = null,
+    val assignee: String? = null,
+    val assignedTeam: ValtimoTeamRef? = null,
+)
+
+@JsonIgnoreProperties(ignoreUnknown = true)
+data class ValtimoTaskForm(
+    val processLinkId: String,
+    val properties: ValtimoTaskFormProperties = ValtimoTaskFormProperties(),
+)
+
+@JsonIgnoreProperties(ignoreUnknown = true)
+data class ValtimoTaskFormProperties(
+    val prefilledForm: JsonNode? = null,
+)
+
+@JsonIgnoreProperties(ignoreUnknown = true)
+data class ValtimoSubmissionResult(
+    val errors: List<String> = emptyList(),
+)
+
+@JsonIgnoreProperties(ignoreUnknown = true)
+data class ValtimoTeamRef(
+    val key: String,
+    val title: String,
+)
+
+@JsonIgnoreProperties(ignoreUnknown = true)
+data class ValtimoAuditRecord(
+    val auditEvent: ValtimoAuditEvent,
+)
+
+@JsonIgnoreProperties(ignoreUnknown = true)
+data class ValtimoAuditEvent(
+    val className: String = "",
+    val user: String? = null,
+    val taskName: String? = null,
+    val occurredOn: String? = null,
 )
 
 @JsonIgnoreProperties(ignoreUnknown = true)

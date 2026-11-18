@@ -91,7 +91,7 @@ class DemoResetController(
      * user's access lapses — and it is honest enough here: the document they were in is gone.
      * Nobody is normally typing during a reset; this is for the rehearsal where somebody is.
      *
-     * Then one statement, naming all six tables. Postgres refuses to truncate a table that
+     * Then one statement, naming all seven tables. Postgres refuses to truncate a table that
      * something outside the list still references, so listing them together is both the FK order
      * and the proof that nothing has been forgotten — add a table that points at `pp_room` and
      * omit it here and this fails loudly on the next reset rather than leaving orphans behind.
@@ -117,11 +117,12 @@ class DemoResetController(
                                pp_read_state,
                                pp_thread,
                                pp_form,
-                               pp_room
+                               pp_room,
+                               pp_task_upload
                 RESTART IDENTITY
                 """.trimIndent(),
             ).update()
-        logger.info { "Demo reset: the portal's documents, versions and comments are cleared" }
+        logger.info { "Demo reset: the portal's documents, versions, comments and staged task files are cleared" }
     }
 
     companion object {

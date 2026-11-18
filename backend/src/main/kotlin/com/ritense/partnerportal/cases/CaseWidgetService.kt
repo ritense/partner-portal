@@ -71,4 +71,4 @@ class CaseWidgetService(
         }
 }
 
-private val TYPES_WITHOUT_DATA = setOf("divider", "text")
+private val TYPES_WITHOUT_DATA = setOf("divider", "text", "custom")

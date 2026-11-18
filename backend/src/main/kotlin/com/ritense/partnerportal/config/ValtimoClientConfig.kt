@@ -19,6 +19,7 @@ package com.ritense.partnerportal.config
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
+import org.springframework.http.client.JdkClientHttpRequestFactory
 import org.springframework.security.oauth2.client.OAuth2AuthorizedClientManager
 import org.springframework.security.oauth2.client.OAuth2AuthorizedClientProviderBuilder
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository
@@ -26,6 +27,9 @@ import org.springframework.security.oauth2.client.web.DefaultOAuth2AuthorizedCli
 import org.springframework.security.oauth2.client.web.OAuth2AuthorizedClientRepository
 import org.springframework.security.oauth2.client.web.client.OAuth2ClientHttpRequestInterceptor
 import org.springframework.web.client.RestClient
+import java.net.InetSocketAddress
+import java.net.ProxySelector
+import java.net.http.HttpClient
 
 @Configuration
 class ValtimoClientConfig {
@@ -74,10 +78,19 @@ class ValtimoClientConfig {
      * its own SigV4 signature and an `Authorization` header beside it is two auth mechanisms.
      *
      * The URL names the object store by its compose service name and cannot be re-pointed, since
-     * the signature covers the Host header. Running the backend on the host needs a hosts entry.
+     * the signature covers the Host header. On the host (the dev loop) `connect-to` moves only the
+     * TCP connection to the published port, like the scripts' `curl --resolve`.
      */
     @Bean
-    fun objectStoreRestClient(builder: RestClient.Builder): RestClient = builder.build()
+    fun objectStoreRestClient(
+        builder: RestClient.Builder,
+        @Value("\${partnerportal.object-store.connect-to:}") connectTo: String,
+    ): RestClient {
+        if (connectTo.isBlank()) return builder.build()
+        val (host, port) = connectTo.split(":", limit = 2)
+        val http = HttpClient.newBuilder().proxy(ProxySelector.of(InetSocketAddress(host, port.toInt()))).build()
+        return builder.requestFactory(JdkClientHttpRequestFactory(http)).build()
+    }
 
     @Bean
     fun authorizedClientManager(

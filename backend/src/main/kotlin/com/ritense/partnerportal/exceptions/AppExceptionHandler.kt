@@ -20,6 +20,12 @@ import com.ritense.partnerportal.api.generated.model.ErrorResponseDto
 import com.ritense.partnerportal.documents.SeedAlreadyClaimedException
 import com.ritense.partnerportal.documents.VersionAlreadyCommittedException
 import com.ritense.partnerportal.forms.FormFinalisationException
+import com.ritense.partnerportal.tasks.SectionTaskException
+import com.ritense.partnerportal.tasks.TaskAlreadyClaimedException
+import com.ritense.partnerportal.tasks.TaskNotClaimedException
+import com.ritense.partnerportal.tasks.TaskNotFoundException
+import com.ritense.partnerportal.tasks.TaskSubmissionRefusedException
+import com.ritense.partnerportal.tasks.UnsupportedAttachmentTypeException
 import com.ritense.partnerportal.valtimo.ValtimoFailure
 import com.ritense.partnerportal.valtimo.ValtimoRejectedException
 import io.github.oshai.kotlinlogging.KotlinLogging
@@ -189,6 +195,48 @@ class AppExceptionHandler {
     fun handleCaseNotFound(exception: CaseNotFoundException): ResponseEntity<ErrorResponseDto> {
         logger.info { "Case not found or not accessible: ${exception.caseId}" }
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ErrorResponseDto(message = "Case not found"))
+    }
+
+    @ExceptionHandler(TaskNotFoundException::class)
+    fun handleTaskNotFound(exception: TaskNotFoundException): ResponseEntity<ErrorResponseDto> {
+        logger.info { "Task not found or not accessible: ${exception.taskId}" }
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ErrorResponseDto(message = "Task not found"))
+    }
+
+    @ExceptionHandler(TaskAlreadyClaimedException::class)
+    fun handleTaskAlreadyClaimed(exception: TaskAlreadyClaimedException): ResponseEntity<ErrorResponseDto> {
+        logger.info { exception.message }
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(ErrorResponseDto(message = "Task is already claimed"))
+    }
+
+    @ExceptionHandler(TaskNotClaimedException::class)
+    fun handleTaskNotClaimed(exception: TaskNotClaimedException): ResponseEntity<ErrorResponseDto> {
+        logger.info { exception.message }
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(ErrorResponseDto(message = "Claim the task first"))
+    }
+
+    @ExceptionHandler(SectionTaskException::class)
+    fun handleSectionTask(exception: SectionTaskException): ResponseEntity<ErrorResponseDto> {
+        logger.info { exception.message }
+        return ResponseEntity
+            .status(HttpStatus.CONFLICT)
+            .body(ErrorResponseDto(message = "This task is completed through the Risicoduiding form"))
+    }
+
+    @ExceptionHandler(TaskSubmissionRefusedException::class)
+    fun handleSubmissionRefused(exception: TaskSubmissionRefusedException): ResponseEntity<ErrorResponseDto> {
+        logger.warn { exception.message }
+        return ResponseEntity
+            .status(HttpStatus.UNPROCESSABLE_CONTENT)
+            .body(ErrorResponseDto(message = "De taak kon niet worden afgerond"))
+    }
+
+    @ExceptionHandler(UnsupportedAttachmentTypeException::class)
+    fun handleUnsupportedAttachmentType(exception: UnsupportedAttachmentTypeException): ResponseEntity<ErrorResponseDto> {
+        logger.warn { exception.message }
+        return ResponseEntity
+            .status(HttpStatus.UNSUPPORTED_MEDIA_TYPE)
+            .body(ErrorResponseDto(message = "This file type is not allowed"))
     }
 
     @ExceptionHandler(Exception::class)

@@ -91,6 +91,90 @@
           "items": {
             "type": "string"
           }
+        },
+        "taken": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "productinformatie",
+              "stabiliteitsdata",
+              "bijsluiter",
+              "aanvullendeVragen",
+              "aanvullendeInformatie",
+              "startStopcriteria",
+              "budgetimpact",
+              "patientervaringen"
+            ]
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "deadlines": {
+      "type": "object",
+      "properties": {
+        "productinformatie": {
+          "type": "string",
+          "format": "date"
+        },
+        "stabiliteitsdata": {
+          "type": "string",
+          "format": "date"
+        },
+        "bijsluiter": {
+          "type": "string",
+          "format": "date"
+        },
+        "aanvullendeVragen": {
+          "type": "string",
+          "format": "date"
+        },
+        "aanvullendeInformatie": {
+          "type": "string",
+          "format": "date"
+        },
+        "startStopcriteria": {
+          "type": "string",
+          "format": "date"
+        },
+        "budgetimpact": {
+          "type": "string",
+          "format": "date"
+        },
+        "patientervaringen": {
+          "type": "string",
+          "format": "date"
+        }
+      },
+      "additionalProperties": false
+    },
+    "taken": {
+      "type": "object",
+      "properties": {
+        "productinformatie": {
+          "type": "object"
+        },
+        "stabiliteitsdata": {
+          "type": "object"
+        },
+        "bijsluiter": {
+          "type": "object"
+        },
+        "aanvullendeVragen": {
+          "type": "object"
+        },
+        "aanvullendeInformatie": {
+          "type": "object"
+        },
+        "startStopcriteria": {
+          "type": "object"
+        },
+        "budgetimpact": {
+          "type": "object"
+        },
+        "patientervaringen": {
+          "type": "object"
         }
       },
       "additionalProperties": false

@@ -18,6 +18,8 @@
   "dependencies": {
     "@carbon/icons-react": "11.*",
     "@carbon/react": "1.113.0",
+    "@formio/js": "5.7.0",
+    "@formio/react": "6.2.2",
     "@ibm/plex-sans": "1.1.0",
     "@tanstack/react-query": "5.95.2",
     "@tiptap/core": "3.34.0",

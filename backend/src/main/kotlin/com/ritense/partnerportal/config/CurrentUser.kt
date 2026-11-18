@@ -44,6 +44,11 @@ object CurrentUser {
         return roles.filterIsInstance<String>().toSet()
     }
 
+    /** The Keycloak `sub`, which is what Valtimo stores as a task's assignee id. */
+    fun subject(): String =
+        (SecurityContextHolder.getContext().authentication?.principal as? OidcUser)?.subject
+            ?: error("No OIDC session to take a subject from")
+
     private const val UNKNOWN = "unknown"
     private const val REALM_ACCESS = "realm_access"
     private const val ROLES = "roles"

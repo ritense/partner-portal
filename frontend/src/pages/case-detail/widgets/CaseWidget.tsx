@@ -22,6 +22,7 @@ import {TextWidget} from '@/pages/case-detail/widgets/TextWidget'
 import {TableWidget, type TableColumn} from '@/pages/case-detail/widgets/TableWidget'
 import {CollectionWidget, type CollectionField} from '@/pages/case-detail/widgets/CollectionWidget'
 import {asPage} from '@/pages/case-detail/widgets/page'
+import {TasksTab} from '@/pages/case-detail/TasksTab'
 import type {DisplayProperties} from '@/pages/case-detail/widgets/formatValue'
 
 const SUPPORTED = new Set(['fields', 'table', 'collection', 'text'])
@@ -39,8 +40,19 @@ function parseWidget(widget: CaseWidgetDto): ParsedWidget | null {
     }
 }
 
-export function CaseWidget({widget}: {widget: CaseWidgetDto}) {
+/** A Valtimo `custom` widget's `componentKey` for the case's tasks, drawn by the portal. */
+const TASKS_COMPONENT_KEY = 'taken'
+
+export function CaseWidget({caseId, widget}: {caseId: string; widget: CaseWidgetDto}) {
     const {t} = useTranslation()
+
+    if (widget.widgetType === 'custom' && componentKey(widget) === TASKS_COMPONENT_KEY) {
+        return (
+            <div style={widgetSpan(widget.width)}>
+                <TasksTab caseId={caseId} />
+            </div>
+        )
+    }
 
     if (widget.widgetType === 'divider') {
         return (
@@ -69,6 +81,14 @@ export function CaseWidget({widget}: {widget: CaseWidgetDto}) {
     }
 
     return <WidgetCard widget={widget}>{body}</WidgetCard>
+}
+
+function componentKey(widget: CaseWidgetDto): unknown {
+    try {
+        return asRecord(JSON.parse(widget.properties))?.componentKey
+    } catch {
+        return undefined
+    }
 }
 
 function asRecord(value: unknown): Record<string, unknown> | null {

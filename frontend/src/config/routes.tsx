@@ -13,11 +13,13 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import type {ComponentType, ReactElement} from 'react'
+import {lazy, Suspense, type ComponentType, type ReactElement} from 'react'
 import {Navigate} from 'react-router-dom'
+import {SkeletonText} from '@carbon/react'
 import {Chat, Email, Folder, Task, UserMultiple} from '@carbon/react/icons'
 import {PlaceholderPage} from '@/pages/PlaceholderPage'
 import {DossiersPage} from '@/pages/DossiersPage'
+import {TakenPage} from '@/pages/TakenPage'
 import {CaseDetailPage} from '@/pages/CaseDetailPage'
 import {DocumentEditorPage} from '@/pages/case-detail/DocumentEditorPage'
 
@@ -47,7 +49,7 @@ export const routes: AppRoute[] = [
         key: 'taken',
         labelKey: 'nav.taken',
         icon: Task,
-        element: <PlaceholderPage titleKey="nav.taken" />,
+        element: <TakenPage />,
         showBadge: true,
     },
     {
@@ -84,6 +86,10 @@ export type ContentRoute = {
     element: ReactElement
 }
 
+const TaskDetailPage = lazy(() =>
+    import('@/pages/taken/TaskDetailPage').then((module) => ({default: module.TaskDetailPage})),
+)
+
 export const detailRoutes: ContentRoute[] = [
     // Keycloak sends the browser back to the site root after login, so `/` has to lead somewhere.
     {path: '/', element: <Navigate to="/dossiers" replace />},
@@ -94,4 +100,13 @@ export const detailRoutes: ContentRoute[] = [
     // document somebody is writing. React Router ranks by specificity, so this four-segment path
     // wins over the case page without relying on order.
     {path: '/dossiers/:caseId/documenten/:resourceId', element: <DocumentEditorPage />},
+    // Loaded on demand: the task page brings the FormIO renderer, which nothing else needs.
+    {
+        path: '/taken/:taskId',
+        element: (
+            <Suspense fallback={<SkeletonText heading width="50%" />}>
+                <TaskDetailPage />
+            </Suspense>
+        ),
+    },
 ]

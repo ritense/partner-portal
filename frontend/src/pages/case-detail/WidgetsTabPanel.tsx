@@ -53,7 +53,7 @@ export function WidgetsTabPanel({caseId, tabKey, active}: WidgetsTabPanelProps) 
     return (
         <div className="widget-grid">
             {data.widgets.map((widget) => (
-                <CaseWidget key={widget.key} widget={widget} />
+                <CaseWidget key={widget.key} caseId={caseId} widget={widget} />
             ))}
         </div>
     )

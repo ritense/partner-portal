@@ -1,7 +1,6 @@
 # Partnerportaal (POC)
 
-> No `/etc/hosts` entry is needed to run the demo (the dev loop wants one, for an unrelated
-> reason — see *Two loops*). Keycloak runs in dynamic-hostname mode throughout: containers
+> No `/etc/hosts` entry is needed, for the demo or the dev loop. Keycloak runs in dynamic-hostname mode throughout: containers
 > reach it at `http://keycloak:8081/auth`, your browser and anything on the host at
 > `http://localhost:8081/auth`. It mints every token's `iss` from the host of the request it is
 > answering, and then refuses any token whose `iss` is not the issuer it resolves for the request
@@ -64,17 +63,12 @@ docker compose up -d                 # infra only; run backend with ./gradlew bo
 docker compose --profile demo up -d  # everything, including both PP containers
 ```
 
-One wrinkle in the infra-only loop, and only there: a pre-signed URL names the object store as
+One wrinkle in the infra-only loop: a pre-signed URL names the object store as
 `object-store:9000` and cannot be re-pointed, because the signature covers the `Host` header. A
-backend running on the host cannot resolve that name, so downloading and uploading a file needs
-
-```
-127.0.0.1 object-store
-```
-
-in `/etc/hosts` — the JVM equivalent of the `curl --resolve` the bootstrap and check scripts
-already do for themselves. Nothing else in the dev loop needs it, and the demo profile needs none
-of it.
+backend running on the host cannot resolve that name, so it connects to the published port
+instead (`partnerportal.object-store.connect-to`, default `127.0.0.1:9000`) and sends the URL
+unchanged — the JVM equivalent of the `curl --resolve` the bootstrap and check scripts already do
+for themselves. The demo profile sets it empty.
 
 Either way, run the bootstrap once the world is up:
 
@@ -97,6 +91,7 @@ personas and then asserts, end to end against the running stack:
 | the editor | `POST .../session` is get-or-create (twice is one id, two partners is one room), a non-participant is 403, an unauthenticated WebSocket handshake is 401, and one from a foreign origin is 403 |
 | versions | committing writes a read-only snapshot onto the case and moves the live row off `concept` onto the number it just committed; a non-participant cannot commit |
 | comments | one partner's comment reaches another's thread, attributed to the username rather than to Keycloak's `sub`, with an unread count that is a fact about one reader; a non-participant can neither read nor write |
+| tasks | each persona's Mijn taken holds only their own organisation's tasks and matches the Dossiers badge, two partners share no task, a case's Taken tab spans organisations, a non-participant gets a neutral 404; claiming another organisation's task or without `X-XSRF-TOKEN` is refused, a file not uploaded for the task cannot be attached, and claim → upload → submit completes the task: one fewer open, one more afgerond, one more document |
 
 `check-files.sh` is the narrower one: it proves `pre-signed URL → PUT → register → attach →
 relatedFiles` round-trips through Valtimo against the object store, in both directions and for a
@@ -114,13 +109,26 @@ minutes beforehand and the list of things this build deliberately does not do.
 
 ## Personas
 
-| Login | Organisatie | Dossiers |
-|---|---|---|
-| `j.jansen@farmabv.nl` | Farma BV | 3 |
-| `m.devries@neurologie.nl` | Beroepsvereniging Neurologie | 3 |
-| `s.bakker@zn.nl` | Zorgverzekeraars Nederland | 3 |
-| `p.willems@hoofdpijnvereniging.nl` | Patiëntenvereniging Hoofdpijn | 2 |
-| `r.dekker@zinl.nl` | Zorginstituut Nederland (coördinator) | 4 |
+| Login | Organisatie | Team | Dossiers | Open taken |
+|---|---|---|---|---|
+| `j.jansen@farmabv.nl` | Farma BV | `farma` | 3 | 7 (3 secties) |
+| `m.devries@neurologie.nl` | Beroepsvereniging Neurologie | `fms` | 3 | 6 (3 secties) |
+| `s.bakker@zn.nl` | Zorgverzekeraars Nederland | `zn` | 3 | 6 (3 secties) |
+| `p.willems@hoofdpijnvereniging.nl` | Patiëntenvereniging Hoofdpijn | `patienten` | 2 | 4 (2 secties) |
+| `r.dekker@zinl.nl` | Zorginstituut Nederland (coördinator) | — | 4 | 0 |
+
+Each organisation is a Valtimo team (`valtimo-bootstrap/teams.json`); a task offered to the
+team can be claimed by any of its members. The open-task counts are after a reset; Jansen also
+has one completed task, seeded on Velatrimab. *Secties* are the Risicoduiding section tasks
+(`sectie-*`), assigned to a section's behandelaar and completed by vaststellen of the form; the
+Taken pages list them read-only.
+
+Tasks are Valtimo's user tasks, read and acted on through the portal's backend. **Taken** in the
+menu lists the organisation's open tasks and the ones the persona completed; every case has a
+**Taken** tab with the open and completed tasks of all its participants. A task opens on its own
+page with its Valtimo FormIO form, read-only until the persona claims it with **Taak oppakken**.
+**Taak afronden** submits the form to Valtimo, which completes the task and writes the answers
+into the case; attachments in the form become ordinary case files, visible on the Documenten tab.
 
 Password for all five: `demo`. The coördinator is on no case's `participants`: they see every case
 of the definition through a second Valtimo role whose permissions carry no condition at all, which
