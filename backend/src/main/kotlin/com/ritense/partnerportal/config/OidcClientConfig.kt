@@ -99,7 +99,13 @@ class OidcClientConfig(
                 .jwkSetUri(jwkSetUri)
                 .userNameAttributeName(IdTokenClaimNames.SUB)
                 .issuerUri(issuerUri)
-                .clientName("Keycloak")
+                // Discovery would have supplied this. Built by hand there is no metadata map, and
+                // OidcClientInitiatedLogoutSuccessHandler answers a missing end_session_endpoint by
+                // redirecting home instead of failing: the portal session ends, Keycloak's does not,
+                // and the next page load signs the same person straight back in.
+                .providerConfigurationMetadata(
+                    mapOf("end_session_endpoint" to "$issuerUri/protocol/openid-connect/logout"),
+                ).clientName("Keycloak")
                 .build(),
         )
 }
