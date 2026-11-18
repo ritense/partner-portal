@@ -171,6 +171,10 @@
     "detail": {
       "back": "Terug naar taken",
       "backToCase": "Terug naar dossier",
+      "uiterlijk": "Uiterlijk {{datum}}",
+      "voor": "Voor {{voor}}",
+      "error": "De taak kon niet worden geladen.",
+      "formError": "Het formulier van deze taak kan niet worden getoond.",
       "notFound": "Deze taak bestaat niet of is niet (meer) voor u beschikbaar."
     },
     "emptyOpen": "U heeft geen open taken.",

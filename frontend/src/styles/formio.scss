@@ -1,0 +1,160 @@
+// A Valtimo FormIO form in the portal's own field styling. FormIO renders Bootstrap markup; the
+// Bootstrap stylesheet is deliberately not loaded, so everything the forms use is styled here,
+// scoped to the form so nothing leaks into the rest of the portal.
+.task-form {
+  font-size: 0.9375rem;
+
+  .formio-component {
+    margin-bottom: 1.5rem;
+  }
+
+  .formio-hidden,
+  .formio-component-hidden {
+    display: none;
+  }
+
+  // Screen-reader-only texts (", numeric only", a second "Bijlagen" on the file input). Bootstrap
+  // would hide these; without it they are hidden here, visually only.
+  .sr-only,
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  label,
+  .col-form-label {
+    display: block;
+    margin-bottom: 0.375rem;
+    font-size: 0.875rem;
+    color: var(--pp-text-muted);
+  }
+
+  // FormIO marks a required field itself, with its own star.
+  .required-star {
+    color: #da1e28;
+  }
+
+  .form-control {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 0.625rem 0.75rem;
+    font: inherit;
+    color: var(--pp-text);
+    background-color: #ffffff;
+    border: 1px solid #9aa2ae;
+    border-radius: 6px;
+
+    &:focus {
+      outline: 2px solid var(--pp-link);
+      outline-offset: -1px;
+    }
+
+    &[disabled],
+    &[readonly] {
+      background-color: var(--pp-page-bg);
+      border-color: var(--pp-border);
+    }
+  }
+
+  textarea.form-control {
+    min-height: 6rem;
+    resize: vertical;
+  }
+
+  // Radios and checkboxes: one option per line, label beside its input.
+  .form-check {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.375rem;
+
+    label,
+    .form-check-label {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin: 0;
+      font-size: 0.9375rem;
+      color: var(--pp-text);
+    }
+  }
+
+  // The file field: a dashed drop zone with a link to pick a file.
+  .formio-component-file {
+    .fileSelector {
+      padding: 1.25rem;
+      text-align: center;
+      color: var(--pp-text-muted);
+      border: 1px dashed #9aa2ae;
+      border-radius: 6px;
+      background-color: var(--pp-page-bg);
+
+      a,
+      .browse {
+        color: var(--pp-link);
+      }
+    }
+
+    .list-group {
+      margin: 0 0 0.75rem;
+      padding: 0;
+      list-style: none;
+    }
+
+    .list-group-item {
+      padding: 0.5rem 0;
+      border-bottom: 1px solid var(--pp-border);
+    }
+
+    // Bootstrap's grid inside the file list, reduced to a row of cells.
+    .row {
+      display: flex;
+      gap: 1rem;
+    }
+  }
+
+  // Validation: the field turns red and its message sits under it.
+  .has-error .form-control,
+  .formio-error-wrapper .form-control {
+    border-color: #da1e28;
+  }
+
+  .formio-errors,
+  .invalid-feedback,
+  .error {
+    margin-top: 0.375rem;
+    font-size: 0.8125rem;
+    color: #da1e28;
+  }
+
+  .formio-error-wrapper {
+    padding: 0;
+    background: none;
+  }
+
+  .alert {
+    padding: 0.75rem 1rem;
+    margin-bottom: 1rem;
+    border-left: 3px solid #da1e28;
+    background-color: #fff1f1;
+  }
+
+  // Read-only: values as plain text, not as disabled boxes.
+  .formio-read-only .form-control {
+    border-color: transparent;
+    background-color: transparent;
+    padding-left: 0;
+  }
+
+  .formio-read-only .fileSelector {
+    display: none;
+  }
+}

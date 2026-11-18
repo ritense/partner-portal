@@ -424,15 +424,33 @@
     }
   }
 
-  h1 {
-    font-size: 2rem;
-    font-weight: 300;
+  &__title {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 0.5rem;
+
+    h1 {
+      font-size: 2rem;
+      font-weight: 300;
+      margin: 0;
+    }
+  }
+
+  &__meta {
     margin: 0 0 1rem;
+    color: var(--pp-text-muted);
   }
 
   &__description {
     max-width: 45rem;
     margin: 0 0 1.5rem;
+  }
+
+  &__card {
+    @include pp-card;
+    max-width: 50rem;
+    padding: 1.5rem;
   }
 }
 

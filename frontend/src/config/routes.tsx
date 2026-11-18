@@ -13,12 +13,12 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import type {ComponentType, ReactElement} from 'react'
+import {lazy, Suspense, type ComponentType, type ReactElement} from 'react'
+import {SkeletonText} from '@carbon/react'
 import {Chat, Email, Folder, Home, Task, UserMultiple} from '@carbon/react/icons'
 import {PlaceholderPage} from '@/pages/PlaceholderPage'
 import {DossiersPage} from '@/pages/DossiersPage'
 import {TakenPage} from '@/pages/TakenPage'
-import {TaskDetailPlaceholder} from '@/pages/taken/TaskDetailPlaceholder'
 import {CaseDetailPage} from '@/pages/CaseDetailPage'
 import {DocumentEditorPage} from '@/pages/case-detail/DocumentEditorPage'
 
@@ -92,6 +92,10 @@ export type ContentRoute = {
     element: ReactElement
 }
 
+const TaskDetailPage = lazy(() =>
+    import('@/pages/taken/TaskDetailPage').then((module) => ({default: module.TaskDetailPage})),
+)
+
 export const detailRoutes: ContentRoute[] = [
     // The case page itself. Its tabs are not routes — they come from Valtimo's case-tab
     // configuration and live in `?tab=<key>` — so there is nothing nested under this one.
@@ -100,7 +104,13 @@ export const detailRoutes: ContentRoute[] = [
     // document somebody is writing. React Router ranks by specificity, so this four-segment path
     // wins over the case page without relying on order.
     {path: '/dossiers/:caseId/documenten/:resourceId', element: <DocumentEditorPage />},
-    // A stand-in for the task page (Feature 5), so the way in from Mijn taken and back out
-    // again works before the form does.
-    {path: '/taken/:taskId', element: <TaskDetailPlaceholder />},
+    // Loaded on demand: the task page brings the FormIO renderer, which nothing else needs.
+    {
+        path: '/taken/:taskId',
+        element: (
+            <Suspense fallback={<SkeletonText heading width="50%" />}>
+                <TaskDetailPage />
+            </Suspense>
+        ),
+    },
 ]
