@@ -14,7 +14,8 @@
  * limitations under the License.
  */
 import {useMemo} from 'react'
-import {useGetTasks} from '@/api/generated'
+import {useGetTask, useGetTasks} from '@/api/generated'
+import type {TaskDetailDto} from '@/api/generated/models/taskDetailDto'
 import type {TaskListDto} from '@/api/generated/models/taskListDto'
 
 export interface TaskListFilters {
@@ -40,4 +41,31 @@ export function useTaskList(filters: TaskListFilters = {}): TaskListResult {
         }),
         [query.data, query.isLoading, query.error],
     )
+}
+
+export interface TaskDetailResult {
+    data: TaskDetailDto | undefined
+    isLoading: boolean
+    /** Unknown, completed and someone else's: the backend answers all three with one 404. */
+    notFound: boolean
+    error: unknown
+}
+
+export function useTaskDetail(taskId: string): TaskDetailResult {
+    const query = useGetTask(taskId, {
+        query: {
+            retry: (failureCount, error) =>
+                (error as unknown as {status?: number} | null)?.status !== 404 && failureCount < 1,
+        },
+    })
+
+    return useMemo(() => {
+        const status = (query.error as unknown as {status?: number} | null)?.status
+        return {
+            data: query.data?.status === 200 ? query.data.data : undefined,
+            isLoading: query.isLoading,
+            notFound: status === 404,
+            error: query.error,
+        }
+    }, [query.data, query.isLoading, query.error])
 }

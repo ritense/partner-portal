@@ -18,6 +18,7 @@ import {Chat, Email, Folder, Home, Task, UserMultiple} from '@carbon/react/icons
 import {PlaceholderPage} from '@/pages/PlaceholderPage'
 import {DossiersPage} from '@/pages/DossiersPage'
 import {TakenPage} from '@/pages/TakenPage'
+import {TaskDetailPlaceholder} from '@/pages/taken/TaskDetailPlaceholder'
 import {CaseDetailPage} from '@/pages/CaseDetailPage'
 import {DocumentEditorPage} from '@/pages/case-detail/DocumentEditorPage'
 
@@ -99,4 +100,7 @@ export const detailRoutes: ContentRoute[] = [
     // document somebody is writing. React Router ranks by specificity, so this four-segment path
     // wins over the case page without relying on order.
     {path: '/dossiers/:caseId/documenten/:resourceId', element: <DocumentEditorPage />},
+    // A stand-in for the task page (Feature 5), so the way in from Mijn taken and back out
+    // again works before the form does.
+    {path: '/taken/:taskId', element: <TaskDetailPlaceholder />},
 ]

@@ -337,6 +337,33 @@
   }
 }
 
+// The task page: a back link above the title, as in the design.
+.taken-detail {
+  &__back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 1.25rem;
+    color: var(--pp-link);
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  h1 {
+    font-size: 2rem;
+    font-weight: 300;
+    margin: 0 0 1rem;
+  }
+
+  &__description {
+    max-width: 45rem;
+    margin: 0 0 1.5rem;
+  }
+}
+
 // Secondary lines under a cell's main value: a case's zaaknummer, who picked a task up.
 .taken-page__muted {
   margin-top: 0.25rem;

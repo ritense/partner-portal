@@ -157,6 +157,10 @@
     "afgerondOp": "Afgerond op {{datum}}",
     "count_one": "{{count}} taak",
     "count_other": "{{count}} taken",
+    "detail": {
+      "back": "Terug naar taken",
+      "notFound": "Deze taak bestaat niet of is niet (meer) voor u beschikbaar."
+    },
     "emptyOpen": "U heeft geen open taken.",
     "empty": "Er zijn geen taken die aan uw selectie voldoen.",
     "error": {

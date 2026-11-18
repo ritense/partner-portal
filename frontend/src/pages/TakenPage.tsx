@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 import {useMemo} from 'react'
-import {useSearchParams} from 'react-router-dom'
+import {Link, useLocation, useNavigate, useSearchParams} from 'react-router-dom'
 import {useTranslation} from 'react-i18next'
 import {
     DataTable,
@@ -54,6 +54,11 @@ interface TableCellShape {
 export function TakenPage() {
     const {t} = useTranslation()
     const [params, setParams] = useSearchParams()
+    const location = useLocation()
+    const navigate = useNavigate()
+
+    // Handed to the task page so "Terug naar taken" returns to this exact list, filters included.
+    const from = `${location.pathname}${location.search}`
 
     const status = statusFilter(params.get('status'))
     const soort = params.get('soort') ?? undefined
@@ -80,6 +85,19 @@ export function TakenPage() {
 
     const renderCell = (cell: TableCellShape, row: TaskRowDto) => {
         switch (cell.info.header) {
+            case 'naam':
+                // Afgerond rows come from the case audit: there is no task left to open.
+                if (!row.id) return row.naam
+                return (
+                    <Link
+                        to={`/taken/${row.id}`}
+                        state={{from}}
+                        className="taken-page__name"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        {row.naam}
+                    </Link>
+                )
             case 'dossier':
                 return (
                     <>
@@ -167,7 +185,19 @@ export function TakenPage() {
                                         if (!original) return null
                                         const {key, ...rowProps} = getRowProps({row})
                                         return (
-                                            <TableRow key={key} {...rowProps}>
+                                            <TableRow
+                                                key={key}
+                                                {...rowProps}
+                                                className={
+                                                    original.id ? 'taken-page__row' : undefined
+                                                }
+                                                onClick={() =>
+                                                    original.id &&
+                                                    navigate(`/taken/${original.id}`, {
+                                                        state: {from},
+                                                    })
+                                                }
+                                            >
                                                 {row.cells.map((cell) => (
                                                     <TableCell key={cell.id}>
                                                         {renderCell(cell, original)}
