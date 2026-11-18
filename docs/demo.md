@@ -15,8 +15,9 @@ The second is what that architecture turns out to allow:
 > in through. Only the live, half-finished text is the portal's, because that is the one thing
 > Valtimo has no word for. Several partners type into it at once and nobody presses save.
 
-Sections 1–3 prove the first. Sections 4–8 prove the second. Sections 9–10 are the configuration
-story and are the easiest to cut if the room is short.
+Sections 1–3 prove the first. Sections 4–9 prove the second. Section 10 puts both to work: a
+partner completes Valtimo's task on Valtimo's form, and the attachment lands on the case.
+Sections 11–12 are the configuration story and are the easiest to cut if the room is short.
 
 ---
 
@@ -31,6 +32,10 @@ docker compose --profile demo up -d --build
 # wait ~2 minutes for Valtimo to migrate and Keycloak to import the realm
 ./valtimo-bootstrap/bootstrap.sh
 ./scripts/smoke.sh                             # must print "All checks passed."
+docker compose --profile demo down -v          # and once more: undo what the smoke test did
+docker compose --profile demo up -d
+# wait ~2 minutes again
+./valtimo-bootstrap/bootstrap.sh
 ```
 
 `down -v` matters twice over. It resets Valtimo's case counter, so the cases open at
@@ -39,8 +44,16 @@ empties the portal's own database, so the seeded `.docx` opens as a fresh docume
 with the previous rehearsal's typing still in it.
 
 `smoke.sh` is not decoration: it logs all four personas in, opens a case, lists its files, uploads
-one, opens an editing session, commits a version and posts a comment. If it passes, everything in
-sections 1–8 works on *this* machine right now.
+one, opens an editing session, commits a version and posts a comment — and on the task side checks
+that every persona is offered only their own organisation's tasks, that nobody can claim, complete
+or upload to a task that is not theirs, and then claims and completes one Farma task with an
+attachment. If it passes, everything in sections 1–10 works on *this* machine right now.
+
+That last part is why the stack is reset once more after it: the smoke test really completes a
+Farma task on Velatrimab and claims one for De Vries, so without the reset Jansen would walk into
+section 10 one task short. It has to be the full `down -v`, not `/api/demo/reset`: the demo reset
+re-seeds the cases, which would number them from `ZAAK-2026-0005`. The second bootstrap is the same
+script the smoke test just passed against, so the stack you present is the one that was checked.
 
 Then:
 
@@ -302,7 +315,71 @@ at, in a panel both of them are already looking at.
 
 ---
 
-## 10. Runtime configuration — no rebuild, no redeploy
+## 10. Taken — Valtimo's task, Valtimo's form
+
+Put the Valtimo window on **Taken → Alle taken** before you start; it comes back twice.
+
+**Jansen's window → Taken.** The badge in the menu is the number of open tasks for Farma BV, and
+Mijn taken lists exactly those four: *Productinformatie aanvullen*, *Stabiliteitsdata
+aanleveren* and *Bijsluiter beoordelen* on Velatrimab, *Aanvullende informatie aanleveren* on
+Semaglutide. *Productinformatie* carries a red **Verlopen**: its deadline came from the case and
+has passed. Switch **Status** to *Afgerond* for the one Jansen already did, *Aanvullende vragen
+beantwoorden*.
+
+> "Nobody in the portal assigned these. Valtimo's process created them and offered each one to an
+> organisation, not a person — any member of Farma BV can pick it up."
+
+**Velatrimab → Taken tab.** Every open task on the case, for every organisation on it: three for
+Farma BV, one for Beroepsvereniging Neurologie, one for Zorgverzekeraars Nederland. Switch to
+**Bakker's** window and open the same tab: the same five cards, and the *Budgetimpact* card is the
+one Bakker can act on. The access story from section 3 again, this time with work rather than data.
+
+**Back to Jansen: open *Productinformatie aanvullen*.** The form is Valtimo's, prefilled and
+read-only — Jansen has not taken it yet. **Taak oppakken.** The form becomes editable, the header
+says *Opgepakt door j.jansen@farmabv.nl*, and in the Valtimo window, after a refresh, the task's
+**Behandelaar** is *Jeroen Jansen*. One claim, seen from both sides.
+
+Point at **Reden van de vertraging**, required with a red star. It is there because the task is
+overdue — that is the form's own logic, configured in Valtimo; open *Stabiliteitsdata* afterwards
+and the field is not there.
+
+Fill it in: a version for *Versie van de SmPC*, a sentence for the delay, and drop a PDF on
+**Bijlagen** — progress, then the file's name and size. Press **Taak afronden** with a required
+field still empty first if you want to show validation; the message appears under the field and
+nothing is sent. Then complete it.
+
+The portal goes back to Mijn taken: three open, *Productinformatie* under *Afgerond*. Open
+Velatrimab's **Documenten** tab — the PDF is there, a case file like any other, which Bakker can
+download too. In the Valtimo window the task has left **Alle taken**.
+
+The answers live in the case. Valtimo's REST API does not hand out a case's data and its UI has
+no page for these fields, so the honest way to show them is Valtimo's own database:
+
+```bash
+docker exec pp-valtimo-database psql -U valtimo -d valtimo -Atc \
+  "select jsonb_pretty(json_document_content::jsonb->'taken'->'productinformatie')
+     from json_schema_document
+    where json_document_content::jsonb->>'naam' like 'Velatrimab%'"
+```
+
+That is the version, the explanation and the reason Jansen typed, and the attachment's resource
+id, stored on the case by Valtimo.
+
+**Now change the form.** In Valtimo: **Admin → Dossiers → TSG-instroom → Formulieren →
+tsg-instroom-stabiliteitsdata**. Drag a *Text Field* (under *Basic*) into the form, label it *Contactpersoon*,
+**Opslaan**. In Jansen's window open *Stabiliteitsdata aanleveren* and reload: the field is there, in the
+position you gave it, without a build or a deploy. Claim and submit it if you like — Valtimo
+stores the value on the case, at the top level of its data, because the field names no place for
+it.
+
+> "The portal renders whatever form Valtimo hands it and sends back only that form's fields. It
+> has no idea what a SmPC is."
+
+Reset after the demo (see *If something breaks*): the field stays in the form until you do.
+
+---
+
+## 11. Runtime configuration — no rebuild, no redeploy
 
 **Instellingen → Dossiers → TSG-instroom.**
 
@@ -324,7 +401,7 @@ Pick one and do it live:
 > "Nothing was rebuilt and nothing was redeployed. A functional administrator at ZIN does this,
 > not a developer, and not in a release."
 
-## 11. The process
+## 12. The process
 
 **Instellingen → Processen → tsg-instroom**, in the BPMN modeler.
 
@@ -367,11 +444,12 @@ Word documents come *in* — structure, not Word's layout. They do not go back o
 this build. See the absences below.
 
 **"How quickly can you change a form or a field?"**
-Section 10, done live — a list column, a field on the case page, or a whole tab. Configuration, by
+Section 11, done live — a list column, a field on the case page, or a whole tab — and section 10
+adds a field to a task form. Configuration, by
 an administrator, without a release.
 
 **"What if ZIN's process changes?"**
-Section 11, with the versioning caveat stated before they find it.
+Section 12, with the versioning caveat stated before they find it.
 
 ---
 
@@ -398,6 +476,13 @@ versions and comments, so a seeded `.docx` opens as a first open again. **Close 
 first** — the reset closes their sockets, and an editor left open across it will show
 *"U heeft geen toegang meer tot dit document"* until it is reopened from the Documenten tab. The
 document it was showing genuinely no longer exists; the sentence is the closest one the page has.
+
+**A task has no *Taak oppakken* button.** Someone else has claimed it (the header says who), or
+the task is not for your organisation. If a rehearsal left it claimed or completed, reset.
+
+**An attachment shows a red message instead of uploading.** The message says why: too large (25
+MB at most), a type that is not allowed (office documents, PDF, images), or the task is no longer
+claimed by you. The rest of the form keeps what was typed.
 
 **Nothing responds at all.** `docker compose --profile demo ps` — all nine services should be
 running. `./scripts/smoke.sh` tells you in under a minute whether the stack is sound, and names the
@@ -447,9 +532,21 @@ Say these before you're caught by them. Each was a decision, not an omission.
   shows whatever a role is permitted to see — but it can only *draw* a `widgets` tab and the
   portal's own `custom` Documenten tab. Anything else (*Samenvatting*, a `formio` tab) says "niet
   beschikbaar in het Partnerportaal" rather than pretending.
-- **Case detail is read-only apart from documents.** There is no "Iets melden" and no task or form
-  handling — acting on a case is a later slice.
+- **Case detail itself stays read-only.** A case is acted on through its documents and its tasks;
+  there is no "Iets melden" and no editing the case's data directly.
 - **No document deletion, renaming, folders, or per-file sharing.** Visibility follows the case.
+
+**On tasks**
+
+- **No handing a task back.** A claimed task stays with whoever claimed it until it is completed;
+  releasing it is Valtimo's to do.
+- **No comments on a task.** Valtimo's task comments are deprecated; remarks belong on the case
+  (section 9).
+- **No reading back a completed task's answers.** A completed task is listed under *Afgerond*; its
+  answers are in the case, not on a page of their own.
+- **Removed attachments are not deleted.** A file removed from the form before *Taak afronden* — or
+  left behind by *Annuleren* — stays in Valtimo's registry, attached to nothing.
+- **File sizes in the form read in English** ("25.00 kB"): that label is the form renderer's own.
 
 **Around it**
 

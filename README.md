@@ -109,15 +109,23 @@ minutes beforehand and the list of things this build deliberately does not do.
 
 ## Personas
 
-| Login | Organisatie | Team | Dossiers |
-|---|---|---|---|
-| `j.jansen@farmabv.nl` | Farma BV | `farma` | 3 |
-| `m.devries@neurologie.nl` | Beroepsvereniging Neurologie | `fms` | 3 |
-| `s.bakker@zn.nl` | Zorgverzekeraars Nederland | `zn` | 3 |
-| `p.willems@hoofdpijnvereniging.nl` | Patiëntenvereniging Hoofdpijn | `patienten` | 2 |
+| Login | Organisatie | Team | Dossiers | Open taken |
+|---|---|---|---|---|
+| `j.jansen@farmabv.nl` | Farma BV | `farma` | 3 | 4 |
+| `m.devries@neurologie.nl` | Beroepsvereniging Neurologie | `fms` | 3 | 3 |
+| `s.bakker@zn.nl` | Zorgverzekeraars Nederland | `zn` | 3 | 3 |
+| `p.willems@hoofdpijnvereniging.nl` | Patiëntenvereniging Hoofdpijn | `patienten` | 2 | 2 |
 
 Each organisation is a Valtimo team (`valtimo-bootstrap/teams.json`); a task offered to the
-team can be claimed by any of its members.
+team can be claimed by any of its members. The open-task counts are after a reset; Jansen also
+has one completed task, seeded on Velatrimab.
+
+Tasks are Valtimo's user tasks, read and acted on through the portal's backend. **Taken** in the
+menu lists the organisation's open tasks and the ones the persona completed; every case has a
+**Taken** tab with the open and completed tasks of all its participants. A task opens on its own
+page with its Valtimo FormIO form, read-only until the persona claims it with **Taak oppakken**.
+**Taak afronden** submits the form to Valtimo, which completes the task and writes the answers
+into the case; attachments in the form become ordinary case files, visible on the Documenten tab.
 
 Password for all four: `demo`. There is no persona switcher — run them in separate browser
 profiles side by side, which shows two partners' views at the same time instead of alternating.
