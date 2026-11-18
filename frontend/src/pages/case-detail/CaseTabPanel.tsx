@@ -17,6 +17,8 @@ import {useTranslation} from 'react-i18next'
 import type {CaseTabDto} from '@/api/generated/models/caseTabDto'
 import {EmptyState} from '@/components/EmptyState'
 import {DocumentsTab} from '@/pages/case-detail/DocumentsTab'
+import {TasksTab} from '@/pages/case-detail/TasksTab'
+import {TAKEN_TAB} from '@/pages/case-detail/portalTabs'
 import {WidgetsTabPanel} from '@/pages/case-detail/WidgetsTabPanel'
 
 interface CaseTabPanelProps {
@@ -52,6 +54,11 @@ export function CaseTabPanel({caseId, tab, active}: CaseTabPanelProps) {
         case 'custom':
             if (tab.contentKey === DOCUMENTS_CONTENT_KEY) {
                 return <DocumentsTab caseId={caseId} />
+            }
+            return <EmptyState title={t('caseDetail.tabs.unsupported')} />
+        case 'portal':
+            if (tab.contentKey === TAKEN_TAB.contentKey) {
+                return <TasksTab caseId={caseId} />
             }
             return <EmptyState title={t('caseDetail.tabs.unsupported')} />
         default:

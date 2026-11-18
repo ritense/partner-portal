@@ -28,10 +28,13 @@
     "tabsLabel": "Onderdelen van dit dossier",
     "tabs": {
       "label": "Dossieronderdelen",
-      "empty": "Er zijn voor dit dossier geen onderdelen beschikbaar.",
       "unsupported": "Dit onderdeel is niet beschikbaar in het Partnerportaal.",
       "gegevens": "Gegevens", "voortgang": "Voortgang", "formulieren": "Formulieren",
       "documenten": "Documenten", "taken": "Taken", "gesprek": "Gesprek"
+    },
+    "taken": {
+      "open": "Open taken",
+      "afgerond": "Afgerond"
     },
     "widgets": {
       "notFound": "Dit onderdeel is niet beschikbaar.",
