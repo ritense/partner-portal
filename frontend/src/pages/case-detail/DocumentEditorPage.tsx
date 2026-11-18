@@ -452,7 +452,6 @@ function crumbsTo(
     fileName?: string,
 ) {
     return [
-        {label: t('nav.home'), to: '/'},
         {label: t('nav.dossiers'), to: '/dossiers'},
         ...(caseName ? [{label: caseName, to: caseDocumentsPath(caseId)}] : []),
         ...(fileName ? [{label: fileName}] : []),

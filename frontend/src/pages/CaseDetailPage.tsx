@@ -48,7 +48,6 @@ export function CaseDetailPage() {
     const crumbs = (naam?: string) => (
         <Breadcrumbs
             crumbs={[
-                {label: t('nav.home'), to: '/'},
                 {label: t('nav.dossiers'), to: dossiersTo, state: location.state},
                 ...(naam ? [{label: naam}] : []),
             ]}
