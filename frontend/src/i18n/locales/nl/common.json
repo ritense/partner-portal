@@ -1,21 +1,35 @@
 {
-  "app": { "title": "Partnerportaal", "logout": "Uitloggen", "notifications": "Meldingen" },
+  "app": {
+    "title": "Partnerportaal",
+    "logout": "Uitloggen",
+    "notifications": "Meldingen"
+  },
   "nav": {
-    "home": "Home", "dossiers": "Dossiers", "taken": "Taken",
-    "berichten": "Berichten", "gesprekken": "Gesprekken", "beheer": "Beheer"
+    "home": "Home",
+    "dossiers": "Dossiers",
+    "taken": "Taken",
+    "berichten": "Berichten",
+    "gesprekken": "Gesprekken",
+    "beheer": "Beheer"
   },
   "dossiers": {
     "title": "Dossiers",
     "filters": {
-      "soort": "Soort dossier", "soortAll": "Alle dossiers",
-      "status": "Status", "statusAll": "Alle statussen",
+      "soort": "Soort dossier",
+      "soortAll": "Alle dossiers",
+      "status": "Status",
+      "statusAll": "Alle statussen",
       "onlyOpenTasks": "Alleen met open taken",
       "search": "Zoeken in dossiers",
       "searchPlaceholder": "Naam, zaaknummer of medicijn"
     },
     "columns": {
-      "naam": "Naam", "zaaknummer": "Zaaknummer", "soort": "Soort",
-      "status": "Status", "openTaken": "Open taken", "bijgewerkt": "Bijgewerkt"
+      "naam": "Naam",
+      "zaaknummer": "Zaaknummer",
+      "soort": "Soort",
+      "status": "Status",
+      "openTaken": "Open taken",
+      "bijgewerkt": "Bijgewerkt"
     },
     "count_one": "{{count}} dossier",
     "count_other": "{{count}} dossiers",
@@ -30,9 +44,13 @@
       "label": "Dossieronderdelen",
       "empty": "Er zijn voor dit dossier geen onderdelen beschikbaar.",
       "unsupported": "Dit onderdeel is niet beschikbaar in het Partnerportaal.",
-      "gegevens": "Gegevens", "voortgang": "Voortgang", "formulieren": "Formulieren",
+      "gegevens": "Gegevens",
+      "voortgang": "Voortgang",
+      "formulieren": "Formulieren",
       "risicoduiding": "Risicoduiding",
-      "documenten": "Documenten", "taken": "Taken", "gesprek": "Gesprek"
+      "documenten": "Documenten",
+      "taken": "Taken",
+      "gesprek": "Gesprek"
     },
     "widgets": {
       "notFound": "Dit onderdeel is niet beschikbaar.",
@@ -63,10 +81,17 @@
         "succeeded": "{{naam}} is toegevoegd aan dit dossier."
       },
       "columns": {
-        "naam": "Naam", "status": "Status", "versie": "Versie",
-        "gewijzigdDoor": "Laatst gewijzigd door", "datum": "Datum", "acties": "Acties"
+        "naam": "Naam",
+        "status": "Status",
+        "versie": "Versie",
+        "gewijzigdDoor": "Laatst gewijzigd door",
+        "datum": "Datum",
+        "acties": "Acties"
       },
-      "status": { "editable": "Bewerkbaar", "readonly": "Alleen lezen" },
+      "status": {
+        "editable": "Bewerkbaar",
+        "readonly": "Alleen lezen"
+      },
       "conceptVersion": "concept",
       "empty": "Er zijn nog geen documenten bij dit dossier.",
       "note": "U ziet de documenten die bij dit dossier horen. Bij een bewerkbaar document downloadt u het opgeslagen bestand; lopende bewerkingen staan daar pas in nadat iemand een versie heeft vastgelegd.",
@@ -83,7 +108,10 @@
       "readOnly": "Alleen lezen — deze sectie is van een andere partij",
       "locked": "Voorbehouden aan {{eigenaar}}. De inhoud van deze sectie wordt niet naar u verstuurd.",
       "lockedUnknown": "Voorbehouden aan een andere partij. De inhoud van deze sectie wordt niet naar u verstuurd.",
-      "rows": { "add": "Regel toevoegen", "remove": "Regel verwijderen" },
+      "rows": {
+        "add": "Regel toevoegen",
+        "remove": "Regel verwijderen"
+      },
       "ready": {
         "mark": "Markeer als gereed",
         "withdraw": "Gereedmelding intrekken",
@@ -179,5 +207,13 @@
       "loadBody": "Probeer het later opnieuw."
     }
   },
-  "placeholder": { "title": "Nog niet beschikbaar", "body": "Dit onderdeel is nog niet gebouwd." }
+  "placeholder": {
+    "title": "Nog niet beschikbaar",
+    "body": "Dit onderdeel is nog niet gebouwd."
+  },
+  "errors": {
+    "renderTitle": "Er ging iets mis bij het tonen van deze pagina.",
+    "renderBody": "De rest van het portaal werkt nog. Probeer het opnieuw of ververs de pagina. ",
+    "renderRetry": "Opnieuw proberen"
+  }
 }
