@@ -105,7 +105,6 @@
       "downloadError": "Het bestand kon niet worden gedownload."
     },
     "risicoduiding": {
-      "title": "Risicoduiding",
       "empty": "Er is voor dit dossier geen formulier ingericht.",
       "errorTitle": "Het formulier kon niet worden opgehaald.",
       "editing": "{{naam}} werkt in dit veld",
@@ -233,9 +232,9 @@
       "error": "De taak kon niet worden geladen.",
       "formError": "Het formulier van deze taak kan niet worden getoond.",
       "section": {
-        "title": "Afronden via Risicoduiding",
-        "body": "Deze taak heeft geen eigen formulier: hij wordt afgerond als het Risicoduiding-formulier van het dossier wordt vastgesteld.",
-        "open": "Naar Risicoduiding"
+        "title": "Afronden via het formulier",
+        "body": "Deze taak wordt samen met andere partijen ingevuld en afgerond als het formulier van het dossier wordt vastgesteld.",
+        "open": "Naar het formulier"
       },
       "readOnly": {
         "title": "Alleen inzien",

@@ -38,12 +38,14 @@ interface RoomState {
 
 interface FormTabPanelProps {
     caseId: string
+    formKey: string
+    title: string
 }
 
-export function FormTabPanel({caseId}: FormTabPanelProps) {
+export function FormTabPanel({caseId, formKey, title}: FormTabPanelProps) {
     const {t} = useTranslation()
-    const form = useCaseForm(caseId)
-    const refreshForm = useRefreshCaseForm(caseId)
+    const form = useCaseForm(caseId, formKey)
+    const refreshForm = useRefreshCaseForm(caseId, formKey)
     const caseDetail = useCaseDetail(caseId)
 
     const {user} = useCurrentUser()
@@ -82,9 +84,9 @@ export function FormTabPanel({caseId}: FormTabPanelProps) {
             waarden: JSON.stringify(values.toJSON()),
             baseline: baselineOf(doc),
         }))
-        await finaliseCaseForm(caseId, compartments)
+        await finaliseCaseForm(caseId, formKey, compartments)
         refresh()
-    }, [caseId, refresh])
+    }, [caseId, formKey, refresh])
 
     if (form.error && !form.notFound) {
         return (
@@ -109,7 +111,7 @@ export function FormTabPanel({caseId}: FormTabPanelProps) {
     return (
         <div className="form-tab">
             <div className="form-tab__heading">
-                <h2>{t('caseDetail.risicoduiding.title')}</h2>
+                <h2>{title}</h2>
             </div>
 
             {form.data.finalisedOn && (
@@ -136,6 +138,7 @@ export function FormTabPanel({caseId}: FormTabPanelProps) {
                             <FormCompartment
                                 key={compartment.roomId}
                                 caseId={caseId}
+                                formKey={formKey}
                                 compartment={compartment}
                                 me={me}
                                 discussing={compartment.key === active?.key}
