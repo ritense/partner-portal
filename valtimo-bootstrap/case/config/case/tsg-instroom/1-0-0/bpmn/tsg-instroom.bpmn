@@ -27,6 +27,7 @@
       <bpmn:incoming>flow-set-status-to-fork</bpmn:incoming>
       <bpmn:outgoing>flow-fork-to-sectie-split</bpmn:outgoing>
       <bpmn:outgoing>flow-fork-to-split</bpmn:outgoing>
+      <bpmn:outgoing>flow-fork-to-plan-split</bpmn:outgoing>
     </bpmn:parallelGateway>
 
     <bpmn:inclusiveGateway id="split" name="Taken bepalen">
@@ -202,6 +203,7 @@
     <bpmn:parallelGateway id="parallel-join" name="Afronden">
       <bpmn:incoming>flow-join-to-parallel-join</bpmn:incoming>
       <bpmn:incoming>flow-sectie-join-to-parallel-join</bpmn:incoming>
+      <bpmn:incoming>flow-plan-join-to-parallel-join</bpmn:incoming>
       <bpmn:outgoing>flow-parallel-join-to-end</bpmn:outgoing>
     </bpmn:parallelGateway>
 
@@ -210,6 +212,47 @@
     <bpmn:endEvent id="end" name="Einde">
       <bpmn:incoming>flow-parallel-join-to-end</bpmn:incoming>
     </bpmn:endEvent>
+    <!-- Uitvoeringsplan: a second form tab, only on cases that list its sections. The default flow
+         carries every other case straight through, so a missing list is not an error. -->
+    <bpmn:sequenceFlow id="flow-fork-to-plan-split" sourceRef="fork" targetRef="plan-split"/>
+
+    <bpmn:inclusiveGateway id="plan-split" name="Uitvoeringsplan bepalen" default="flow-plan-split-to-plan-join">
+      <bpmn:incoming>flow-fork-to-plan-split</bpmn:incoming>
+      <bpmn:outgoing>flow-plan-split-to-zn</bpmn:outgoing>
+      <bpmn:outgoing>flow-plan-split-to-farma</bpmn:outgoing>
+      <bpmn:outgoing>flow-plan-split-to-plan-join</bpmn:outgoing>
+    </bpmn:inclusiveGateway>
+
+    <bpmn:sequenceFlow id="flow-plan-split-to-zn" sourceRef="plan-split" targetRef="form-uitvoeringsplan-zn">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression"><![CDATA[${documentDelegateService.findValueByJsonPointerOrDefault('/formConfig/uitvoeringsplan', execution, '').contains('zn')}]]></bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="flow-plan-split-to-farma" sourceRef="plan-split" targetRef="form-uitvoeringsplan-farma">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression"><![CDATA[${documentDelegateService.findValueByJsonPointerOrDefault('/formConfig/uitvoeringsplan', execution, '').contains('farma')}]]></bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="flow-plan-split-to-plan-join" sourceRef="plan-split" targetRef="plan-join"/>
+
+    <bpmn:userTask id="form-uitvoeringsplan-zn" name="Uitvoeringsplan zorgverzekeraar invullen"
+        operaton:assignee="${documentDelegateService.findValueByJsonPointer('/secties/zn/behandelaar', execution)}">
+      <bpmn:incoming>flow-plan-split-to-zn</bpmn:incoming>
+      <bpmn:outgoing>flow-plan-zn-to-plan-join</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="form-uitvoeringsplan-farma" name="Uitvoeringsplan farmaceut invullen"
+        operaton:assignee="${documentDelegateService.findValueByJsonPointer('/secties/farma/behandelaar', execution)}">
+      <bpmn:incoming>flow-plan-split-to-farma</bpmn:incoming>
+      <bpmn:outgoing>flow-plan-farma-to-plan-join</bpmn:outgoing>
+    </bpmn:userTask>
+
+    <bpmn:sequenceFlow id="flow-plan-zn-to-plan-join" sourceRef="form-uitvoeringsplan-zn" targetRef="plan-join"/>
+    <bpmn:sequenceFlow id="flow-plan-farma-to-plan-join" sourceRef="form-uitvoeringsplan-farma" targetRef="plan-join"/>
+
+    <bpmn:inclusiveGateway id="plan-join" name="Uitvoeringsplan samenvoegen">
+      <bpmn:incoming>flow-plan-zn-to-plan-join</bpmn:incoming>
+      <bpmn:incoming>flow-plan-farma-to-plan-join</bpmn:incoming>
+      <bpmn:incoming>flow-plan-split-to-plan-join</bpmn:incoming>
+      <bpmn:outgoing>flow-plan-join-to-parallel-join</bpmn:outgoing>
+    </bpmn:inclusiveGateway>
+
+    <bpmn:sequenceFlow id="flow-plan-join-to-parallel-join" sourceRef="plan-join" targetRef="parallel-join"/>
   </bpmn:process>
 
   <bpmndi:BPMNDiagram id="BPMNDiagram_tsg-instroom">
@@ -426,6 +469,52 @@
         <di:waypoint x="700" y="1240"/>
         <di:waypoint x="785" y="1240"/>
         <di:waypoint x="785" y="1115"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="plan-split_di" bpmnElement="plan-split" isMarkerVisible="true">
+        <dc:Bounds x="495" y="1415" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="plan-join_di" bpmnElement="plan-join" isMarkerVisible="true">
+        <dc:Bounds x="760" y="1415" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="plan-zn_di" bpmnElement="form-uitvoeringsplan-zn">
+        <dc:Bounds x="600" y="1320" width="100" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="plan-farma_di" bpmnElement="form-uitvoeringsplan-farma">
+        <dc:Bounds x="600" y="1480" width="100" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="flow-fork-to-plan-split_di" bpmnElement="flow-fork-to-plan-split">
+        <di:waypoint x="420" y="455"/>
+        <di:waypoint x="420" y="1440"/>
+        <di:waypoint x="495" y="1440"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-plan-split-to-zn_di" bpmnElement="flow-plan-split-to-zn">
+        <di:waypoint x="520" y="1415"/>
+        <di:waypoint x="520" y="1360"/>
+        <di:waypoint x="600" y="1360"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-plan-split-to-farma_di" bpmnElement="flow-plan-split-to-farma">
+        <di:waypoint x="520" y="1465"/>
+        <di:waypoint x="520" y="1520"/>
+        <di:waypoint x="600" y="1520"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-plan-split-to-plan-join_di" bpmnElement="flow-plan-split-to-plan-join">
+        <di:waypoint x="545" y="1440"/>
+        <di:waypoint x="760" y="1440"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-plan-zn-to-plan-join_di" bpmnElement="flow-plan-zn-to-plan-join">
+        <di:waypoint x="700" y="1360"/>
+        <di:waypoint x="785" y="1360"/>
+        <di:waypoint x="785" y="1415"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-plan-farma-to-plan-join_di" bpmnElement="flow-plan-farma-to-plan-join">
+        <di:waypoint x="700" y="1520"/>
+        <di:waypoint x="785" y="1520"/>
+        <di:waypoint x="785" y="1465"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-plan-join-to-parallel-join_di" bpmnElement="flow-plan-join-to-parallel-join">
+        <di:waypoint x="810" y="1440"/>
+        <di:waypoint x="885" y="1440"/>
+        <di:waypoint x="885" y="455"/>
       </bpmndi:BPMNEdge>
     </bpmndi:BPMNPlane>
   </bpmndi:BPMNDiagram>

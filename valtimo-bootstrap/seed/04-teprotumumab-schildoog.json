@@ -42,7 +42,14 @@
         { "naam": "Zorgverzekeraars Nederland", "rol": "zorgverzekeraar" },
         { "naam": "Patiëntenvereniging Hoofdpijn", "rol": "patiëntenorganisatie" }
       ],
-      "formConfig": { "sections": ["fms", "zn", "farma", "patienten"], "taken": ["startStopcriteria", "budgetimpact", "patientervaringen"] },
+      "formConfig": { "sections": ["fms", "zn", "farma", "patienten"], "uitvoeringsplan": ["zn", "farma"], "taken": ["startStopcriteria", "budgetimpact", "patientervaringen"] },
+      "uitvoeringsplan": {
+        "plan": {
+          "doel": "Gecontroleerde instroom in drie expertisecentra, met uitkomstenregistratie vanaf de eerste patiënt.",
+          "mijlpalen": "Q1: centra aangewezen. Q2: registratie live. Q4: eerste evaluatie.",
+          "risicos": "Wachtlijst bij de expertisecentra; leveringszekerheid bij hogere vraag."
+        }
+      },
       "deadlines": {
         "startStopcriteria": 20,
         "budgetimpact": 20,
