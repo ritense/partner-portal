@@ -428,6 +428,13 @@ the Risicoduiding tab: a partner sees it only while holding one, and it disappea
 completed. The portal lists them read-only in Taken, with a button to the tab where they are done.
 Don't submit one from Valtimo's own task list — that completes it without the portal's co-editing.
 
+A third branch does the same for a second form: on cases whose `/formConfig/uitvoeringsplan` lists
+sections — only Teprotumumab — it creates `form-uitvoeringsplan-zn` and `-farma`, linked to the
+Uitvoeringsplan form. Open Teprotumumab as Bakker: two form tabs, *Risicoduiding* and
+*Uitvoeringsplan*, each with its own sections, threads and vaststellen. De Vries, on the same case
+but without an Uitvoeringsplan task, sees only Risicoduiding. A further form tab is the same move
+again — tasks, links, a form — and no portal release.
+
 Be honest about versioning — somebody will ask, and the answer is better volunteered:
 
 > "A changed process applies to new cases. Cases already running stay on the version they started

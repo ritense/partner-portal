@@ -1331,6 +1331,97 @@ print(d.get("readyOn") or "-", (d.get("readyDoor") or "-").replace(" ", "_"))' "
     echo
 
     # -----------------------------------------------------------------------------------------
+    # Two form tabs on one case: Teprotumumab runs Risicoduiding and an Uitvoeringsplan.
+    #
+    # Each tab is its own set of form tasks, so who sees it is decided per tab, its rooms are its
+    # own, and a gereedmelding in one leaves the other alone. Reversible only: the gereedmelding
+    # is withdrawn again, and nothing here is vastgesteld.
+    # -----------------------------------------------------------------------------------------
+
+    MULTI_CASE_NAME="Teprotumumab"
+    MULTI_CASE_ID=$(as "$COORDINATOR" "$PP/api/v1/cases" | python3 -c '
+import sys, json
+print(next((r["id"] for r in json.load(sys.stdin)["rows"] if sys.argv[1] in r["naam"]), ""))' "$MULTI_CASE_NAME")
+
+    # <persona> — that persona's form tabs on the case, comma-joined in tab order.
+    form_tabs_of() {
+        as "$1" "$PP/api/v1/cases/$MULTI_CASE_ID" | python3 -c '
+import sys, json
+print(",".join(t["key"] for t in json.load(sys.stdin)["tabs"] if t["tabType"] == "form"))' || echo "?"
+    }
+
+    # <persona> <form> <section> — that section's readyOn, or "-".
+    ready_on_of() {
+        as "$1" "$PP/api/v1/cases/$MULTI_CASE_ID/forms/$2" | python3 -c '
+import sys, json
+c = next(x for x in json.load(sys.stdin)["compartments"] if x["key"] == sys.argv[1])
+print(c.get("readyOn") or "-")' "$3" || echo "?"
+    }
+
+    if [ -z "$MULTI_CASE_ID" ]; then
+        echo "✗ $COORDINATOR sees no case matching '$MULTI_CASE_NAME' — cannot test two form tabs"
+        failures=$((failures + 1))
+    else
+        for expectation in \
+            "$COORDINATOR:risicoduiding,uitvoeringsplan" \
+            "s.bakker@zn.nl:risicoduiding,uitvoeringsplan" \
+            "j.jansen@farmabv.nl:risicoduiding,uitvoeringsplan" \
+            "m.devries@neurologie.nl:risicoduiding" \
+            "p.willems@hoofdpijnvereniging.nl:risicoduiding"; do
+            persona=${expectation%%:*}
+            want=${expectation#*:}
+            got=$(form_tabs_of "$persona")
+            plan_status=$(fetch_status "$persona" "/api/v1/cases/$MULTI_CASE_ID/forms/uitvoeringsplan")
+            want_status=200
+            [ "${want#*uitvoeringsplan}" = "$want" ] && want_status=404
+            if [ "$got" = "$want" ] && [ "$plan_status" = "$want_status" ]; then
+                echo "✓ $persona — $MULTI_CASE_NAME's form tabs are '$got', Uitvoeringsplan answers $plan_status"
+            else
+                echo "✗ $persona — form tabs '$got' (expected '$want'), Uitvoeringsplan $plan_status (expected $want_status)"
+                failures=$((failures + 1))
+            fi
+        done
+
+        shared_rooms=$(python3 -c '
+import json, sys
+a, b = (set(c["roomId"] for c in json.loads(x)["compartments"]) for x in sys.argv[1:])
+print(len(a & b))' \
+            "$(as "$COORDINATOR" "$PP/api/v1/cases/$MULTI_CASE_ID/forms/risicoduiding")" \
+            "$(as "$COORDINATOR" "$PP/api/v1/cases/$MULTI_CASE_ID/forms/uitvoeringsplan")" || echo "?")
+        if [ "$shared_rooms" = "0" ]; then
+            echo "✓ the two forms on $MULTI_CASE_NAME share no room"
+        else
+            echo "✗ the two forms on $MULTI_CASE_NAME share $shared_rooms room(s)"
+            failures=$((failures + 1))
+        fi
+
+        PLAN_OWNER=s.bakker@zn.nl
+        risico_before=$(ready_on_of "$PLAN_OWNER" risicoduiding zn)
+        plan_body=$(as "$PLAN_OWNER" "$PP/api/v1/cases/$MULTI_CASE_ID/forms/uitvoeringsplan" | python3 -c '
+import sys, json
+c = next(x for x in json.load(sys.stdin)["compartments"] if x["key"] == "zn")
+print(json.dumps({"waarden": c["waarden"], "baseline": ""}))')
+        plan_ready=$(curl -sS -o /dev/null -w '%{http_code}' -X POST \
+            -b "$jar_dir/$PLAN_OWNER.jar" -H "X-XSRF-TOKEN: $(csrf "$PLAN_OWNER")" \
+            -H 'Content-Type: application/json' --data-binary "$plan_body" \
+            "$PP/api/v1/cases/$MULTI_CASE_ID/forms/uitvoeringsplan/sections/zn/ready")
+        plan_after=$(ready_on_of "$PLAN_OWNER" uitvoeringsplan zn)
+        risico_after=$(ready_on_of "$PLAN_OWNER" risicoduiding zn)
+        plan_withdrawn=$(curl -sS -o /dev/null -w '%{http_code}' -X DELETE \
+            -b "$jar_dir/$PLAN_OWNER.jar" -H "X-XSRF-TOKEN: $(csrf "$PLAN_OWNER")" \
+            "$PP/api/v1/cases/$MULTI_CASE_ID/forms/uitvoeringsplan/sections/zn/ready")
+        if [ "$plan_ready" = "200" ] && [ "$plan_after" != "-" ] && [ "$risico_after" = "$risico_before" ] &&
+            [ "$plan_withdrawn" = "200" ] && [ "$(ready_on_of "$PLAN_OWNER" uitvoeringsplan zn)" = "-" ]; then
+            echo "✓ $PLAN_OWNER — zn gereed in the Uitvoeringsplan leaves Risicoduiding's zn as it was ('$risico_after'), and withdraws again"
+        else
+            echo "✗ $PLAN_OWNER — plan ready $plan_ready ('$plan_after'), Risicoduiding zn '$risico_before' → '$risico_after', withdraw $plan_withdrawn"
+            failures=$((failures + 1))
+        fi
+    fi
+
+    echo
+
+    # -----------------------------------------------------------------------------------------
     # Vaststellen: the one irreversible action in the feature.
     #
     # An Operaton task cannot be un-completed, so unlike every block above this one cannot put the
