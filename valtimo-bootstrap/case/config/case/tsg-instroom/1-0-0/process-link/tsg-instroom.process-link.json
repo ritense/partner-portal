@@ -46,5 +46,37 @@
     "activityType": "bpmn:UserTask:create",
     "processLinkType": "form",
     "formDefinitionName": "tsg-instroom-patientervaringen"
+  },
+  {
+    "activityId": "form-risicoduiding-fms",
+    "activityType": "bpmn:UserTask:create",
+    "processLinkType": "form",
+    "formDefinitionName": "tsg-instroom-risicoduiding",
+    "formDisplayType": "panel",
+    "formSize": "large"
+  },
+  {
+    "activityId": "form-risicoduiding-zn",
+    "activityType": "bpmn:UserTask:create",
+    "processLinkType": "form",
+    "formDefinitionName": "tsg-instroom-risicoduiding",
+    "formDisplayType": "panel",
+    "formSize": "large"
+  },
+  {
+    "activityId": "form-risicoduiding-farma",
+    "activityType": "bpmn:UserTask:create",
+    "processLinkType": "form",
+    "formDefinitionName": "tsg-instroom-risicoduiding",
+    "formDisplayType": "panel",
+    "formSize": "large"
+  },
+  {
+    "activityId": "form-risicoduiding-patienten",
+    "activityType": "bpmn:UserTask:create",
+    "processLinkType": "form",
+    "formDefinitionName": "tsg-instroom-risicoduiding",
+    "formDisplayType": "panel",
+    "formSize": "large"
   }
 ]

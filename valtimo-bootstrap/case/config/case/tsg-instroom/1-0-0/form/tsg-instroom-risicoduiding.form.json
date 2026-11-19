@@ -7,6 +7,7 @@
       "title": "Productprofiel",
       "input": false,
       "properties": {
+        "tabTitle": "Risicoduiding",
         "write": "role:ROLE_ZIN_COORDINATOR",
         "read": "participants"
       },
