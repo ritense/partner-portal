@@ -23,7 +23,7 @@ PERSONAS=(
     "j.jansen@farmabv.nl:3"
     "m.devries@neurologie.nl:3"
     "s.bakker@zn.nl:3"
-    "p.willems@hoofdpijnvereniging.nl:2"
+    "p.willems@hoofdpijnvereniging.nl:3"
     "r.dekker@zinl.nl:4"
 )
 PASSWORD=demo
@@ -33,7 +33,7 @@ trap 'rm -rf "$jar_dir"' EXIT
 failures=0
 
 # The case every detail assertion runs against, and who is and is not on it.
-# seed/01-velatrimab-nsclc.json lists jansen, de Vries and Bakker — Willems is on the other two.
+# seed/01-velatrimab-nsclc.json lists jansen, de Vries and Bakker — Willems is on the other three.
 CASE_NAME="Velatrimab"
 MEMBER=j.jansen@farmabv.nl
 OTHER_MEMBER=m.devries@neurologie.nl
@@ -162,16 +162,19 @@ rows_for() {
     return 1
 }
 
-# Asserted against two partners already known to see different sets, so a coordinator who could
-# only see what those two share would fail this rather than pass it.
+# Against every partner at once: the coordinator holds all of their cases together, and more than
+# any one of them, so a coordinator who could only see some partner's slice fails this.
 superset=$(python3 -c '
 import sys
-zin, first, second = (set(a.split(",")) - {""} for a in sys.argv[1:])
-print("yes" if zin > first | second and first != second else "no")' \
-    "$(rows_for "$COORDINATOR")" "$(rows_for "$MEMBER")" "$(rows_for "$OUTSIDER")")
+zin, *partners = (set(a.split(",")) - {""} for a in sys.argv[1:])
+union = set().union(*partners)
+print("yes" if zin >= union and all(zin > p for p in partners) and len({frozenset(p) for p in partners}) > 1 else "no")' \
+    "$(rows_for "$COORDINATOR")" \
+    "$(rows_for j.jansen@farmabv.nl)" "$(rows_for m.devries@neurologie.nl)" \
+    "$(rows_for s.bakker@zn.nl)" "$(rows_for p.willems@hoofdpijnvereniging.nl)")
 
 if [ "$superset" = "yes" ]; then
-    echo "✓ $COORDINATOR — sees every case both partners do, and more"
+    echo "✓ $COORDINATOR — sees every partner's cases together, and more than any one partner"
 else
     echo "✗ $COORDINATOR — $(rows_for "$COORDINATOR") is not a strict superset of the partner lists"
     failures=$((failures + 1))
@@ -1380,18 +1383,23 @@ print(next((r["openTaskCount"] for r in json.load(sys.stdin)["rows"] if r["id"] 
     }
 
     # seed/02-olaritinib-crc.json runs two sections, and names these two as their behandelaars.
+    # Willems is a third participant with no section, so no form task: the tab is not theirs.
     FMS_OWNER=m.devries@neurologie.nl
     ZN_OWNER=s.bakker@zn.nl
+    NO_TASK=p.willems@hoofdpijnvereniging.nl
 
     if [ -z "$FINAL_CASE_ID" ]; then
         echo "✗ $COORDINATOR sees no case matching '$FINAL_CASE_NAME' — cannot test vaststellen"
         failures=$((failures + 1))
     else
+        # A 403 while the form exists; once vastgesteld there is no form left to refuse, so a 404.
+        expect_refused=403
+        [ "$(fetch_status "$COORDINATOR" "/api/v1/cases/$FINAL_CASE_ID/forms/risicoduiding")" = "404" ] && expect_refused=404
         refused=$(finalise_as "$ZN_OWNER")
-        if [ "$refused" = "403" ]; then
+        if [ "$refused" = "$expect_refused" ]; then
             echo "✓ $ZN_OWNER — cannot vaststellen a form they are only a party to ($refused)"
         else
-            echo "✗ $ZN_OWNER — vaststellen returned $refused, expected 403"
+            echo "✗ $ZN_OWNER — vaststellen returned $refused, expected $expect_refused"
             failures=$((failures + 1))
         fi
 
@@ -1399,6 +1407,25 @@ print(next((r["openTaskCount"] for r in json.load(sys.stdin)["rows"] if r["id"] 
         if [ "$(fetch_status "$COORDINATOR" "/api/v1/cases/$FINAL_CASE_ID/forms/risicoduiding")" = "404" ]; then
             echo "✓ $FINAL_CASE_NAME was already vastgesteld — asserting the end state only"
         else
+            # Valtimo lets anyone on the case read any task's form, so this refusal is the portal's.
+            no_task_case=$(fetch_status "$NO_TASK" "/api/v1/cases/$FINAL_CASE_ID")
+            no_task_form=$(fetch_status "$NO_TASK" "/api/v1/cases/$FINAL_CASE_ID/forms/risicoduiding")
+            no_task_tabs=$(as "$NO_TASK" "$PP/api/v1/cases/$FINAL_CASE_ID" | python3 -c '
+import sys, json
+print(sum(1 for t in json.load(sys.stdin)["tabs"] if t["tabType"] == "form"))' || echo "?")
+            acties_room=$(as "$COORDINATOR" "$PP/api/v1/cases/$FINAL_CASE_ID/forms/risicoduiding" | python3 -c '
+import sys, json
+print(next(c["roomId"] for c in json.load(sys.stdin)["compartments"] if c["key"] == "acties"))' || true)
+            no_task_thread=$(comments_status "$NO_TASK" "$acties_room" list)
+            if [ "$no_task_case" = "200" ] && [ "$no_task_form" = "404" ] && [ "$no_task_tabs" = "0" ] &&
+                [ "$no_task_thread" = "403" ]; then
+                echo "✓ $NO_TASK — on the case but holding no form task: no tab, the form is a 404, the shared room's thread a 403"
+            else
+                echo "✗ $NO_TASK — case $no_task_case, form $no_task_form, $no_task_tabs form tab(s), thread $no_task_thread;" \
+                     "expected 200, 404, 0 and 403"
+                failures=$((failures + 1))
+            fi
+
             fms_before=$(open_tasks_for "$FMS_OWNER")
             zn_before=$(open_tasks_for "$ZN_OWNER")
 
