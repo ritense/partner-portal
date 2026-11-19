@@ -16,9 +16,11 @@
 import {useCallback, useMemo, useRef, useState} from 'react'
 import {useTranslation} from 'react-i18next'
 import {SkeletonText} from '@carbon/react'
+import {useQueryClient} from '@tanstack/react-query'
 import * as Y from 'yjs'
 import {useCaseDetail} from '@/api/cases'
 import {useCurrentUser} from '@/api/currentUser'
+import {getGetCaseQueryKey} from '@/api/generated'
 import {finaliseCaseForm, useCaseForm, useRefreshCaseForm} from '@/api/forms'
 import {EmptyState} from '@/components/EmptyState'
 import {ErrorState} from '@/components/ErrorState'
@@ -46,6 +48,7 @@ export function FormTabPanel({caseId, formKey, title}: FormTabPanelProps) {
     const {t} = useTranslation()
     const form = useCaseForm(caseId, formKey)
     const refreshForm = useRefreshCaseForm(caseId, formKey)
+    const queryClient = useQueryClient()
     const caseDetail = useCaseDetail(caseId)
 
     const {user} = useCurrentUser()
@@ -86,7 +89,9 @@ export function FormTabPanel({caseId, formKey, title}: FormTabPanelProps) {
         }))
         await finaliseCaseForm(caseId, formKey, compartments)
         refresh()
-    }, [caseId, formKey, refresh])
+        // Vaststellen completes the form's tasks, which removes this tab from the case.
+        void queryClient.invalidateQueries({queryKey: getGetCaseQueryKey(caseId)})
+    }, [caseId, formKey, refresh, queryClient])
 
     if (form.error && !form.notFound) {
         return (
@@ -95,6 +100,10 @@ export function FormTabPanel({caseId, formKey, title}: FormTabPanelProps) {
                 description={t('caseDetail.errors.loadBody')}
             />
         )
+    }
+
+    if (form.notFound) {
+        return <EmptyState title={t('caseDetail.risicoduiding.gone')} />
     }
 
     if (form.isLoading || !form.data) {
@@ -150,7 +159,7 @@ export function FormTabPanel({caseId, formKey, title}: FormTabPanelProps) {
                     )}
 
                     {form.data.mayFinalise && (
-                        <FinaliseFormPanel form={form.data} onFinalise={finalise} />
+                        <FinaliseFormPanel form={form.data} title={title} onFinalise={finalise} />
                     )}
 
                     <p className="form-tab__note">{t('caseDetail.risicoduiding.note')}</p>
