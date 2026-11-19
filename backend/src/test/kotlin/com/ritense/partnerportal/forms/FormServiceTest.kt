@@ -70,7 +70,7 @@ class FormServiceTest {
     private val updates: PpDocUpdateRepository = mock()
     private val store: DocumentUpdateStore = mock()
     private val sockets: DocumentRoomRegistry = mock()
-    private val definitions: FormDefinitionLoader = mock()
+    private val definitions: FormDefinitionSource = mock()
     private val valtimo: ValtimoClient = mock()
     private val caseDetail: CaseDetailService = mock()
     private val comments: CommentService = mock()
@@ -178,7 +178,7 @@ class FormServiceTest {
             )
         whenever(comments.summaryOf(any())).thenReturn(CommentSummary.NONE)
         whenever(caseDetail.requireVisible(caseId.toString())).thenReturn(caseRow)
-        whenever(definitions.forCaseDefinition("tsg-instroom")).thenReturn(definition)
+        whenever(definitions.forCase(caseId.toString())).thenReturn(definition)
         whenever(valtimo.formValues(caseId.toString())).thenReturn(widgetValues)
         whenever(rooms.findByCaseIdAndCompartmentKey(eq(caseId), any())).thenAnswer { room(it.arguments[1] as String) }
         whenever(forms.findById(caseId)).thenReturn(Optional.empty())
@@ -279,7 +279,7 @@ class FormServiceTest {
                         ),
                     ),
             )
-        whenever(definitions.forCaseDefinition("tsg-instroom"))
+        whenever(definitions.forCase(caseId.toString()))
             .thenReturn(FormDefinition("tsg-instroom", listOf(rijen)))
         whenever(valtimo.formRows(caseId.toString(), "acties-controlActions"))
             .thenReturn(mapper.readTree("""[{"actie": "Start- en stopcriteria opstellen"}]"""))
@@ -383,7 +383,7 @@ class FormServiceTest {
 
     @Test
     fun `a read-only holder cannot mark a section ready`() {
-        whenever(definitions.forCaseDefinition("tsg-instroom")).thenReturn(readOnlyProfiel)
+        whenever(definitions.forCase(caseId.toString())).thenReturn(readOnlyProfiel)
 
         shouldThrow<AccessDeniedException> { service.markReady(caseId.toString(), "profiel", "{}", BASELINE) }
 

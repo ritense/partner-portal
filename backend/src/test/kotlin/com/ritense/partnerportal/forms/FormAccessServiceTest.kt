@@ -56,11 +56,7 @@ class FormAccessServiceTest {
     private val secties = listOf("fms", "zn", "farma", "patienten")
 
     private val definition =
-        FormDefinitionLoader.parse(
-            mapper,
-            "tsg-instroom.form.json",
-            checkNotNull(javaClass.getResourceAsStream("/forms/tsg-instroom.form.json")).readAllBytes(),
-        )
+        shippedDefinition()
 
     private val case =
         ValtimoCaseRow(

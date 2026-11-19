@@ -16,7 +16,6 @@
 
 package com.ritense.partnerportal.forms
 
-import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
@@ -53,11 +52,7 @@ class FormDefinitionTest {
         )
 
     private val shipped: FormDefinition =
-        FormDefinitionLoader.parse(
-            mapper,
-            "tsg-instroom.form.json",
-            checkNotNull(javaClass.getResourceAsStream("/forms/tsg-instroom.form.json")).readAllBytes(),
-        )
+        shippedDefinition()
 
     @Test
     fun `every pointer in the shipped definition resolves against the deployed schema`() {
@@ -135,49 +130,6 @@ class FormDefinitionTest {
                     }
                 }
             }
-        }
-    }
-
-    @Test
-    fun `a duplicate compartment key fails loading`() {
-        val json =
-            """
-            {"caseDefinitionKey": "tsg-instroom", "compartments": [
-              {"key": "profiel", "titel": "Een", "audience": {"read": ["participants"]}, "velden": []},
-              {"key": "profiel", "titel": "Twee", "audience": {"read": ["participants"]}, "velden": []}
-            ]}
-            """.trimIndent()
-
-        shouldThrow<IllegalStateException> {
-            FormDefinitionLoader.parse(mapper, "duplicate.form.json", json.toByteArray())
-        }
-    }
-
-    @Test
-    fun `an audience clause nobody could ever resolve fails loading`() {
-        val json =
-            """
-            {"caseDefinitionKey": "tsg-instroom", "compartments": [
-              {"key": "profiel", "titel": "Een", "audience": {"write": ["iedereen"]}, "velden": []}
-            ]}
-            """.trimIndent()
-
-        shouldThrow<IllegalStateException> {
-            FormDefinitionLoader.parse(mapper, "unknown-clause.form.json", json.toByteArray())
-        }
-    }
-
-    @Test
-    fun `an owner clause without a sectie to read a behandelaar from fails loading`() {
-        val json =
-            """
-            {"caseDefinitionKey": "tsg-instroom", "compartments": [
-              {"key": "profiel", "titel": "Een", "audience": {"write": ["owner"]}, "velden": []}
-            ]}
-            """.trimIndent()
-
-        shouldThrow<IllegalStateException> {
-            FormDefinitionLoader.parse(mapper, "ownerless.form.json", json.toByteArray())
         }
     }
 

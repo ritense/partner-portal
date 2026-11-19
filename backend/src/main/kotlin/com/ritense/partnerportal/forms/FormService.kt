@@ -56,7 +56,7 @@ class FormService(
     private val store: DocumentUpdateStore,
     private val sockets: DocumentRoomRegistry,
     private val access: FormAccessService,
-    private val definitions: FormDefinitionLoader,
+    private val definitions: FormDefinitionSource,
     private val valtimo: ValtimoClient,
     private val props: PartnerPortalProperties,
     private val mapper: ObjectMapper,
@@ -203,7 +203,7 @@ class FormService(
 
     private fun resolve(caseId: String): ResolvedForm {
         val case = access.requireVisible(caseId)
-        val definition = definitions.forCaseDefinition(props.case.definitionKey)
+        val definition = definitions.forCase(caseId)
         val values = valtimo.formValues(caseId)
 
         return ResolvedForm(

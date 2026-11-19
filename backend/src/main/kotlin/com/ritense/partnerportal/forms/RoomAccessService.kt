@@ -17,7 +17,6 @@
 package com.ritense.partnerportal.forms
 
 import com.ritense.partnerportal.config.CurrentUser
-import com.ritense.partnerportal.config.PartnerPortalProperties
 import com.ritense.partnerportal.documents.DocumentSessionService
 import com.ritense.partnerportal.documents.persistence.PpRoom
 import com.ritense.partnerportal.documents.persistence.PpRoomRepository
@@ -33,10 +32,9 @@ import java.util.UUID
 class RoomAccessService(
     private val rooms: PpRoomRepository,
     private val sessions: DocumentSessionService,
-    private val definitions: FormDefinitionLoader,
+    private val definitions: FormDefinitionSource,
     private val access: FormAccessService,
     private val valtimo: ValtimoClient,
-    private val props: PartnerPortalProperties,
 ) {
     /** Never throws: a WebSocket upgrade has no exception handler behind it, so refusal is a level. */
     @Transactional(readOnly = true)
@@ -46,7 +44,14 @@ class RoomAccessService(
 
         return runCatching {
             val case = access.requireVisible(room.caseId.toString())
-            forCompartment(case, compartmentKey, CurrentUser.username(), CurrentUser.realmRoles(), valtimo.formValues(case.id))
+            forCompartment(
+                case,
+                compartmentKey,
+                CurrentUser.username(),
+                CurrentUser.realmRoles(),
+                definitions.forCase(case.id),
+                valtimo.formValues(case.id),
+            )
         }.onFailure { logger.info { "Refusing a socket on compartment $compartmentKey of room $roomId: ${it.message}" } }
             .getOrDefault(FormAccess.NONE)
     }
@@ -60,7 +65,14 @@ class RoomAccessService(
         accessToken: String,
     ): FormAccess {
         val compartmentKey = room.compartmentKey ?: return FormAccess.WRITE
-        return forCompartment(case, compartmentKey, username, roles, valtimo.formValuesAs(case.id, accessToken))
+        return forCompartment(
+            case,
+            compartmentKey,
+            username,
+            roles,
+            definitions.forCaseAs(case.id, accessToken),
+            valtimo.formValuesAs(case.id, accessToken),
+        )
     }
 
     private fun forCompartment(
@@ -68,9 +80,9 @@ class RoomAccessService(
         compartmentKey: String,
         username: String,
         roles: Set<String>,
+        definition: FormDefinition,
         values: JsonNode,
     ): FormAccess {
-        val definition = definitions.forCaseDefinition(props.case.definitionKey)
         val compartment = definition.compartment(compartmentKey) ?: return FormAccess.NONE
         return access.accessFor(compartment, access.contextOf(case, definition, values), username, roles) ?: FormAccess.NONE
     }

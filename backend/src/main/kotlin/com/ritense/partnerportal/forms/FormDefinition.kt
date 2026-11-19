@@ -18,7 +18,7 @@ package com.ritense.partnerportal.forms
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties
 
-/** Portal-side rather than in the case bundle: Valtimo offers no way to read such a file back. */
+/** Read from Valtimo's FormIO form by [FormIoDefinitionMapper]. */
 @JsonIgnoreProperties(ignoreUnknown = true)
 data class FormDefinition(
     val caseDefinitionKey: String,
