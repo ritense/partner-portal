@@ -70,7 +70,7 @@ data class PartnerPortalProperties(
     )
 
     data class Tasks(
-        val sectionTaskPrefix: String,
+        val formTaskPrefix: String,
     )
 
     data class Documents(

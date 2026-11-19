@@ -437,8 +437,8 @@ class FormServiceTest {
         readySection()
         whenever(valtimo.openTasks()).thenReturn(
             listOf(
-                ValtimoTask("task-fms", caseId.toString(), "sectie-fms"),
-                ValtimoTask("task-elders", UUID.randomUUID().toString(), "sectie-zn"),
+                ValtimoTask("task-fms", caseId.toString(), "form-risicoduiding-fms"),
+                ValtimoTask("task-elders", UUID.randomUUID().toString(), "form-risicoduiding-zn"),
                 ValtimoTask("task-anders", caseId.toString(), "iets-anders"),
             ),
         )
@@ -486,7 +486,7 @@ class FormServiceTest {
     fun `a task completion failure leaves the form editable`() {
         asCoordinator()
         readySection()
-        whenever(valtimo.openTasks()).thenReturn(listOf(ValtimoTask("task-fms", caseId.toString(), "sectie-fms")))
+        whenever(valtimo.openTasks()).thenReturn(listOf(ValtimoTask("task-fms", caseId.toString(), "form-risicoduiding-fms")))
         whenever(valtimo.completeTask("task-fms")).thenThrow(RuntimeException("Valtimo said no"))
 
         shouldThrow<RuntimeException> { service.finalise(caseId.toString(), listOf(state("profiel"))) }

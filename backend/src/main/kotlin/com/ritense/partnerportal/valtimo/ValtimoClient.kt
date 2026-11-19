@@ -71,8 +71,19 @@ class ValtimoClient(
     fun myOpenTasks(): List<ValtimoTask> = tasks(props.valtimo.taskFilter)
 
     /** `TEAM` = offered to my teams; `ALL` = every open task Valtimo lets me see (case-scoped). */
-    fun tasks(filter: String): List<ValtimoTask> =
-        rest
+    fun tasks(filter: String): List<ValtimoTask> = tasks(rest, filter, bearer = null)
+
+    fun tasksAs(
+        filter: String,
+        accessToken: String,
+    ): List<ValtimoTask> = tasks(background, filter, bearer = accessToken)
+
+    private fun tasks(
+        client: RestClient,
+        filter: String,
+        bearer: String?,
+    ): List<ValtimoTask> =
+        client
             .get()
             .uri {
                 it
@@ -81,16 +92,29 @@ class ValtimoClient(
                     .queryParam("page", 0)
                     .queryParam("size", props.valtimo.pageSize)
                     .build()
-            }.retrieve()
+            }.apply { bearer?.let { token -> headers { headers -> headers.setBearerAuth(token) } } }
+            .retrieve()
             .body(object : ParameterizedTypeReference<RestPage<ValtimoTask>>() {})!!
             .content
 
     /** A task's linked form, prefilled from the case; null when the task has none or is out of reach. */
-    fun taskForm(taskId: String): ValtimoTaskForm? =
+    fun taskForm(taskId: String): ValtimoTaskForm? = taskForm(rest, taskId, bearer = null)
+
+    fun taskFormAs(
+        taskId: String,
+        accessToken: String,
+    ): ValtimoTaskForm? = taskForm(background, taskId, bearer = accessToken)
+
+    private fun taskForm(
+        client: RestClient,
+        taskId: String,
+        bearer: String?,
+    ): ValtimoTaskForm? =
         try {
-            rest
+            client
                 .get()
                 .uri("/api/v2/process-link/task/{id}", taskId)
+                .apply { bearer?.let { token -> headers { headers -> headers.setBearerAuth(token) } } }
                 .retrieve()
                 .body(ValtimoTaskForm::class.java)
         } catch (_: HttpClientErrorException.NotFound) {

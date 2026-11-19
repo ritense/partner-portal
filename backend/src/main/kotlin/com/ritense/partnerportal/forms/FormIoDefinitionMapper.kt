@@ -17,6 +17,8 @@
 package com.ritense.partnerportal.forms
 
 import tools.jackson.databind.JsonNode
+import tools.jackson.databind.node.JsonNodeFactory
+import tools.jackson.databind.node.ObjectNode
 
 object FormIoDefinitionMapper {
     private const val SOURCE_PREFIX = "doc:"
@@ -32,6 +34,47 @@ object FormIoDefinitionMapper {
             caseDefinitionKey = caseDefinitionKey,
             compartments = form.path("components").componentList().map(::compartment),
         )
+
+    fun tabTitle(form: JsonNode): String =
+        requireNotNull(
+            form
+                .path("components")
+                .path(0)
+                .path("properties")
+                .stringOrNull("tabTitle"),
+        ) {
+            "The form's first panel needs a properties.tabTitle"
+        }
+
+    /** Compartment key -> field key -> value, read from the prefill: text as a string, rijen as rows of declared columns. */
+    fun values(
+        definition: FormDefinition,
+        form: JsonNode,
+    ): Map<String, ObjectNode> {
+        val panels = form.path("components").componentList().associateBy { it.path("key").asString() }
+        return definition.compartments.associate { compartment ->
+            val fields =
+                panels[compartment.key]
+                    ?.path("components")
+                    ?.componentList()
+                    .orEmpty()
+                    .associateBy { it.path("key").asString() }
+            val waarden = JsonNodeFactory.instance.objectNode()
+            compartment.velden.forEach { veld ->
+                val prefill = fields[veld.key]?.path("defaultValue")
+                if (veld.rijen) {
+                    val rows = waarden.putArray(veld.key)
+                    prefill?.takeIf { it.isArray }?.componentList()?.forEach { row ->
+                        val out = rows.addObject()
+                        veld.kolommen.forEach { kolom -> out.put(kolom.key, row.path(kolom.key).scalarOrEmpty()) }
+                    }
+                } else {
+                    waarden.put(veld.key, prefill?.scalarOrEmpty().orEmpty())
+                }
+            }
+            compartment.key to waarden
+        }
+    }
 
     private fun compartment(panel: JsonNode): FormCompartment {
         val key = panel.requiredString("key")
@@ -81,6 +124,8 @@ object FormIoDefinitionMapper {
             .split(',')
             .map { it.trim() }
             .filter { it.isNotEmpty() }
+
+    private fun JsonNode.scalarOrEmpty(): String = if (isValueNode && !isNull) asString() else ""
 
     private fun JsonNode.componentList(): List<JsonNode> = (0 until size()).map { get(it) }
 

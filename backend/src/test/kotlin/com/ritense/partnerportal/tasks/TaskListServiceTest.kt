@@ -206,14 +206,14 @@ class TaskListServiceTest {
                     caseDocumentId = "case-1",
                     name = "Sectie farmaceut invullen",
                     assignee = "j.jansen@farmabv.nl",
-                    taskDefinitionKey = "sectie-farma",
+                    taskDefinitionKey = "form-risicoduiding-farma",
                 ),
                 ValtimoTask(
                     id = "t-sectie-other",
                     caseDocumentId = "case-1",
                     name = "Sectie zorgverzekeraar invullen",
                     assignee = "s.bakker@zn.nl",
-                    taskDefinitionKey = "sectie-zn",
+                    taskDefinitionKey = "form-risicoduiding-zn",
                 ),
             ),
         )

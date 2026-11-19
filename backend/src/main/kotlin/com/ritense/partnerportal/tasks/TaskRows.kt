@@ -20,6 +20,7 @@ import com.ritense.partnerportal.api.generated.model.TaskCaseDto
 import com.ritense.partnerportal.api.generated.model.TaskRowDto
 import com.ritense.partnerportal.cases.toCaseRow
 import com.ritense.partnerportal.config.PartnerPortalProperties
+import com.ritense.partnerportal.forms.FormTaskKey
 import com.ritense.partnerportal.tasks.TaskListFilter.Companion.AFGEROND
 import com.ritense.partnerportal.tasks.TaskListFilter.Companion.OPEN
 import com.ritense.partnerportal.valtimo.ValtimoAuditEvent
@@ -37,12 +38,9 @@ internal fun ValtimoClient.visibleTaskCases(props: PartnerPortalProperties): Map
         it.id to TaskCaseDto(id = it.id, naam = it.naam, zaaknummer = it.zaaknummer, soort = it.soort)
     }
 
-/**
- * A Risicoduiding section task (`sectie-*`): assigned to one partner, completed by vaststellen of
- * the form rather than by a task form, so the Taken pages only ever show it.
- */
+/** A form task is completed by vaststellen of its form tab, so the Taken pages only ever show it. */
 internal fun ValtimoTask.isSectionTask(props: PartnerPortalProperties): Boolean =
-    taskDefinitionKey.orEmpty().startsWith(props.tasks.sectionTaskPrefix)
+    FormTaskKey.parse(taskDefinitionKey, props.tasks.formTaskPrefix) != null
 
 /** The tasks offered to my team, plus the section tasks Valtimo assigned to me personally. */
 internal fun ValtimoClient.openTasksForMe(

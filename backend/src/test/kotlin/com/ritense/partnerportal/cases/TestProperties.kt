@@ -65,7 +65,7 @@ fun testProperties(
                     ),
                 coordinatorRole = "ROLE_ZIN_COORDINATOR",
             ),
-        tasks = PartnerPortalProperties.Tasks(sectionTaskPrefix = "sectie-"),
+        tasks = PartnerPortalProperties.Tasks(formTaskPrefix = "form-"),
         documents = PartnerPortalProperties.Documents(editableExtensions = listOf("docx", "html", "txt")),
         participants = participants,
     )

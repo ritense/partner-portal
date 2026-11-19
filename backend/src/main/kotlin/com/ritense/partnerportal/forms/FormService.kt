@@ -125,7 +125,7 @@ class FormService(
 
         valtimo
             .openTasks()
-            .filter { it.caseDocumentId == caseId && it.taskDefinitionKey.orEmpty().startsWith(props.tasks.sectionTaskPrefix) }
+            .filter { it.caseDocumentId == caseId && FormTaskKey.parse(it.taskDefinitionKey, props.tasks.formTaskPrefix) != null }
             .forEach { valtimo.completeTask(it.id) }
 
         val now = Instant.now()

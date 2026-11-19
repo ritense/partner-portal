@@ -103,7 +103,7 @@ partnerportal:
         # role rather than a username: the Zorginstituut is on no case's participants at all.
         coordinator-role: ROLE_ZIN_COORDINATOR
     tasks:
-        section-task-prefix: "form-risicoduiding-"
+        form-task-prefix: "form-"
     object-store:
         # Where file transfers to the object store connect; empty = straight to the URL's host.
         connect-to: ${PP_OBJECT_STORE_CONNECT_TO:127.0.0.1:9000}
