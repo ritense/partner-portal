@@ -955,6 +955,26 @@ print(c["farma"]["access"], c["farma"]["roomId"], c["zn"]["access"], c["zn"]["ro
         failures=$((failures + 1))
     fi
 
+    # The definition is Valtimo's FormIO form, which arrives prefilled with every value on the case.
+    formio_keys=$(printf '%s' "$insurer_form" | python3 -c '
+import sys, json
+found = set()
+def walk(n):
+    if isinstance(n, dict):
+        found.update(k for k in n if k in ("defaultValue", "components", "properties", "sourceKey"))
+        [walk(v) for v in n.values()]
+    elif isinstance(n, list):
+        [walk(v) for v in n]
+walk(json.load(sys.stdin))
+print(" ".join(sorted(found)))' || echo "unreadable")
+
+    if [ -z "$formio_keys" ]; then
+        echo "✓ $INSURER's form response carries nothing of Valtimo's prefilled FormIO form"
+    else
+        echo "✗ $INSURER's form response carries FormIO keys: $formio_keys"
+        failures=$((failures + 1))
+    fi
+
     # The relay's own answer, which curl cannot ask for: a real upgrade, then whatever the server
     # says next. A refused room closes with 1008 before any frame; a joined room answers
     # syncStep1 with syncStep2.

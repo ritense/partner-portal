@@ -404,6 +404,11 @@ Pick one and do it live:
   exactly the same place: hide one for a role and it is gone from the portal, because the portal
   never decided it was there.
 
+- **Rename a Risicoduiding field.** Under **Formulieren**, open `tsg-instroom-risicoduiding` and
+  change a label — say *Doelgroep* to *Beoogde doelgroep*. Reload the case's Risicoduiding tab: the
+  portal draws the form from that definition. Each panel is a compartment, and its custom
+  properties `sectie`, `write` and `read` decide who writes it.
+
 > "Nothing was rebuilt and nothing was redeployed. A functional administrator at ZIN does this,
 > not a developer, and not in a release."
 

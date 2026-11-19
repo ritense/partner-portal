@@ -56,6 +56,25 @@ no collaborative editing at any version. `Versie vastleggen` serialises that tex
 and registers it back with Valtimo as an ordinary file on the case, which is how the agreed text
 leaves the portal's private space.
 
+## Where the Risicoduiding form is defined
+
+In Valtimo: the FormIO form `tsg-instroom-risicoduiding` in the case bundle. The portal reads it
+per case, with the caller's token, through `GET /api/v1/process-link/form-definition/{key}?documentId=`,
+and renders it itself, because every compartment is a Yjs room with its own audience. The contract:
+
+| FormIO | Portal |
+|---|---|
+| top-level `panel` | a compartment; `key` and `title` |
+| panel `properties.sectie` | the section whose `behandelaar` is `owner` |
+| panel `properties.write` / `properties.read` | comma-separated clauses: `owner`, `participants`, `role:<realm role>` |
+| `textarea`, `textfield` | a field; `properties.sourceKey` `doc:/…` is where its value lives |
+| `datagrid` | a rijen field; its `textfield` / `day` children are text / date columns |
+
+Valtimo prefills that form with every value on the case, so the portal maps it into its own DTOs and
+never forwards it. The values themselves still travel through the `risicoduiding` widget tab: a new
+field also needs a path in the document schema and a column there (`<panel>.<field>`), which
+`FormDefinitionTest` checks against the bundle.
+
 ## Two loops
 
 ```bash
