@@ -48,6 +48,7 @@ data class PartnerPortalProperties(
         val documentDefinitionName: String,
         val zaaknummerPrefix: String,
         val columns: Columns,
+        val formKey: String,
         val formWidget: FormWidget,
         val coordinatorRole: String,
     )

@@ -57,6 +57,7 @@ fun testProperties(
                         modifiedOn = "modifiedOn",
                         participants = "participants",
                     ),
+                formKey = "tsg-instroom-risicoduiding",
                 formWidget =
                     PartnerPortalProperties.FormWidget(
                         tabKey = "risicoduiding",

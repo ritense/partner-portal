@@ -1,0 +1,118 @@
+/*
+ * Copyright 2026 Ritense BV, the Netherlands.
+ *
+ * Licensed under EUPL, Version 1.2 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" basis,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.ritense.partnerportal.forms
+
+import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.matchers.shouldBe
+import org.junit.jupiter.api.Test
+import tools.jackson.databind.JsonNode
+import tools.jackson.databind.node.ObjectNode
+import tools.jackson.module.kotlin.jacksonObjectMapper
+
+class FormIoDefinitionMapperTest {
+    private val mapper = jacksonObjectMapper()
+
+    private fun map(json: String) = FormIoDefinitionMapper.toDefinition("tsg-instroom", mapper.readTree(json))
+
+    private fun form(vararg panels: String) = """{"display": "form", "components": [${panels.joinToString()}]}"""
+
+    private fun panel(
+        key: String = "profiel",
+        properties: String = """{"write": "role:ROLE_ZIN_COORDINATOR", "read": "participants"}""",
+        components: String = textarea(),
+        type: String = "panel",
+    ) = """{"type": "$type", "key": "$key", "title": "Titel", "properties": $properties, "components": [$components]}"""
+
+    private fun textarea(
+        type: String = "textarea",
+        properties: String = """{"sourceKey": "doc:/doelgroep"}""",
+    ) = """{"type": "$type", "key": "doelgroep", "label": "Doelgroep", "properties": $properties}"""
+
+    @Test
+    fun `the shipped form maps onto every compartment with its audience`() {
+        val definition = shippedDefinition()
+
+        definition.compartments.map { it.key } shouldBe listOf("profiel", "fms", "zn", "farma", "patienten", "acties", "intern")
+        with(definition.compartment("fms")!!) {
+            sectie shouldBe "fms"
+            audience shouldBe FormAudience(write = listOf("owner"), read = listOf("role:ROLE_ZIN_COORDINATOR"))
+            velden.first().pointer shouldBe "/secties/fms/plaatsbepaling"
+            velden.first().type shouldBe "textarea"
+        }
+        with(definition.compartment("acties")!!) {
+            sectie shouldBe null
+            audience shouldBe FormAudience(write = listOf("participants", "role:ROLE_ZIN_COORDINATOR"))
+            velden.single().type shouldBe FormVeld.TYPE_RIJEN
+            velden.single().kolommen.map { it.key to it.type } shouldBe
+                listOf("actie" to "tekst", "eigenaar" to "tekst", "status" to "tekst", "deadline" to "datum")
+        }
+        definition
+            .compartment("profiel")!!
+            .velden
+            .single { it.key == "planning" }
+            .type shouldBe "text"
+    }
+
+    @Test
+    fun `a prefilled form maps to the same definition, carrying no value`() {
+        val prefilled = shippedForm().deepCopy()
+        prefill(prefilled)
+
+        FormIoDefinitionMapper.toDefinition("tsg-instroom", prefilled) shouldBe shippedDefinition()
+    }
+
+    @Test
+    fun `a duplicate compartment key is rejected`() {
+        shouldThrow<IllegalArgumentException> { map(form(panel(), panel())) }
+    }
+
+    @Test
+    fun `an audience clause nobody could ever resolve is rejected`() {
+        shouldThrow<IllegalArgumentException> { map(form(panel(properties = """{"write": "iedereen"}"""))) }
+    }
+
+    @Test
+    fun `an owner clause without a sectie to read a behandelaar from is rejected`() {
+        shouldThrow<IllegalArgumentException> { map(form(panel(properties = """{"write": "owner"}"""))) }
+    }
+
+    @Test
+    fun `a top-level component that is not a panel is rejected`() {
+        shouldThrow<IllegalArgumentException> { map(form(panel(type = "fieldset"))) }
+    }
+
+    @Test
+    fun `a field type the portal cannot render is rejected`() {
+        shouldThrow<IllegalArgumentException> { map(form(panel(components = textarea(type = "select")))) }
+    }
+
+    @Test
+    fun `a field without a doc sourceKey is rejected`() {
+        shouldThrow<IllegalArgumentException> { map(form(panel(components = textarea(properties = "{}")))) }
+        shouldThrow<IllegalArgumentException> {
+            map(form(panel(components = textarea(properties = """{"sourceKey": "pv:doelgroep"}"""))))
+        }
+    }
+
+    private fun prefill(node: JsonNode) {
+        if (node.isArray) (0 until node.size()).forEach { prefill(node.get(it)) }
+        if (node is ObjectNode) {
+            if (node.has("key")) node.put("defaultValue", "geheim")
+            prefill(node.path("components"))
+        }
+    }
+}

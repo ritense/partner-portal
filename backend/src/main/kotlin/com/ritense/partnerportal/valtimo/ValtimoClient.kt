@@ -223,6 +223,36 @@ class ValtimoClient(
             .retrieve()
             .body(JsonNode::class.java)!!
 
+    // Prefilled with the case's values: never forward raw.
+    fun formDefinition(
+        caseId: String,
+        formKey: String,
+    ): JsonNode = formDefinition(rest, caseId, formKey, bearer = null)
+
+    fun formDefinitionAs(
+        caseId: String,
+        formKey: String,
+        accessToken: String,
+    ): JsonNode = formDefinition(background, caseId, formKey, bearer = accessToken)
+
+    private fun formDefinition(
+        client: RestClient,
+        caseId: String,
+        formKey: String,
+        bearer: String?,
+    ): JsonNode =
+        client
+            .get()
+            .uri {
+                it
+                    .path("/api/v1/process-link/form-definition/{formKey}")
+                    .queryParam("documentId", caseId)
+                    .build(formKey)
+            }.apply { bearer?.let { token -> headers { headers -> headers.setBearerAuth(token) } } }
+            .retrieve()
+            .body(JsonNode::class.java)
+            ?: error("Valtimo returned no form $formKey for case $caseId")
+
     /** A `table` widget of its own, and `size` is explicit because the endpoint defaults to five rows. */
     fun formRows(
         caseId: String,

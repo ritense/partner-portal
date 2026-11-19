@@ -91,6 +91,7 @@ partnerportal:
             # only way to get at it: a document's content is absent from every other Valtimo
             # REST representation, and the column really does come back as a JSON array.
             participants: participants
+        form-key: tsg-instroom-risicoduiding
         # The Risicoduiding form's values, which need that same workaround at a size a list
         # column cannot carry. `tab-key` must name a real case tab — case_widget_tab has a
         # foreign key to case_tab — so it names the `custom` tab the portal draws the form on:
