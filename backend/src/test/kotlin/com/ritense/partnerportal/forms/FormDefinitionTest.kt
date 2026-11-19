@@ -17,123 +17,104 @@
 package com.ritense.partnerportal.forms
 
 import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import tools.jackson.databind.JsonNode
+import tools.jackson.databind.node.ObjectNode
 import tools.jackson.module.kotlin.jacksonObjectMapper
-import java.nio.file.Files
-import java.nio.file.Path
 
 class FormDefinitionTest {
     private val mapper = jacksonObjectMapper()
-
-    // Read off disk rather than copied here: a copy would stop agreeing with what bootstrap deploys.
-    private val schema: JsonNode =
-        mapper.readTree(
-            Files.readString(
-                Path.of(
-                    "..",
-                    "valtimo-bootstrap/case/config/case/tsg-instroom/1-0-0",
-                    "document/definition/tsg-instroom.schema.document-definition.json",
-                ),
-            ),
-        )
-
-    private val bundle = Path.of("..", "valtimo-bootstrap/case/config/case/tsg-instroom/1-0-0")
-
-    private val formTaskIds: Set<String> =
-        Regex("""<bpmn:userTask id="(form-[^"]+)"""")
-            .findAll(Files.readString(bundle.resolve("bpmn/tsg-instroom.bpmn")))
-            .map { it.groupValues[1] }
-            .toSet()
-
-    private val formLinks: Map<String, String> =
-        mapper
-            .readTree(Files.readString(bundle.resolve("process-link/tsg-instroom.process-link.json")))
-            .toList()
-            .associate { it.path("activityId").asString() to it.path("formDefinitionName").asString() }
-
-    private val shipped: FormDefinition =
-        shippedDefinition()
+    private val shipped = FormBundle.shipped()
 
     @Test
-    fun `every pointer in the shipped definition resolves against the deployed schema`() {
-        shipped.compartments.forEach { compartment ->
-            compartment.velden.forEach { veld ->
-                withClue("${compartment.key}.${veld.key} points at ${veld.pointer}") {
-                    declares(veld.pointer) shouldBe true
-                }
-            }
+    fun `the shipped bundle's form tabs are all consistent`() {
+        withClue(FormBundleCheck.problems(shipped).joinToString("\n")) {
+            FormBundleCheck.problems(shipped).shouldBeEmpty()
         }
     }
 
     @Test
-    fun `every section panel has a form task in the BPMN, linked to this form`() {
-        shipped.compartments.mapNotNull { it.sectie }.forEach { sectie ->
-            val task = "form-$TAB-$sectie"
-            withClue("$task is missing from the BPMN") { (task in formTaskIds) shouldBe true }
-            withClue("$task is not linked to $FORM") { formLinks[task] shouldBe FORM }
-        }
+    fun `the shipped bundle has the two form tabs the demo relies on`() {
+        val tabs =
+            shipped.formTaskIds
+                .mapNotNull { FormTaskKey.parse(it, "form-") }
+                .map { it.tab }
+                .toSet()
+
+        tabs shouldBe setOf("risicoduiding", "uitvoeringsplan")
+        FormIoDefinitionMapper.tabTitle(shipped.forms.getValue("tsg-instroom-risicoduiding")) shouldBe "Risicoduiding"
+        FormIoDefinitionMapper.tabTitle(shipped.forms.getValue("tsg-instroom-uitvoeringsplan")) shouldBe "Uitvoeringsplan"
     }
 
     @Test
-    fun `every form task of this tab is a section the form has a panel for`() {
-        val sections = shipped.compartments.mapNotNull { it.sectie }.toSet()
+    fun `a tab whose tasks link to different forms is caught`() {
+        val bundle = shipped.copy(links = shipped.links + ("form-uitvoeringsplan-zn" to "tsg-instroom-risicoduiding"))
 
-        formTaskIds.mapNotNull { FormTaskKey.parse(it, "form-") }.filter { it.tab == TAB }.forEach {
-            withClue("form-$TAB-${it.sectie} has no panel") { (it.sectie in sections) shouldBe true }
-        }
+        FormBundleCheck.problems(bundle) shouldContain
+            "Tab uitvoeringsplan links its tasks to different forms: [tsg-instroom-risicoduiding, tsg-instroom-uitvoeringsplan]"
     }
 
     @Test
-    fun `the form names its tab`() {
-        FormIoDefinitionMapper.tabTitle(shippedForm()) shouldBe "Risicoduiding"
+    fun `a form task without a process link is caught`() {
+        val bundle = shipped.copy(links = shipped.links - "form-uitvoeringsplan-zn")
+
+        FormBundleCheck.problems(bundle) shouldContain "form-uitvoeringsplan-zn has no process link to a form"
     }
 
     @Test
-    fun `a datum column is exactly a column the schema formats as a date`() {
-        shipped.compartments.forEach { compartment ->
-            compartment.velden.filter { it.rijen }.forEach { veld ->
-                val items = itemsOf(veld.pointer)
-                veld.kolommen.forEach { kolom ->
-                    val isDate =
-                        items
-                            .path("properties")
-                            .path(kolom.key)
-                            .path("format")
-                            .asString() == "date"
-                    withClue("${compartment.key}.${veld.key}.${kolom.key} is '${kolom.type}' but the schema says format=$isDate") {
-                        (kolom.type == FormKolom.TYPE_DATUM) shouldBe isDate
-                    }
-                }
-            }
-        }
+    fun `two forms writing the same path are caught, nested paths too`() {
+        val same = withSourceKey("tsg-instroom-uitvoeringsplan", "plan", 0, "doc:/doelgroep")
+        val nested = withSourceKey("tsg-instroom-uitvoeringsplan", "plan", 0, "doc:/rapidReview")
+
+        FormBundleCheck.problems(same).any { it.startsWith("Forms ") && it.contains("/doelgroep") } shouldBe true
+        FormBundleCheck.problems(nested).any { it.startsWith("Forms ") && it.contains("/rapidReview") } shouldBe true
     }
 
     @Test
-    fun `a pointer that addresses nothing in the schema is detectable`() {
-        // The guard the first test leans on: a wrong pointer has to fail it, or it proves nothing.
-        declares("/rapidReview/ditBestaatNiet") shouldBe false
+    fun `a section panel without its task, and a task without its panel, are caught`() {
+        val bundle = shipped.copy(formTaskIds = shipped.formTaskIds - "form-uitvoeringsplan-farma" + "form-uitvoeringsplan-fms")
+
+        FormBundleCheck.problems(bundle) shouldContain
+            "Form tsg-instroom-uitvoeringsplan has a panel for section farma but there is no task form-uitvoeringsplan-farma"
+        FormBundleCheck.problems(
+            bundle.copy(links = bundle.links + ("form-uitvoeringsplan-fms" to "tsg-instroom-uitvoeringsplan")),
+        ) shouldContain
+            "Task form-uitvoeringsplan-fms has no panel in form tsg-instroom-uitvoeringsplan"
     }
 
-    // No segment ever indexes into an array: by rule, no array may span two compartments.
-    private fun itemsOf(pointer: String): JsonNode {
-        var node: JsonNode = schema
-        pointer.trim('/').split('/').forEach { node = node.path("properties").path(it) }
-        return node.path("items")
+    @Test
+    fun `a pointer the schema does not declare is caught`() {
+        val bundle = withSourceKey("tsg-instroom-uitvoeringsplan", "plan", 0, "doc:/uitvoeringsplan/plan/bestaatNiet")
+
+        FormBundleCheck
+            .problems(
+                bundle,
+            ).any { it.contains("/uitvoeringsplan/plan/bestaatNiet, which the schema does not declare") } shouldBe
+            true
     }
 
-    private fun declares(pointer: String): Boolean {
-        var node: JsonNode = schema
-        pointer.trim('/').split('/').forEach { segment ->
-            node = node.path("properties").path(segment)
-            if (node.isMissingNode) return false
-        }
-        return true
+    @Test
+    fun `a form that does not map, such as one without tabTitle, is caught`() {
+        val form = shipped.forms.getValue("tsg-instroom-uitvoeringsplan").deepCopy() as ObjectNode
+        (form.path("components").path(0).path("properties") as ObjectNode).remove("tabTitle")
+        val bundle = shipped.copy(forms = shipped.forms + ("tsg-instroom-uitvoeringsplan" to form))
+
+        FormBundleCheck.problems(bundle).any { it.startsWith("Form tsg-instroom-uitvoeringsplan does not map") } shouldBe true
     }
 
-    private companion object {
-        const val TAB = "risicoduiding"
-        const val FORM = "tsg-instroom-risicoduiding"
+    private fun withSourceKey(
+        formName: String,
+        panel: String,
+        field: Int,
+        sourceKey: String,
+    ): FormBundle {
+        val form = shipped.forms.getValue(formName).deepCopy() as ObjectNode
+        val components = form.path("components")
+        val target = (0 until components.size()).map { components.get(it) }.first { it.path("key").asString() == panel }
+        (target.path("components").path(field).path("properties") as ObjectNode).put("sourceKey", sourceKey)
+        return shipped.copy(forms = shipped.forms + (formName to form as JsonNode))
     }
 }
