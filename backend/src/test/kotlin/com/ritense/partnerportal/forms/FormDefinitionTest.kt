@@ -18,7 +18,6 @@ package com.ritense.partnerportal.forms
 
 import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
-import io.kotest.matchers.shouldNotBe
 import org.junit.jupiter.api.Test
 import tools.jackson.databind.JsonNode
 import tools.jackson.module.kotlin.jacksonObjectMapper
@@ -40,16 +39,19 @@ class FormDefinitionTest {
             ),
         )
 
-    private val widgetTabs: JsonNode =
-        mapper.readTree(
-            Files.readString(
-                Path.of(
-                    "..",
-                    "valtimo-bootstrap/case/config/case/tsg-instroom/1-0-0",
-                    "case/widget-tab/tsg-instroom.case-widget-tab.json",
-                ),
-            ),
-        )
+    private val bundle = Path.of("..", "valtimo-bootstrap/case/config/case/tsg-instroom/1-0-0")
+
+    private val formTaskIds: Set<String> =
+        Regex("""<bpmn:userTask id="(form-[^"]+)"""")
+            .findAll(Files.readString(bundle.resolve("bpmn/tsg-instroom.bpmn")))
+            .map { it.groupValues[1] }
+            .toSet()
+
+    private val formLinks: Map<String, String> =
+        mapper
+            .readTree(Files.readString(bundle.resolve("process-link/tsg-instroom.process-link.json")))
+            .toList()
+            .associate { it.path("activityId").asString() to it.path("formDefinitionName").asString() }
 
     private val shipped: FormDefinition =
         shippedDefinition()
@@ -66,51 +68,26 @@ class FormDefinitionTest {
     }
 
     @Test
-    fun `every scalar field has a column in the deployed widget tab, pointing at the same path`() {
-        val columns = scalarColumns()
-
-        shipped.compartments.forEach { compartment ->
-            compartment.velden.filterNot { it.rijen }.forEach { veld ->
-                val column = columnKey(compartment, veld)
-                withClue("$column is missing from the $FORM_WIDGET_TAB widget tab") {
-                    columns.containsKey(column) shouldBe true
-                }
-                withClue("$column resolves the wrong path") {
-                    columns[column] shouldBe "doc:${veld.pointer}"
-                }
-            }
-        }
-    }
-
-    // Without these columns every audience resolves against an empty context, which is silent.
-    @Test
-    fun `the widget tab carries the sections and behandelaar columns the audiences resolve against`() {
-        val columns = scalarColumns()
-
-        columns[SECTIONS_COLUMN] shouldBe "doc:/formConfig/sections"
+    fun `every section panel has a form task in the BPMN, linked to this form`() {
         shipped.compartments.mapNotNull { it.sectie }.forEach { sectie ->
-            withClue("${behandelaarColumn(sectie)} is missing from the $FORM_WIDGET_TAB widget tab") {
-                columns[behandelaarColumn(sectie)] shouldBe "doc:/secties/$sectie/behandelaar"
-            }
+            val task = "form-$TAB-$sectie"
+            withClue("$task is missing from the BPMN") { (task in formTaskIds) shouldBe true }
+            withClue("$task is not linked to $FORM") { formLinks[task] shouldBe FORM }
         }
     }
 
     @Test
-    fun `every rijen field has a table widget over the same collection, with its columns`() {
-        shipped.compartments.forEach { compartment ->
-            compartment.velden.filter { it.rijen }.forEach { veld ->
-                val widget = tableWidget(rowsWidgetKey(compartment, veld))
-                withClue("${rowsWidgetKey(compartment, veld)} is missing from the $FORM_WIDGET_TAB widget tab") {
-                    widget shouldNotBe null
-                }
-                val properties = checkNotNull(widget).path("properties")
-                // `toList()` first: Jackson 3's `JsonNode.map(Function)` silently wins over the stdlib one.
-                val columns = properties.path("columns").toList().map { it.path("key").asString() }
+    fun `every form task of this tab is a section the form has a panel for`() {
+        val sections = shipped.compartments.mapNotNull { it.sectie }.toSet()
 
-                properties.path("collection").asString() shouldBe "doc:${veld.pointer}"
-                columns shouldBe veld.kolommen.map { it.key }
-            }
+        formTaskIds.mapNotNull { FormTaskKey.parse(it, "form-") }.filter { it.tab == TAB }.forEach {
+            withClue("form-$TAB-${it.sectie} has no panel") { (it.sectie in sections) shouldBe true }
         }
+    }
+
+    @Test
+    fun `the form names its tab`() {
+        FormIoDefinitionMapper.tabTitle(shippedForm()) shouldBe "Risicoduiding"
     }
 
     @Test
@@ -155,24 +132,8 @@ class FormDefinitionTest {
         return true
     }
 
-    private fun scalarColumns(): Map<String, String> =
-        formWidgets()
-            .filter { it.path("type").asString() == "fields" }
-            .flatMap { it.path("properties").path("columns") }
-            .flatten()
-            .associate { it.path("key").asString() to it.path("value").asString() }
-
-    private fun tableWidget(key: String): JsonNode? =
-        formWidgets().firstOrNull { it.path("type").asString() == "table" && it.path("key").asString() == key }
-
-    private fun formWidgets(): List<JsonNode> =
-        widgetTabs
-            .first { it.path("key").asString() == FORM_WIDGET_TAB }
-            .path("widgets")
-            .toList()
-
     private companion object {
-        // The `custom` case tab itself: `case_widget_tab` has a foreign key to `case_tab`.
-        const val FORM_WIDGET_TAB = "risicoduiding"
+        const val TAB = "risicoduiding"
+        const val FORM = "tsg-instroom-risicoduiding"
     }
 }

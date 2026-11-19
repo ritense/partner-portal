@@ -23,18 +23,19 @@ import org.springframework.data.repository.query.Param
 import java.time.Instant
 import java.util.UUID
 
-interface PpFormRepository : JpaRepository<PpForm, UUID> {
+interface PpFormRepository : JpaRepository<PpForm, PpFormId> {
     /** The one-shot lives in the `WHERE`, not in an `if`: the loser's zero becomes a 409. */
     @Modifying(clearAutomatically = true)
     @Query(
         """
         UPDATE PpForm f
            SET f.finalisedOn = :finalisedOn, f.finalisedBy = :finalisedBy
-         WHERE f.caseId = :caseId AND f.finalisedOn IS NULL
+         WHERE f.caseId = :caseId AND f.formKey = :formKey AND f.finalisedOn IS NULL
         """,
     )
     fun finalise(
         @Param("caseId") caseId: UUID,
+        @Param("formKey") formKey: String,
         @Param("finalisedBy") finalisedBy: String,
         @Param("finalisedOn") finalisedOn: Instant,
     ): Int

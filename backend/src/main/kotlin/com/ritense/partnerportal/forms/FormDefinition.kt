@@ -121,19 +121,3 @@ data class FormKolom(
         val TYPES = setOf(TYPE_TEKST, TYPE_DATUM)
     }
 }
-
-/** Compartment-prefixed: one widget carries every compartment's fields, and keys repeat. */
-fun columnKey(
-    compartment: FormCompartment,
-    veld: FormVeld,
-): String = "${compartment.key}.${veld.key}"
-
-/** A dash rather than [columnKey]'s dot, because this one is a path segment. */
-fun rowsWidgetKey(
-    compartment: FormCompartment,
-    veld: FormVeld,
-): String = "${compartment.key}-${veld.key}"
-
-const val SECTIONS_COLUMN = "meta.sections"
-
-fun behandelaarColumn(sectie: String): String = "meta.behandelaar.$sectie"

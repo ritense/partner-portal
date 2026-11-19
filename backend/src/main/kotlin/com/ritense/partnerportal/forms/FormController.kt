@@ -33,18 +33,25 @@ class FormController(
     private val forms: FormService,
 ) : FormApi {
     override suspend fun getCaseForm(request: GetCaseForm.Request): GetCaseForm.Response<*> =
-        GetCaseForm.Response200(body = forms.form(request.path.caseId))
+        GetCaseForm.Response200(body = forms.form(request.path.caseId, request.path.formKey))
 
     override suspend fun markSectionReady(request: MarkSectionReady.Request): MarkSectionReady.Response<*> =
         MarkSectionReady.Response200(
-            body = forms.markReady(request.path.caseId, request.path.sectionKey, request.body.waarden, request.body.baseline),
+            body =
+                forms.markReady(
+                    request.path.caseId,
+                    request.path.formKey,
+                    request.path.sectionKey,
+                    request.body.waarden,
+                    request.body.baseline,
+                ),
         )
 
     override suspend fun withdrawSectionReady(request: WithdrawSectionReady.Request): WithdrawSectionReady.Response<*> =
         WithdrawSectionReady.Response200(
-            body = forms.withdrawReady(request.path.caseId, request.path.sectionKey),
+            body = forms.withdrawReady(request.path.caseId, request.path.formKey, request.path.sectionKey),
         )
 
     override suspend fun finaliseForm(request: FinaliseForm.Request): FinaliseForm.Response<*> =
-        FinaliseForm.Response200(body = forms.finalise(request.path.caseId, request.body.compartments))
+        FinaliseForm.Response200(body = forms.finalise(request.path.caseId, request.path.formKey, request.body.compartments))
 }

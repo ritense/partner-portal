@@ -64,7 +64,8 @@ internal fun ValtimoTask.toRow(
     today: LocalDate,
     props: PartnerPortalProperties,
 ): TaskRowDto {
-    val section = isSectionTask(props)
+    val formTab = FormTaskKey.parse(taskDefinitionKey, props.tasks.formTaskPrefix)?.tab
+    val section = formTab != null
     // Valtimo parses the BPMN's date string at UTC midnight, so the UTC date is the deadline.
     val uiterlijk = due?.let { Instant.parse(it).atOffset(ZoneOffset.UTC).toLocalDate() }
     return TaskRowDto(
@@ -80,6 +81,7 @@ internal fun ValtimoTask.toRow(
         canClaim = !section && claimable && assignee == null,
         canSubmit = !section && assignee == me,
         sectionTask = section,
+        formTab = formTab,
         afgerondOp = null,
         afgerondDoor = null,
     )
@@ -99,6 +101,7 @@ internal fun ValtimoAuditEvent.toRow(case: TaskCaseDto): TaskRowDto =
         canClaim = false,
         canSubmit = false,
         sectionTask = false,
+        formTab = null,
         afgerondOp = occurredOn,
         afgerondDoor = user,
     )

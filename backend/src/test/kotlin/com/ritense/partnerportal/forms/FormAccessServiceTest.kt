@@ -20,6 +20,7 @@ import com.ritense.partnerportal.cases.CaseDetailService
 import com.ritense.partnerportal.cases.testProperties
 import com.ritense.partnerportal.config.CurrentUser
 import com.ritense.partnerportal.forms.persistence.PpForm
+import com.ritense.partnerportal.forms.persistence.PpFormId
 import com.ritense.partnerportal.forms.persistence.PpFormRepository
 import com.ritense.partnerportal.valtimo.ValtimoCaseItem
 import com.ritense.partnerportal.valtimo.ValtimoCaseRow
@@ -33,14 +34,11 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.security.oauth2.core.oidc.OidcIdToken
 import org.springframework.security.oauth2.core.oidc.user.DefaultOidcUser
-import tools.jackson.databind.ObjectMapper
-import tools.jackson.module.kotlin.jacksonObjectMapper
 import java.time.Instant
 import java.util.Optional
 import java.util.UUID
 
 class FormAccessServiceTest {
-    private val mapper: ObjectMapper = jacksonObjectMapper()
     private val caseDetail: CaseDetailService = mock()
     private val forms: PpFormRepository = mock()
     private val service = FormAccessService(caseDetail, testProperties(), forms)
@@ -70,17 +68,11 @@ class FormAccessServiceTest {
                 ),
         )
 
-    private fun contextOf(sections: List<String>): FormContext {
-        val values =
-            mapper.createObjectNode().apply {
-                putArray(SECTIONS_COLUMN).apply { sections.forEach { add(it) } }
-                put(behandelaarColumn("fms"), beroepsvereniging)
-                put(behandelaarColumn("zn"), verzekeraar)
-                put(behandelaarColumn("farma"), farmaceut)
-                put(behandelaarColumn("patienten"), patienten)
-            }
-        return service.contextOf(case, definition, values)
-    }
+    private val behandelaars =
+        mapOf("fms" to beroepsvereniging, "zn" to verzekeraar, "farma" to farmaceut, "patienten" to patienten)
+
+    private fun contextOf(sections: List<String>): FormContext =
+        service.contextOf(case, "risicoduiding", sections.associateWith { behandelaars[it] })
 
     private fun access(
         compartment: String,
@@ -181,11 +173,12 @@ class FormAccessServiceTest {
 
     @Test
     fun `finalisation demotes every writer and leaves the rest where they were`() {
-        whenever(forms.findById(UUID.fromString(case.id)))
+        whenever(forms.findById(PpFormId(UUID.fromString(case.id), "risicoduiding")))
             .thenReturn(
                 Optional.of(
                     PpForm(
                         caseId = UUID.fromString(case.id),
+                        formKey = "risicoduiding",
                         createdBy = coordinator,
                         createdOn = Instant.parse("2026-11-17T09:00:00Z"),
                         finalisedOn = Instant.parse("2026-11-17T16:00:00Z"),

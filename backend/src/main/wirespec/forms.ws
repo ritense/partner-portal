@@ -59,7 +59,7 @@ type FinaliseFormDto {
     compartments: CompartmentStateDto[]
 }
 
-endpoint GetCaseForm GET /api/v1/cases/{caseId: String}/form -> {
+endpoint GetCaseForm GET /api/v1/cases/{caseId: String}/forms/{formKey: String} -> {
     200 -> CaseFormDto
     403 -> ErrorResponseDto
     404 -> ErrorResponseDto
@@ -67,7 +67,7 @@ endpoint GetCaseForm GET /api/v1/cases/{caseId: String}/form -> {
 }
 
 /* A toggle, not a transition: marking an already-ready section is a 200, not a 409. */
-endpoint MarkSectionReady POST SectionValuesDto /api/v1/cases/{caseId: String}/form/sections/{sectionKey: String}/ready -> {
+endpoint MarkSectionReady POST SectionValuesDto /api/v1/cases/{caseId: String}/forms/{formKey: String}/sections/{sectionKey: String}/ready -> {
     200 -> FormCompartmentDto
     400 -> ErrorResponseDto
     403 -> ErrorResponseDto
@@ -75,7 +75,7 @@ endpoint MarkSectionReady POST SectionValuesDto /api/v1/cases/{caseId: String}/f
     500 -> ErrorResponseDto
 }
 
-endpoint WithdrawSectionReady DELETE /api/v1/cases/{caseId: String}/form/sections/{sectionKey: String}/ready -> {
+endpoint WithdrawSectionReady DELETE /api/v1/cases/{caseId: String}/forms/{formKey: String}/sections/{sectionKey: String}/ready -> {
     200 -> FormCompartmentDto
     403 -> ErrorResponseDto
     404 -> ErrorResponseDto
@@ -86,7 +86,7 @@ endpoint WithdrawSectionReady DELETE /api/v1/cases/{caseId: String}/form/section
  The one irreversible action. The 409 is both "a section is not ready" and "somebody already
  finalised this": the caller's answer to either is to refetch and look.
 */
-endpoint FinaliseForm POST FinaliseFormDto /api/v1/cases/{caseId: String}/form/finalise -> {
+endpoint FinaliseForm POST FinaliseFormDto /api/v1/cases/{caseId: String}/forms/{formKey: String}/finalise -> {
     200 -> CaseFormDto
     400 -> ErrorResponseDto
     403 -> ErrorResponseDto

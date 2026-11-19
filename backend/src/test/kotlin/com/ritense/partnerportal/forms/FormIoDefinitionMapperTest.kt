@@ -76,6 +76,24 @@ class FormIoDefinitionMapperTest {
     }
 
     @Test
+    fun `the panel prefix is stripped from a field key`() {
+        val field = """{"type": "textarea", "key": "profiel_doelgroep", "label": "D", "properties": {"sourceKey": "doc:/doelgroep"}}"""
+
+        map(form(panel(components = field)))
+            .compartment("profiel")!!
+            .velden
+            .single()
+            .key shouldBe "doelgroep"
+    }
+
+    @Test
+    fun `a field key repeated across panels is rejected, because Valtimo's prefill loses it`() {
+        shouldThrow<IllegalArgumentException> {
+            map(form(panel(), panel(key = "fms", properties = """{"sectie": "fms", "write": "owner"}""")))
+        }
+    }
+
+    @Test
     fun `a duplicate compartment key is rejected`() {
         shouldThrow<IllegalArgumentException> { map(form(panel(), panel())) }
     }

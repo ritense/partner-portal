@@ -48,15 +48,7 @@ data class PartnerPortalProperties(
         val documentDefinitionName: String,
         val zaaknummerPrefix: String,
         val columns: Columns,
-        val formKey: String,
-        val formWidget: FormWidget,
         val coordinatorRole: String,
-    )
-
-    /** A widget is the only REST path to document content, so the pointers are deployed twice. */
-    data class FormWidget(
-        val tabKey: String,
-        val widgetKey: String,
     )
 
     data class Columns(

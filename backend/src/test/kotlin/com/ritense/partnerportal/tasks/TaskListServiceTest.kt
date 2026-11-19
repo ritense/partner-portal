@@ -20,6 +20,7 @@ import com.ritense.partnerportal.cases.CaseListFilter
 import com.ritense.partnerportal.cases.CaseListService
 import com.ritense.partnerportal.cases.testProperties
 import com.ritense.partnerportal.exceptions.CaseNotFoundException
+import com.ritense.partnerportal.forms.FormTabService
 import com.ritense.partnerportal.valtimo.ValtimoAuditEvent
 import com.ritense.partnerportal.valtimo.ValtimoCaseItem
 import com.ritense.partnerportal.valtimo.ValtimoCaseRow
@@ -151,7 +152,7 @@ class TaskListServiceTest {
     @Test
     fun `the open count matches the Dossiers badge`() {
         val badge =
-            CaseListService(valtimo, props)
+            CaseListService(valtimo, props, FormTabService(valtimo, props))
                 .also { whenever(valtimo.internalStatuses()).thenReturn(emptyList()) }
                 .list(CaseListFilter(soort = null, status = null, onlyOpenTasks = null, q = null))
                 .openTaskTotal

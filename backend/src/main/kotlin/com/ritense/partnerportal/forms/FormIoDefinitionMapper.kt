@@ -29,11 +29,19 @@ object FormIoDefinitionMapper {
     fun toDefinition(
         caseDefinitionKey: String,
         form: JsonNode,
-    ): FormDefinition =
-        FormDefinition(
-            caseDefinitionKey = caseDefinitionKey,
-            compartments = form.path("components").componentList().map(::compartment),
-        )
+    ): FormDefinition {
+        val panels = form.path("components").componentList()
+        // Valtimo prefills by component key across the whole form: a repeated key reads back empty.
+        val repeated =
+            panels
+                .flatMap { it.path("components").componentList() }
+                .groupingBy { it.path("key").asString() }
+                .eachCount()
+                .filterValues { it > 1 }
+                .keys
+        require(repeated.isEmpty()) { "Field key(s) $repeated repeat across panels; prefix them with the panel key" }
+        return FormDefinition(caseDefinitionKey = caseDefinitionKey, compartments = panels.map(::compartment))
+    }
 
     fun tabTitle(form: JsonNode): String =
         requireNotNull(
@@ -58,7 +66,7 @@ object FormIoDefinitionMapper {
                     ?.path("components")
                     ?.componentList()
                     .orEmpty()
-                    .associateBy { it.path("key").asString() }
+                    .associateBy { fieldKey(it.path("key").asString(), compartment.key) }
             val waarden = JsonNodeFactory.instance.objectNode()
             compartment.velden.forEach { veld ->
                 val prefill = fields[veld.key]?.path("defaultValue")
@@ -85,12 +93,15 @@ object FormIoDefinitionMapper {
             titel = panel.requiredString("title"),
             sectie = properties.stringOrNull("sectie"),
             audience = FormAudience(write = clauses(properties.path("write")), read = clauses(properties.path("read"))),
-            velden = panel.path("components").componentList().map(::veld),
+            velden = panel.path("components").componentList().map { veld(it, key) },
         )
     }
 
-    private fun veld(component: JsonNode): FormVeld {
-        val key = component.requiredString("key")
+    private fun veld(
+        component: JsonNode,
+        panelKey: String,
+    ): FormVeld {
+        val key = fieldKey(component.requiredString("key"), panelKey)
         val type = component.path("type").asString()
         val sourceKey = component.path("properties").stringOrNull("sourceKey")
         require(sourceKey != null && sourceKey.startsWith(SOURCE_PREFIX)) {
@@ -114,6 +125,11 @@ object FormIoDefinitionMapper {
             type = kolomTypes[type] ?: throw IllegalArgumentException("Column $key has an unsupported component type '$type'"),
         )
     }
+
+    private fun fieldKey(
+        componentKey: String,
+        panelKey: String,
+    ): String = componentKey.removePrefix("${panelKey}_")
 
     private fun clauses(node: JsonNode): List<String> =
         node

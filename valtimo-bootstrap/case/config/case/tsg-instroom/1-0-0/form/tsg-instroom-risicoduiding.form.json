@@ -14,7 +14,7 @@
       "components": [
         {
           "type": "textarea",
-          "key": "risicoprofiel",
+          "key": "profiel_risicoprofiel",
           "label": "Risicoprofiel",
           "input": true,
           "properties": {
@@ -23,7 +23,7 @@
         },
         {
           "type": "textfield",
-          "key": "planning",
+          "key": "profiel_planning",
           "label": "Planning",
           "input": true,
           "properties": {
@@ -32,7 +32,7 @@
         },
         {
           "type": "textfield",
-          "key": "adviesRoute",
+          "key": "profiel_adviesRoute",
           "label": "Adviesroute",
           "input": true,
           "properties": {
@@ -41,7 +41,7 @@
         },
         {
           "type": "textarea",
-          "key": "doelgroep",
+          "key": "profiel_doelgroep",
           "label": "Doelgroep",
           "input": true,
           "properties": {
@@ -50,7 +50,7 @@
         },
         {
           "type": "textfield",
-          "key": "instroomroute",
+          "key": "profiel_instroomroute",
           "label": "Instroomroute",
           "input": true,
           "properties": {
@@ -72,7 +72,7 @@
       "components": [
         {
           "type": "textarea",
-          "key": "plaatsbepaling",
+          "key": "fms_plaatsbepaling",
           "label": "Plaatsbepaling in de behandelrichtlijn",
           "input": true,
           "properties": {
@@ -81,7 +81,7 @@
         },
         {
           "type": "textarea",
-          "key": "ervaring",
+          "key": "fms_ervaring",
           "label": "Ervaring in de praktijk",
           "input": true,
           "properties": {
@@ -90,7 +90,7 @@
         },
         {
           "type": "textarea",
-          "key": "aandachtspunten",
+          "key": "fms_aandachtspunten",
           "label": "Aandachtspunten",
           "input": true,
           "properties": {
@@ -112,7 +112,7 @@
       "components": [
         {
           "type": "textarea",
-          "key": "plaatsbepaling",
+          "key": "zn_plaatsbepaling",
           "label": "Plaatsbepaling in de inkoop",
           "input": true,
           "properties": {
@@ -121,7 +121,7 @@
         },
         {
           "type": "textarea",
-          "key": "uitvoerbaarheid",
+          "key": "zn_uitvoerbaarheid",
           "label": "Uitvoerbaarheid",
           "input": true,
           "properties": {
@@ -130,7 +130,7 @@
         },
         {
           "type": "textarea",
-          "key": "aandachtspunten",
+          "key": "zn_aandachtspunten",
           "label": "Aandachtspunten",
           "input": true,
           "properties": {
@@ -152,7 +152,7 @@
       "components": [
         {
           "type": "textarea",
-          "key": "plaatsbepaling",
+          "key": "farma_plaatsbepaling",
           "label": "Plaatsbepaling van het product",
           "input": true,
           "properties": {
@@ -161,7 +161,7 @@
         },
         {
           "type": "textarea",
-          "key": "levering",
+          "key": "farma_levering",
           "label": "Beschikbaarheid en levering",
           "input": true,
           "properties": {
@@ -170,7 +170,7 @@
         },
         {
           "type": "textarea",
-          "key": "aandachtspunten",
+          "key": "farma_aandachtspunten",
           "label": "Aandachtspunten",
           "input": true,
           "properties": {
@@ -192,7 +192,7 @@
       "components": [
         {
           "type": "textarea",
-          "key": "plaatsbepaling",
+          "key": "patienten_plaatsbepaling",
           "label": "Plaatsbepaling voor patiënten",
           "input": true,
           "properties": {
@@ -201,7 +201,7 @@
         },
         {
           "type": "textarea",
-          "key": "ervaring",
+          "key": "patienten_ervaring",
           "label": "Ervaring van patiënten",
           "input": true,
           "properties": {
@@ -210,7 +210,7 @@
         },
         {
           "type": "textarea",
-          "key": "aandachtspunten",
+          "key": "patienten_aandachtspunten",
           "label": "Aandachtspunten",
           "input": true,
           "properties": {
@@ -231,7 +231,7 @@
       "components": [
         {
           "type": "datagrid",
-          "key": "controlActions",
+          "key": "acties_controlActions",
           "label": "Beheersacties",
           "input": true,
           "properties": {
@@ -278,7 +278,7 @@
       "components": [
         {
           "type": "datagrid",
-          "key": "controlActionsIntern",
+          "key": "intern_controlActionsIntern",
           "label": "Beheersacties intern",
           "input": true,
           "properties": {

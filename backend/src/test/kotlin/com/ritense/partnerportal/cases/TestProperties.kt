@@ -57,12 +57,6 @@ fun testProperties(
                         modifiedOn = "modifiedOn",
                         participants = "participants",
                     ),
-                formKey = "tsg-instroom-risicoduiding",
-                formWidget =
-                    PartnerPortalProperties.FormWidget(
-                        tabKey = "risicoduiding",
-                        widgetKey = "waarden",
-                    ),
                 coordinatorRole = "ROLE_ZIN_COORDINATOR",
             ),
         tasks = PartnerPortalProperties.Tasks(formTaskPrefix = "form-"),
