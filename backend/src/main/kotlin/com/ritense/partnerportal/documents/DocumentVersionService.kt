@@ -52,12 +52,22 @@ class DocumentVersionService(
     private val documentList: DocumentListService,
     private val uploads: DocumentUploadService,
 ) {
+    /**
+     * The names come from Valtimo's file list for the case, joined on each version's resource id —
+     * one `caseFiles` call, the join the Documenten tab already performs in the other direction.
+     * No column and no migration: the registry holds the name, so the portal asks it.
+     */
     @Transactional(readOnly = true)
     fun list(documentId: UUID): DocumentVersionListDto {
         val document = document(documentId)
-        caseDetail.requireVisible(document.caseId.toString())
+        val caseId = document.caseId.toString()
+        caseDetail.requireVisible(caseId)
+        val names = documentList.names(caseId)
         return DocumentVersionListDto(
-            versions = versions.findAllByDocumentIdOrderByVersionAsc(documentId).map { it.toDto() },
+            versions =
+                versions
+                    .findAllByDocumentIdOrderByVersionAsc(documentId)
+                    .map { it.toDto(names[it.valtimoResourceId].orEmpty()) },
         )
     }
 
@@ -80,7 +90,8 @@ class DocumentVersionService(
         val committedBy = currentUsername()
         val committedOn = Instant.now()
 
-        val resourceId = uploads.store(caseId, snapshotName(liveFile.naam, next), html.toByteArray(Charsets.UTF_8))
+        val name = snapshotName(liveFile.naam, next)
+        val resourceId = uploads.store(caseId, name, html.toByteArray(Charsets.UTF_8))
 
         if (documents.commitVersion(documentId, next, committedBy, committedOn) == 0) {
             throw VersionAlreadyCommittedException(documentId, next)
@@ -99,7 +110,10 @@ class DocumentVersionService(
             )
 
         logger.info { "Committed version $next of document $documentId as resource $resourceId" }
-        return saved.toDto()
+        // The name is the one just registered rather than one read back: Valtimo has it under
+        // exactly this name, and re-reading `relatedFiles` for a string we chose would be a
+        // third call for nothing.
+        return saved.toDto(name)
     }
 
     /**
@@ -119,10 +133,17 @@ class DocumentVersionService(
             ?.takeIf { it.kind == PpRoom.KIND_DOCUMENT }
             ?: throw AccessDeniedException("Document $documentId does not exist")
 
-    private fun PpDocumentVersion.toDto() =
+    /**
+     * [fileName] is the snapshot's own name in Valtimo, which is what tells a reader the format of
+     * the bytes it is about to fetch — the live document's name would mislabel every version
+     * committed before a version kept its document's type. Empty when the resource has left the
+     * case, which is the honest answer rather than a guess.
+     */
+    private fun PpDocumentVersion.toDto(fileName: String) =
         DocumentVersionDto(
             version = version.toLong(),
             resourceId = valtimoResourceId,
+            fileName = fileName,
             createdBy = createdBy,
             createdOn = createdOn.toString(),
         )

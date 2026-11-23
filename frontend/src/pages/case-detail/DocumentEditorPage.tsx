@@ -373,7 +373,14 @@ export function DocumentEditorPage() {
                     )}
 
                     {showingSnapshot ? (
-                        <VersionSnapshotView caseId={caseId} resourceId={viewed.resourceId} />
+                        <VersionSnapshotView
+                            caseId={caseId}
+                            resourceId={viewed.resourceId}
+                            // The snapshot's own name, which the version list carries: the live
+                            // document's would mislabel every version committed before a version
+                            // kept its document's type.
+                            fileName={viewed.fileName}
+                        />
                     ) : (
                         <div className="document-editor__page">
                             <EditorContent editor={editor} />

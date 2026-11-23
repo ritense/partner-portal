@@ -75,6 +75,16 @@ class DocumentVersionServiceTest {
             datum = "2026-11-16T15:39:46.840Z",
         )
 
+    private fun snapshot(version: Int = 1) =
+        PpDocumentVersion(
+            id = UUID.fromString("3b9f4c21-6de8-4a7b-9f3c-2d1e8a7b6c5d"),
+            documentId = documentId,
+            version = version,
+            valtimoResourceId = snapshotId,
+            createdBy = "j.jansen@farmabv.nl",
+            createdOn = Instant.parse("2026-11-16T15:41:02.117Z"),
+        )
+
     private fun document(committedVersion: Int = 0) =
         PpRoom(
             id = documentId,
@@ -106,6 +116,8 @@ class DocumentVersionServiceTest {
         // A file on the case, which is what makes a committed version visible to an internal user
         // reading the case through Valtimo rather than through the portal.
         committed.resourceId shouldBe snapshotId
+        // The name it was just registered under, so the version is readable without a second list.
+        committed.fileName shouldBe "Risicoprofiel medicijn X v1.html"
 
         argumentCaptor<String>().apply {
             verify(uploads).store(eq(caseId.toString()), capture(), eq(html.toByteArray()))
@@ -168,6 +180,37 @@ class DocumentVersionServiceTest {
         shouldThrow<AccessDeniedException> { service.commit(documentId, html) }
 
         verify(uploads, never()).store(any(), any(), any())
+    }
+
+    @Test
+    fun `a version reports the name of the file it was committed as`() {
+        whenever(documents.findById(documentId)).thenReturn(Optional.of(document(committedVersion = 1)))
+        whenever(versions.findAllByDocumentIdOrderByVersionAsc(documentId)).thenReturn(listOf(snapshot()))
+        whenever(documentList.names(caseId.toString())).thenReturn(
+            mapOf(
+                resourceId to "Risicoprofiel medicijn X.docx",
+                snapshotId to "Risicoprofiel medicijn X v1.html",
+            ),
+        )
+
+        // The snapshot's own name, not the live document's. The two differ in extension for every
+        // version committed before a version kept its document's type, and the reader needs the
+        // format of the bytes it is about to fetch rather than of the file they came from.
+        val listed = service.list(documentId).versions
+        listed.single().fileName shouldBe "Risicoprofiel medicijn X v1.html"
+    }
+
+    @Test
+    fun `a version whose resource has left the case reports no name`() {
+        whenever(documents.findById(documentId)).thenReturn(Optional.of(document(committedVersion = 1)))
+        whenever(versions.findAllByDocumentIdOrderByVersionAsc(documentId)).thenReturn(listOf(snapshot()))
+        whenever(documentList.names(caseId.toString()))
+            .thenReturn(mapOf(resourceId to "Risicoprofiel medicijn X.docx"))
+
+        // An empty name rather than an invented one: the download that would follow it already
+        // refuses, because the resource is not among the case's files.
+        val listed = service.list(documentId).versions
+        listed.single().fileName shouldBe ""
     }
 
     @Test
