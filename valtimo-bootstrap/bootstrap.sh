@@ -396,4 +396,11 @@ print(f"   {entry['taak']} ({entry['case']}): {entry['door']}")
 PY
 done < "$completions"
 
+# The Documenten tab in Valtimo: the portal backend doubles as a Valtimo app (package valtimoapp).
+# Not fatal, because Valtimo can only discover the app once pp-backend is up; rerun
+# `python3 valtimo-bootstrap/valtimo-app.py` then.
+echo "→ registering the Valtimo app (Documenten samen bewerken)"
+VALTIMO_URL="$VALTIMO" KEYCLOAK_URL="$KEYCLOAK" python3 valtimo-app.py \
+  || echo "   not registered yet; rerun valtimo-app.py once pp-backend is up"
+
 echo "✓ bootstrap complete"

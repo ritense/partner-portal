@@ -9,7 +9,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && vite build -c vite.valtimo-app.config.ts",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "preview": "vite preview",
@@ -27,6 +27,7 @@
     "@tiptap/extension-collaboration-caret": "3.34.0",
     "@tiptap/react": "3.34.0",
     "@tiptap/starter-kit": "3.34.0",
+    "@valtimo/plugin-sdk": "1.0.0",
     "i18next": "23.16.8",
     "i18next-browser-languagedetector": "8.0.2",
     "mammoth": "1.13.0",

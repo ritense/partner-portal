@@ -33,6 +33,16 @@ interface PpDocUpdateRepository : JpaRepository<PpDocUpdate, Long> {
     ): List<ByteArray>
 
     /**
+     * The log after [seq], for a client that polls instead of holding a socket (the Valtimo tab).
+     * Compaction leaves the baseline above everything it removed, so a poller behind a compaction
+     * still receives the whole document.
+     */
+    fun findAllByDocumentIdAndSeqGreaterThanOrderBySeqAsc(
+        documentId: UUID,
+        seq: Long,
+    ): List<PpDocUpdate>
+
+    /**
      * Whether anything was ever durably stored, which `seeded_on` cannot answer: that column
      * records that somebody was *allowed* to import, and is set before the import arrives.
      */

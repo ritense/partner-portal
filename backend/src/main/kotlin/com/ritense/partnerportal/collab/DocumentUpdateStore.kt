@@ -33,19 +33,20 @@ import java.util.UUID
 class DocumentUpdateStore(
     private val updates: PpDocUpdateRepository,
 ) {
+    /** Returns the update's `seq`, which a polling client passes back to ask for what came after. */
     @Transactional
     fun append(
         documentId: UUID,
         update: ByteArray,
-    ) {
-        updates.save(
-            PpDocUpdate(
-                documentId = documentId,
-                payload = update,
-                createdOn = Instant.now(),
-            ),
-        )
-    }
+    ): Long =
+        updates
+            .save(
+                PpDocUpdate(
+                    documentId = documentId,
+                    payload = update,
+                    createdOn = Instant.now(),
+                ),
+            ).seq
 
     /**
      * Every stored update for one document, oldest first. The whole log every time, because

@@ -22,5 +22,5 @@
     "noFallthroughCasesInSwitch": true,
     "noUncheckedSideEffectImports": true
   },
-  "include": ["vite.config.ts", "orval.config.ts"]
+  "include": ["vite.config.ts", "vite.valtimo-app.config.ts", "orval.config.ts"]
 }

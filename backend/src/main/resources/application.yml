@@ -74,6 +74,10 @@ partnerportal:
         page-size: 200
         # TEAM = tasks offered to your organisation's team, claimed or not.
         task-filter: TEAM
+    valtimo-app:
+        # Empty: the Valtimo app routes answer 404 and Valtimo shows the app as unreachable.
+        secret: ${VALTIMO_APP_SECRET:}
+        bundle-base-url: ${VALTIMO_APP_BUNDLE_BASE_URL:http://localhost:3000/valtimo-app}
     gotenberg:
         # Empty (the dev loop without the container): no PDF/A beside a committed version, and
         # the preview answers 503.

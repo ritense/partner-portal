@@ -1,0 +1,76 @@
+// The tab sits inside Valtimo's case page: white, no page chrome, the portal's editor styles.
+body {
+  background-color: #ffffff;
+}
+
+.valtimo-app {
+  padding: 0.25rem 0 1rem;
+
+  &__intro {
+    margin: 0 0 1rem;
+    color: var(--pp-text-muted);
+  }
+
+  &__table {
+    width: 100%;
+    border-collapse: collapse;
+
+    th {
+      text-align: left;
+      font-weight: 600;
+      padding: 0.75rem 1rem;
+      background: #e0e0e0;
+    }
+
+    td {
+      padding: 0.5rem 1rem;
+      border-bottom: 1px solid #e0e0e0;
+      vertical-align: middle;
+    }
+
+    tbody tr {
+      cursor: pointer;
+    }
+
+    tbody tr:hover {
+      background: #f4f4f4;
+    }
+  }
+
+  &__name {
+    font-weight: 500;
+  }
+
+  &__actions {
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  &__header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-bottom: 1rem;
+  }
+
+  &__title {
+    font-size: 1.25rem;
+    font-weight: 400;
+    margin: 0;
+    flex: 1;
+  }
+
+  &__editor {
+    border: 1px solid #e0e0e0;
+    // A fixed height rather than a viewport one: the iframe grows with its content, so a height
+    // relative to the iframe would feed back on itself.
+    min-height: 32rem;
+  }
+
+  &__preview {
+    width: 100%;
+    height: 50rem;
+    border: 1px solid #e0e0e0;
+  }
+}

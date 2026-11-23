@@ -131,6 +131,9 @@ services:
             # to match the object-store service's own RUSTFS_ACCESS_KEY / RUSTFS_SECRET_KEY.
             - AWS_ACCESS_KEY_ID=valtimo
             - AWS_SECRET_ACCESS_KEY=valtimo-local-dev
+            # The portal backend is also a Valtimo app (the Documenten tab, see valtimoapp/) and
+            # speaks plain HTTP on this network. Valtimo refuses that by default, outside loopback.
+            - VALTIMO_EXTERNALPLUGIN_ALLOWPLAINTEXTHOSTTRANSPORT=true
         ports: ["8080:8080"]
         depends_on:
             keycloak:
@@ -273,6 +276,10 @@ services:
             - SPRING_PROFILES_ACTIVE=demo # enables the reset endpoint
             # PDF/A of a committed version and the PDF preview; see GotenbergClient.
             - GOTENBERG_URL=http://gotenberg:3000
+            # The Valtimo app (valtimoapp/): the HMAC secret Valtimo signs with, which
+            # valtimo-bootstrap/valtimo-app.py registers, and where the tab's bundle is built.
+            - VALTIMO_APP_SECRET=partnerportaal-app-lokaal-geheim
+            - VALTIMO_APP_BUNDLE_BASE_URL=http://pp-frontend:3000/valtimo-app
         volumes:
             # The same script that configures Valtimo from scratch is the demo reset; the image
             # carries no copy of its own so the two can never drift.
