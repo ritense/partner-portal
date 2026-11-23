@@ -22,6 +22,7 @@ import com.ritense.partnerportal.cases.CASE_ZONE
 import com.ritense.partnerportal.config.CurrentUser
 import com.ritense.partnerportal.config.PartnerPortalProperties
 import com.ritense.partnerportal.exceptions.CaseNotFoundException
+import com.ritense.partnerportal.forms.FormDefinitionLoader
 import com.ritense.partnerportal.valtimo.ValtimoClient
 import org.springframework.stereotype.Service
 import java.time.Clock
@@ -31,15 +32,17 @@ import java.time.LocalDate
 class TaskListService(
     private val valtimo: ValtimoClient,
     private val props: PartnerPortalProperties,
+    private val forms: FormDefinitionLoader,
     private val clock: Clock = Clock.system(CASE_ZONE),
 ) {
     fun mine(filter: TaskListFilter): TaskListDto {
         val me = CurrentUser.username()
         val cases = valtimo.visibleTaskCases(props)
         val today = LocalDate.now(clock)
+        val definitions = forms.forCase(props.case.definitionKey)
         val open =
-            valtimo.openTasksForMe(props, me).mapNotNull { task ->
-                cases[task.caseDocumentId]?.let { task.toRow(it, me, claimable = true, today, props) }
+            valtimo.myOpenTasks().mapNotNull { task ->
+                cases[task.caseDocumentId]?.let { task.toRow(it, me, claimable = true, today, definitions) }
             }
         val afgerond =
             cases.values.flatMap { case ->
@@ -75,12 +78,13 @@ class TaskListService(
         val case = valtimo.visibleTaskCases(props)[caseId] ?: throw CaseNotFoundException(caseId)
         val me = CurrentUser.username()
         val claimable = valtimo.myOpenTasks().map { it.id }.toSet()
+        val definitions = forms.forCase(props.case.definitionKey)
         return CaseTasksDto(
             open =
                 valtimo
                     .tasks(ALL_TASKS)
                     .filter { it.caseDocumentId == caseId }
-                    .map { it.toRow(case, me, claimable = it.id in claimable, LocalDate.now(clock), props) }
+                    .map { it.toRow(case, me, claimable = it.id in claimable, LocalDate.now(clock), definitions) }
                     .sortedBy { it.uiterlijk },
             afgerond = valtimo.completedTasks(caseId).map { it.toRow(case) }.sortedByDescending { it.afgerondOp },
         )

@@ -1,6 +1,0 @@
-[
-  { "key": "intake",                 "title": "Intake",                 "visibleInCaseListByDefault": true, "color": "COOLGRAY" },
-  { "key": "beoordeling",            "title": "Beoordeling",            "visibleInCaseListByDefault": true, "color": "BLUE" },
-  { "key": "aanvullende-informatie", "title": "Aanvullende informatie", "visibleInCaseListByDefault": true, "color": "WARMGRAY" },
-  { "key": "afgerond",               "title": "Afgerond",               "visibleInCaseListByDefault": true, "color": "GREEN" }
-]

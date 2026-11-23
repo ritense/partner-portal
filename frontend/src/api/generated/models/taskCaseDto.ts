@@ -11,6 +11,9 @@
  Open rows come from Valtimo's task lists. Afgerond rows come from the case audit, the only
  record of a finished task a partner may read: it names the task, who completed it and when —
  no task id, no team, no deadline — so those fields are null on an afgerond row.
+
+ formKey   the collaborative form this task is for (its task key is the form's), or null
+ formTab   the case tab that form is drawn on, for a link from the task to the form
  */
 export interface TaskCaseDto {
     id: string

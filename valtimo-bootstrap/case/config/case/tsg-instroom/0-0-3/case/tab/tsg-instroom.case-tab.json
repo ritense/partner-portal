@@ -1,0 +1,79 @@
+[
+  {
+    "key": "overzicht",
+    "name": "Overzicht",
+    "type": "widgets",
+    "contentKey": "-",
+    "showTasks": true
+  },
+  {
+    "key": "rapid-review",
+    "name": "Rapid review en risico's",
+    "type": "widgets",
+    "contentKey": "-",
+    "showTasks": true
+  },
+  {
+    "key": "beheersmaatregelen",
+    "name": "Beheersmaatregelen",
+    "type": "widgets",
+    "contentKey": "-",
+    "showTasks": true
+  },
+  {
+    "key": "samenwerking",
+    "name": "Reviews en besluitvorming",
+    "type": "widgets",
+    "contentKey": "-",
+    "showTasks": true
+  },
+  {
+    "key": "advies",
+    "name": "Advies en besluit",
+    "type": "widgets",
+    "contentKey": "-",
+    "showTasks": true
+  },
+  {
+    "key": "documents",
+    "name": "Documenten",
+    "type": "standard",
+    "contentKey": "documents",
+    "showTasks": false
+  },
+  {
+    "key": "progress",
+    "name": "Voortgang",
+    "type": "standard",
+    "contentKey": "progress",
+    "showTasks": false
+  },
+  {
+    "key": "audit",
+    "name": "Log",
+    "type": "standard",
+    "contentKey": "audit",
+    "showTasks": false
+  },
+  {
+    "key": "notes",
+    "name": "Notities",
+    "type": "standard",
+    "contentKey": "notes",
+    "showTasks": false
+  },
+  {
+    "key": "risicoduiding",
+    "name": "Inbreng partijen",
+    "type": "widgets",
+    "contentKey": "risicoduiding",
+    "showTasks": true
+  },
+  {
+    "key": "reviewronde",
+    "name": "Reviewronde",
+    "type": "widgets",
+    "contentKey": "reviewronde",
+    "showTasks": true
+  }
+]

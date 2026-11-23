@@ -21,6 +21,11 @@ Sections 11–12 are the configuration story and are the easiest to cut if the r
 
 ---
 
+> **Stand 23-11-2026.** The portal now runs on the `tsg-instroom` case of the tender demo (see the
+> README); section 12 describes it. Sections 3, 6, 10 and 11 still describe the earlier case (its
+> *Gegevens* tab, its `naam` column, its *Productinformatie* tasks). None of this runbook has been
+> rehearsed on the new case yet: walk it through on a fresh stack before the next rehearsal.
+
 ## Before the room
 
 Twenty minutes ahead, not five.
@@ -409,15 +414,21 @@ Pick one and do it live:
 
 ## 12. The process
 
-**Instellingen → Processen → tsg-instroom**, in the BPMN modeler.
+**Instellingen → Processen → tsg-instroomproces**, in the BPMN modeler.
 
-The process runs two branches side by side. The upper one is the organisations' tasks: an inclusive
-gateway driven by the case's own task list, so Velatrimab gets six tasks and Olaritinib two, from
-one process. Each is offered to an organisation's team rather than a person, so any member of that
-organisation can claim it, and its deadline comes from the case. The lower one is the Risicoduiding
-sections: one `sectie-*` task per section, assigned to that section's behandelaar and completed when
-the coordinator vaststelt the form. The portal lists those too, read-only — they have no form of
-their own; the Risicoduiding tab is where they are done.
+This is the intake process from the Zorginstituut's functional design (figure 3): screening with a
+go/no-go loop, the check on direct admission, the rapid review, the risk profile, the assessment
+route from a decision table, triage and agreements on control measures, and the admission advice.
+At the rapid review the coordinator chooses the parties and the deadline; each party's contact
+person comes from the party register (decision table `tsg-partijen`). Every party gets a mail and works in its own section on the Risicoduiding tab,
+with only the risk criteria it is asked about; the Zorginstituut gets one task, *Inbreng partijen
+vaststellen* (`sectie-inbreng`), which vaststellen in the portal completes. A deadline timer on
+that task mails every party that has not marked its section ready and asks the coordinator for
+the reason of the delay.
+A review round works the same way, on its own Reviewronde tab: one section per reviewer, opened
+one after the other when the round runs *na elkaar*. The other party tasks (positions in a decision round, extra process steps, the
+action holder's tasks for a control measure) are ordinary Valtimo tasks with their own form,
+offered to the party's team.
 
 Be honest about versioning — somebody will ask, and the answer is better volunteered:
 

@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 import {useEffect, useState} from 'react'
-import {TextArea, TextInput} from '@carbon/react'
+import {RadioButton, RadioButtonGroup, TextArea, TextInput} from '@carbon/react'
 import * as Y from 'yjs'
 import type {FormVeldDto} from '@/api/generated/models/formVeldDto'
 import {FieldPresence} from '@/pages/case-detail/FieldPresence'
@@ -45,6 +45,34 @@ export function FormField({veld, values, fallback, readOnly, peers, onFocus}: Fo
         } else {
             values.set(veld.key, new Y.Text(next))
         }
+    }
+
+    if (veld.veldType === 'keuze') {
+        return (
+            <div
+                className="form-field"
+                onFocus={() => onFocus(veld.key)}
+                onBlur={() => onFocus(undefined)}
+            >
+                <RadioButtonGroup
+                    name={id}
+                    legendText={veld.label}
+                    valueSelected={value}
+                    readOnly={readOnly}
+                    onChange={(next) => change(String(next ?? ''))}
+                >
+                    {veld.opties.map((optie) => (
+                        <RadioButton
+                            key={optie.waarde}
+                            id={`${id}-${optie.waarde}`}
+                            labelText={optie.label}
+                            value={optie.waarde}
+                        />
+                    ))}
+                </RadioButtonGroup>
+                <FieldPresence people={peers.filter((person) => person.field === veld.key)} />
+            </div>
+        )
     }
 
     const shared = {

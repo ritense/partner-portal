@@ -1,61 +1,64 @@
 {
-  "processDefinitionKey": "tsg-instroom",
+  "afgerondeTaken": [
+    {
+      "taak": "screening",
+      "door": "r.dekker@zinl.nl",
+      "antwoorden": {
+        "tsg": {
+          "screening": {
+            "goRapidReview": "ja",
+            "datum": "2026-11-16T09:00:00.000Z",
+            "toelichting": "Gegevens compleet; de lijstprijs volgt."
+          },
+          "planning": {
+            "prognoseAdvies": "2027-04-15T00:00:00.000Z"
+          }
+        }
+      }
+    },
+    {
+      "taak": "check-directe-toelating",
+      "door": "r.dekker@zinl.nl",
+      "antwoorden": {
+        "tsg": {
+          "directeToelating": {
+            "oordeel": "nee",
+            "motivering": "Extramuraal; altijd beoordelen."
+          },
+          "rapidReview": {
+            "partijen": [
+              "fms",
+              "zn"
+            ],
+            "deadline": "2027-01-15T00:00:00.000Z"
+          }
+        }
+      }
+    }
+  ],
+  "processDefinitionKey": "tsg-instroomproces",
   "request": {
     "definition": "tsg-instroom",
     "caseDefinitionKey": "tsg-instroom",
-    "caseDefinitionVersionTag": "1.0.0",
+    "caseDefinitionVersionTag": "0.0.3",
     "content": {
-      "naam": "Olaritinib – colorectaal carcinoom",
-      "soort": "Horizonscan",
-      "geneesmiddel": "Olaritinib",
-      "indicatie": "Colorectaal carcinoom",
-      "werkzameStof": "olaritinib",
-      "atcCode": "L01EX27",
-      "toedieningsvorm": "Filmomhulde tablet",
-      "sterkte": "40 mg",
-      "aanvrager": "Olari Therapeutics B.V.",
-      "registratiehouder": "Olari Therapeutics B.V.",
-      "contactpersoon": "R. Hendriks",
-      "ingediendOp": "2026-10-14",
-      "doelgroep": "Volwassenen met gemetastaseerd colorectaal carcinoom met KRAS G12C-mutatie",
-      "statusEma": "Beoordeling lopend",
-      "verwachtBesluitEc": "2027-05-20",
-      "instroomroute": "Extramuraal",
-      "horizonScan": {"nummer": "HS-2026-0388"},
-      "rapidReview": {"planning": "Nog niet gepland", "risicoprofiel": "1 van 3 delen ingediend", "adviesRoute": "Volledige beoordeling", "betrokkenPartijen": ["Beroepsvereniging Neurologie", "Zorgverzekeraars Nederland"]},
-      "kosten": {"aantalPatienten": "Ongeveer 600 per jaar", "budgetimpact": "Circa € 22 miljoen per jaar na drie jaar", "prijs": "Lijstprijs nog niet bekend"},
-      "controlActions": [
-        {"actie": "Plaats in behandelrichtlijn bepalen", "eigenaar": "Beroepsvereniging Neurologie", "status": "Gepland", "deadline": "2027-03-31"},
-        {"actie": "Doelmatigheidsanalyse opvragen", "eigenaar": "Zorgverzekeraars Nederland", "status": "Lopend", "deadline": "2027-02-15"}
-      ],
-      "controlActionsIntern": [
-        {"actie": "Scenario's voor een prijsafspraak doorrekenen", "eigenaar": "Zorginstituut Nederland", "status": "Lopend", "deadline": "2027-02-28"}
-      ],
-      "startStatus": "intake",
-      "participants": [
-        "m.devries@neurologie.nl", "s.bakker@zn.nl"
-      ],
-      "betrokkenPartijen": [
-        { "naam": "Beroepsvereniging Neurologie", "rol": "beroepsgroep" },
-        { "naam": "Zorgverzekeraars Nederland", "rol": "zorgverzekeraar" }
-      ],
-      "formConfig": { "sections": ["fms", "zn"], "taken": ["startStopcriteria", "budgetimpact"] },
-      "deadlines": {
-        "startStopcriteria": -2,
-        "budgetimpact": -3
-      },
-      "secties": {
-        "fms": {
-          "behandelaar": "m.devries@neurologie.nl",
-          "plaatsbepaling": "Alleen bij aangetoonde KRAS G12C-mutatie, na eerstelijnsbehandeling.",
-          "ervaring": "Nog geen praktijkervaring buiten studieverband.",
-          "aandachtspunten": "Moleculaire diagnostiek moet landelijk beschikbaar zijn vóór instroom."
-        },
-        "zn": {
-          "behandelaar": "s.bakker@zn.nl",
-          "plaatsbepaling": "Extramuraal, binnen het bestaande vergoedingskader.",
-          "uitvoerbaarheid": "Wachten op de doelmatigheidsanalyse voordat een oordeel mogelijk is.",
-          "aandachtspunten": "Lijstprijs ontbreekt, waardoor de budgetimpact nog niet te ramen is."
+      "tsg": {
+        "bron": "horizonscan",
+        "record": {
+          "stofnaam": "olaritinib",
+          "merknaam": "Olaritinib",
+          "registratiehouder": "Olari Therapeutics B.V.",
+          "redenOpname": "nieuw-middel",
+          "hoofdindicatie": "Colorectaal carcinoom",
+          "indicatie": "Volwassenen met gemetastaseerd colorectaal carcinoom met KRAS G12C-mutatie",
+          "setting": "extramuraal",
+          "registratieroute": "centraal",
+          "weesgeneesmiddel": "nee",
+          "verwachtAantalPatienten": 600,
+          "kostenPerPatient": 36700,
+          "totaleKosten": 22020000,
+          "horizonscanId": "HS-2026-0388",
+          "registratiefase": "Beoordeling EMA lopend"
         }
       }
     }

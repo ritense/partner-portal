@@ -1,0 +1,80 @@
+{
+  "display": "form",
+  "components": [
+    {
+      "key": "html76",
+      "type": "htmlelement",
+      "tag": "div",
+      "input": false,
+      "label": "HTML",
+      "attrs": [
+        {
+          "attr": "",
+          "value": ""
+        }
+      ],
+      "content": "<div class=\"alert alert-info\" style=\"margin-bottom:12px\">Bekijk de oordelen van de reviewers en leg de conclusie van de reviewronde vast. De ronde gaat daarna naar de historie op het tabblad Reviews en besluitvorming, en er kan een nieuwe ronde starten.</div>",
+      "className": "",
+      "tableView": false,
+      "refreshOnChange": false
+    },
+    {
+      "key": "tsg.reviewronde",
+      "type": "hidden",
+      "input": true,
+      "tableView": false,
+      "label": "reviewronde",
+      "clearOnHide": false
+    },
+    {
+      "key": "html77",
+      "type": "htmlelement",
+      "tag": "div",
+      "input": false,
+      "label": "HTML",
+      "attrs": [
+        {
+          "attr": "",
+          "value": ""
+        }
+      ],
+      "content": "{% var r = _.get(data,'tsg.reviewronde') || {}, par = {\"farma\": \"Farma BV\", \"fms\": \"Beroepsvereniging Neurologie\", \"zn\": \"Zorgverzekeraars Nederland\", \"patienten\": \"Patiëntenvereniging Hoofdpijn\", \"cbg\": \"CBG-MEB\", \"ziekenhuizen\": \"Ziekenhuizen (NVZ/NFU)\"}, oo = {\"akkoord\": \"Akkoord\", \"akkoord-opmerkingen\": \"Akkoord met opmerkingen\", \"niet-akkoord\": \"Niet akkoord\"}, vo = {\"parallel\": \"Parallel\", \"sequentieel\": \"Na elkaar\"}; %}<p><strong>{{ r.onderwerp || '' }}</strong> ({{ vo[r.volgorde] || '' }})</p><table class=\"table table-sm table-striped\"><thead><tr><th style=\"width:30%\">Reviewer</th><th style=\"width:20%\">Oordeel</th><th>Opmerkingen</th></tr></thead><tbody>{% (r.reviewers || []).forEach(function(p){ var x = (r.secties || {})[p] || {}; %}<tr><td>{{ par[p] || p }}</td><td>{{ oo[x.oordeel] || 'Nog niet gereed gemeld' }}</td><td>{{ x.opmerkingen || '' }}</td></tr>{% }) %}</tbody></table>",
+      "className": "",
+      "tableView": false,
+      "refreshOnChange": true
+    },
+    {
+      "key": "tsg.reviewronde.conclusie",
+      "type": "textarea",
+      "input": true,
+      "label": "Conclusie",
+      "tableView": true,
+      "validate": {
+        "required": true
+      },
+      "rows": 3,
+      "autoExpand": true,
+      "defaultValue": "Akkoord na verwerking van de opmerkingen."
+    },
+    {
+      "key": "tsg.reviewronde.afgerondOp",
+      "type": "hidden",
+      "input": true,
+      "tableView": false,
+      "label": "reviewronde.afgerondOp",
+      "clearOnHide": false,
+      "calculateValue": "value = moment().toISOString();"
+    },
+    {
+      "key": "submit",
+      "type": "button",
+      "input": true,
+      "label": "Reviewronde vaststellen",
+      "tableView": false,
+      "customClass": "float-right",
+      "saveOnEnter": false,
+      "showValidations": false,
+      "disableOnInvalid": true
+    }
+  ]
+}

@@ -1,0 +1,66 @@
+{
+  "display": "form",
+  "components": [
+    {
+      "key": "html39",
+      "type": "htmlelement",
+      "tag": "div",
+      "input": false,
+      "label": "HTML",
+      "attrs": [
+        {
+          "attr": "",
+          "value": ""
+        }
+      ],
+      "content": "<div class=\"alert alert-info\" style=\"margin-bottom:12px\">Stap 7: de gevraagde partijen vullen elk hun eigen sectie in het partnerportaal en melden die gereed. <strong>Vaststellen doet u in het partnerportaal</strong>, op het tabblad Risicoduiding van dit dossier; daarmee rondt het portaal deze taak af. Hieronder staat wat de partijen tot nu toe gereed meldden.</div>",
+      "className": "",
+      "tableView": false,
+      "refreshOnChange": false
+    },
+    {
+      "key": "tsg.rapidReview.partijen",
+      "type": "hidden",
+      "input": true,
+      "tableView": false,
+      "label": "rapidReview.partijen",
+      "clearOnHide": false
+    },
+    {
+      "key": "tsg.secties",
+      "type": "hidden",
+      "input": true,
+      "tableView": false,
+      "label": "secties",
+      "clearOnHide": false
+    },
+    {
+      "key": "html40",
+      "type": "htmlelement",
+      "tag": "div",
+      "input": false,
+      "label": "HTML",
+      "attrs": [
+        {
+          "attr": "",
+          "value": ""
+        }
+      ],
+      "content": "{% var par = {\"farma\": \"Farma BV\", \"fms\": \"Beroepsvereniging Neurologie\", \"zn\": \"Zorgverzekeraars Nederland\", \"patienten\": \"Patiëntenvereniging Hoofdpijn\", \"cbg\": \"CBG-MEB\", \"ziekenhuizen\": \"Ziekenhuizen (NVZ/NFU)\"}, crit = {\"kosten\": \"Kosten\", \"effectiviteit\": \"Effectiviteit (farmacotherapeutisch)\", \"gepastGebruik\": \"Gepast gebruik\", \"marktaspecten\": \"Marktaspecten\"}, jn = {\"ja\": \"Ja\", \"nee\": \"Nee\"}, per = {\"farma\": [\"kosten\", \"effectiviteit\", \"gepastGebruik\", \"marktaspecten\"], \"zn\": [\"kosten\", \"gepastGebruik\", \"marktaspecten\"], \"fms\": [\"effectiviteit\", \"gepastGebruik\"], \"patienten\": [\"effectiviteit\"], \"ziekenhuizen\": [\"kosten\", \"gepastGebruik\", \"marktaspecten\"], \"cbg\": [\"effectiviteit\"]}; %}{% (_.get(data,'tsg.rapidReview.partijen') || []).forEach(function(p){ var s = _.get(data,'tsg.secties.' + p) || {}; %}<h4 style=\"margin:16px 0 4px 0\">{{ par[p] || p }}</h4><table class=\"table table-sm table-striped\" style=\"margin-bottom:8px\"><tbody>{% (per[p] || []).forEach(function(c){ var x = (s.criteria || {})[c] || {}; %}<tr><td style=\"width:30%\">{{ crit[c] }}</td><td style=\"width:15%\">{{ jn[x.gesignaleerd] || '-' }}</td><td>{{ x.toelichting || '' }}</td></tr>{% }) %}<tr><td>Standpunt</td><td colspan=\"2\">{{ s.standpunt || 'Nog niet gereed gemeld' }}</td></tr><tr><td>Aanvullende gegevens</td><td colspan=\"2\">{{ s.aanvullendeGegevens || '' }}</td></tr></tbody></table>{% }) %}",
+      "className": "",
+      "tableView": false,
+      "refreshOnChange": true
+    },
+    {
+      "key": "submit",
+      "type": "button",
+      "input": true,
+      "label": "Inbreng vaststellen",
+      "tableView": false,
+      "customClass": "float-right",
+      "saveOnEnter": false,
+      "showValidations": false,
+      "disableOnInvalid": true
+    }
+  ]
+}

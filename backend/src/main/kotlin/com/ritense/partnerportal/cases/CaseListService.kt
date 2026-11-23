@@ -21,11 +21,11 @@ import com.ritense.partnerportal.api.generated.model.CaseListDto
 import com.ritense.partnerportal.api.generated.model.CaseRowDto
 import com.ritense.partnerportal.api.generated.model.CaseStatusDto
 import com.ritense.partnerportal.api.generated.model.CaseTabDto
-import com.ritense.partnerportal.config.CurrentUser
 import com.ritense.partnerportal.config.PartnerPortalProperties
 import com.ritense.partnerportal.domain.CaseRow
 import com.ritense.partnerportal.exceptions.CaseNotFoundException
-import com.ritense.partnerportal.tasks.openTasksForMe
+import com.ritense.partnerportal.forms.FormDefinition
+import com.ritense.partnerportal.forms.FormDefinitionLoader
 import com.ritense.partnerportal.valtimo.ValtimoCaseTab
 import com.ritense.partnerportal.valtimo.ValtimoClient
 import com.ritense.partnerportal.valtimo.ValtimoInternalStatus
@@ -35,12 +35,13 @@ import org.springframework.stereotype.Service
 class CaseListService(
     private val valtimo: ValtimoClient,
     private val props: PartnerPortalProperties,
+    private val forms: FormDefinitionLoader,
 ) {
     fun list(filter: CaseListFilter): CaseListDto {
         val documents = valtimo.searchCases()
         val openByCase =
             valtimo
-                .openTasksForMe(props, CurrentUser.username())
+                .myOpenTasks()
                 .mapNotNull { it.caseDocumentId }
                 .groupingBy { it }
                 .eachCount()
@@ -92,7 +93,7 @@ class CaseListService(
         val row =
             valtimo.searchCases().firstOrNull { it.id == id }
                 ?: throw CaseNotFoundException(id)
-        return caseDetailDto(row, valtimo, props)
+        return caseDetailDto(row, valtimo, props, forms.forCase(props.case.definitionKey))
     }
 }
 
@@ -108,6 +109,40 @@ private fun CaseRow.toDto(statuses: Map<String, ValtimoInternalStatus>): CaseRow
     )
 
 internal fun ValtimoCaseTab.toDto(): CaseTabDto =
-    CaseTabDto(key = key, name = name, tabType = type, contentKey = contentKey, showTasks = showTasks)
+    CaseTabDto(
+        key = key,
+        name = name ?: STANDARD_TAB_NAMES[contentKey] ?: key,
+        tabType = type,
+        contentKey = contentKey,
+        showTasks = showTasks,
+    )
+
+/**
+ * Valtimo's tabs, then the portal's own: Taken is drawn from the portal's task API, so it needs no Valtimo tab
+ * that Valtimo itself would show empty. A case that does configure a `taken` tab keeps its own.
+ *
+ * A Valtimo tab that carries a form's widget is drawn as that form: `tabType` `form`, `contentKey` the form's key,
+ * the name Valtimo gives it.
+ */
+internal fun withPortalTabs(
+    tabs: List<CaseTabDto>,
+    forms: List<FormDefinition>,
+): List<CaseTabDto> {
+    val formTabs = forms.associateBy { it.widget.tab }
+    val drawn = tabs.map { tab -> formTabs[tab.key]?.let { tab.copy(tabType = FORM_TAB_TYPE, contentKey = it.key) } ?: tab }
+    return if (drawn.any { it.key == TASKS_TAB_KEY }) {
+        drawn
+    } else {
+        drawn + CaseTabDto(key = TASKS_TAB_KEY, name = "Taken", tabType = "portal", contentKey = TASKS_TAB_KEY, showTasks = false)
+    }
+}
+
+private const val FORM_TAB_TYPE = "form"
+
+private const val TASKS_TAB_KEY = "taken"
+
+/** Valtimo's own titles for the standard tabs it translates, for a case that leaves the name empty. */
+private val STANDARD_TAB_NAMES =
+    mapOf("documents" to "Documenten", "progress" to "Voortgang", "audit" to "Log", "notes" to "Notities", "summary" to "Samenvatting")
 
 internal fun ValtimoInternalStatus.toDto(): CaseStatusDto = CaseStatusDto(key = key, title = title, color = color)

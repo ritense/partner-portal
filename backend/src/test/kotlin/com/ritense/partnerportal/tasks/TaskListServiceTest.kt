@@ -18,6 +18,7 @@ package com.ritense.partnerportal.tasks
 
 import com.ritense.partnerportal.cases.CaseListFilter
 import com.ritense.partnerportal.cases.CaseListService
+import com.ritense.partnerportal.cases.testForms
 import com.ritense.partnerportal.cases.testProperties
 import com.ritense.partnerportal.exceptions.CaseNotFoundException
 import com.ritense.partnerportal.valtimo.ValtimoAuditEvent
@@ -27,9 +28,7 @@ import com.ritense.partnerportal.valtimo.ValtimoClient
 import com.ritense.partnerportal.valtimo.ValtimoTask
 import com.ritense.partnerportal.valtimo.ValtimoTeamRef
 import io.kotest.assertions.throwables.shouldThrow
-import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainExactly
-import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
@@ -46,7 +45,7 @@ class TaskListServiceTest {
     private val valtimo: ValtimoClient = mock()
     private val props = testProperties()
     private val clock = Clock.fixed(Instant.parse("2026-11-17T10:00:00Z"), ZoneId.of("Europe/Amsterdam"))
-    private val service = TaskListService(valtimo, props, clock)
+    private val service = TaskListService(valtimo, props, testForms(), clock)
 
     private val farma = ValtimoTeamRef("farma", "Farma BV")
     private val zn = ValtimoTeamRef("zn", "Zorgverzekeraars Nederland")
@@ -151,7 +150,7 @@ class TaskListServiceTest {
     @Test
     fun `the open count matches the Dossiers badge`() {
         val badge =
-            CaseListService(valtimo, props)
+            CaseListService(valtimo, props, testForms())
                 .also { whenever(valtimo.internalStatuses()).thenReturn(emptyList()) }
                 .list(CaseListFilter(soort = null, status = null, onlyOpenTasks = null, q = null))
                 .openTaskTotal
@@ -198,36 +197,53 @@ class TaskListServiceTest {
     )
 
     @Test
-    fun `lists a section task assigned to me read-only, for my organisation`() {
-        whenever(valtimo.tasks("ALL")).thenReturn(
+    fun `a form's task is an ordinary task that also links to its form`() {
+        whenever(valtimo.myOpenTasks()).thenReturn(
             listOf(
                 ValtimoTask(
-                    id = "t-sectie",
+                    id = "t-review",
                     caseDocumentId = "case-1",
-                    name = "Sectie farmaceut invullen",
-                    assignee = "j.jansen@farmabv.nl",
-                    taskDefinitionKey = "sectie-farma",
+                    name = "Reviewronde afronden",
+                    taskDefinitionKey = "sectie-review",
                 ),
+                task("t-overdue", "case-1", "Productinformatie aanvullen", "2026-11-10", farma),
+            ),
+        )
+
+        val rows = service.mine(TaskListFilter(status = "open", soort = null, voor = null, q = null)).rows.associateBy { it.id }
+
+        rows.getValue("t-review").run {
+            canClaim shouldBe true
+            canSubmit shouldBe false
+            voor shouldBe null
+            formKey shouldBe "reviewronde"
+            formTab shouldBe "reviewronde"
+        }
+        rows.getValue("t-overdue").run {
+            formKey shouldBe null
+            formTab shouldBe null
+        }
+    }
+
+    @Test
+    fun `a form's task assigned to me is mine to submit`() {
+        whenever(valtimo.myOpenTasks()).thenReturn(
+            listOf(
                 ValtimoTask(
-                    id = "t-sectie-other",
+                    id = "t-inbreng",
                     caseDocumentId = "case-1",
-                    name = "Sectie zorgverzekeraar invullen",
-                    assignee = "s.bakker@zn.nl",
-                    taskDefinitionKey = "sectie-zn",
+                    name = "Inbreng vaststellen",
+                    taskDefinitionKey = "sectie-inbreng",
+                    assignee = "j.jansen@farmabv.nl",
                 ),
             ),
         )
 
-        val result = service.mine(TaskListFilter(status = "open", soort = null, voor = null, q = null))
-
-        result.rows.map { it.id } shouldContain "t-sectie"
-        result.rows.map { it.id } shouldNotContain "t-sectie-other"
-        result.openCount shouldBe 4L
-        result.rows.first { it.id == "t-sectie" }.run {
-            sectionTask shouldBe true
+        service.mine(TaskListFilter(status = "open", soort = null, voor = null, q = null)).rows.single().run {
             canClaim shouldBe false
-            canSubmit shouldBe false
-            voor shouldBe "Farma BV"
+            canSubmit shouldBe true
+            formKey shouldBe "risicoduiding"
+            formTab shouldBe "risicoduiding"
         }
     }
 

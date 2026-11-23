@@ -28,7 +28,6 @@ data class PartnerPortalProperties(
     val publicUrl: String,
     val valtimo: Valtimo,
     val case: Case,
-    val tasks: Tasks,
     val documents: Documents,
     /**
      * Username -> the organisation and role the `Betrokken:` line names. Valtimo's `participants`
@@ -40,7 +39,8 @@ data class PartnerPortalProperties(
     data class Valtimo(
         val baseUrl: String,
         val pageSize: Int,
-        val taskFilter: String,
+        /** The Valtimo task filters whose union is "my open tasks", e.g. `TEAM`, `OPEN` and `MINE`. */
+        val taskFilters: List<String>,
     )
 
     data class Case(
@@ -48,14 +48,7 @@ data class PartnerPortalProperties(
         val documentDefinitionName: String,
         val zaaknummerPrefix: String,
         val columns: Columns,
-        val formWidget: FormWidget,
         val coordinatorRole: String,
-    )
-
-    /** A widget is the only REST path to document content, so the pointers are deployed twice. */
-    data class FormWidget(
-        val tabKey: String,
-        val widgetKey: String,
     )
 
     data class Columns(
@@ -66,10 +59,6 @@ data class PartnerPortalProperties(
         val createdOn: String,
         val modifiedOn: String,
         val participants: String,
-    )
-
-    data class Tasks(
-        val sectionTaskPrefix: String,
     )
 
     data class Documents(

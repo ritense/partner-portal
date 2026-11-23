@@ -40,7 +40,7 @@ class CaseListServiceTest {
 
     @BeforeEach
     fun setUp() {
-        service = CaseListService(valtimo, props)
+        service = CaseListService(valtimo, props, testForms())
         whenever(valtimo.internalStatuses()).thenReturn(
             listOf(
                 ValtimoInternalStatus(key = "intake", title = "Intake", color = "COOLGRAY", order = 0),
@@ -185,9 +185,49 @@ class CaseListServiceTest {
 
         val detail = service.getById("case-1")
 
-        detail.tabs.map { it.key } shouldContainExactly listOf("summary", "gegevens")
+        detail.tabs.map { it.key } shouldContainExactly listOf("summary", "gegevens", "taken")
+        detail.tabs.last().tabType shouldBe "portal"
         detail.tabs.first { it.key == "gegevens" }.tabType shouldBe "widgets"
         detail.tabs.first { it.key == "gegevens" }.contentKey shouldBe "gegevens"
+    }
+
+    @Test
+    fun `a Valtimo tab carrying a form's widget is drawn as that form, under Valtimo's name`() {
+        whenever(valtimo.searchCases()).thenReturn(
+            listOf(row("case-1", "Velatrimab", 1, "Horizonscan", "intake", "2026-01-01T10:00:00Z")),
+        )
+        whenever(valtimo.caseTabs("case-1")).thenReturn(
+            listOf(
+                ValtimoCaseTab("overzicht", "Overzicht", "widgets", "-", showTasks = true),
+                ValtimoCaseTab("risicoduiding", "Inbreng partijen", "widgets", "risicoduiding", showTasks = true),
+                ValtimoCaseTab("reviewronde", "Reviewronde", "widgets", "-", showTasks = true),
+            ),
+        )
+
+        val tabs = service.getById("case-1").tabs.associateBy { it.key }
+
+        tabs.keys.toList() shouldContainExactly listOf("overzicht", "risicoduiding", "reviewronde", "taken")
+        tabs.getValue("overzicht").tabType shouldBe "widgets"
+        tabs.getValue("risicoduiding").tabType shouldBe "form"
+        tabs.getValue("risicoduiding").contentKey shouldBe "risicoduiding"
+        tabs.getValue("risicoduiding").name shouldBe "Inbreng partijen"
+        tabs.getValue("reviewronde").tabType shouldBe "form"
+        tabs.getValue("reviewronde").contentKey shouldBe "reviewronde"
+    }
+
+    @Test
+    fun `a standard tab Valtimo names itself gets its Dutch title rather than failing the case`() {
+        whenever(valtimo.searchCases()).thenReturn(
+            listOf(row("case-1", "Velatrimab", 1, "Horizonscan", "intake", "2026-01-01T10:00:00Z")),
+        )
+        whenever(valtimo.caseTabs("case-1")).thenReturn(
+            listOf(
+                ValtimoCaseTab("documents", null, "standard", "documents"),
+                ValtimoCaseTab("eigen", null, "standard", "eigen"),
+            ),
+        )
+
+        service.getById("case-1").tabs.map { it.name } shouldContainExactly listOf("Documenten", "eigen", "Taken")
     }
 
     @Test

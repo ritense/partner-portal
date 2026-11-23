@@ -20,6 +20,7 @@ import * as Y from 'yjs'
 import {useCaseDetail} from '@/api/cases'
 import {useCurrentUser} from '@/api/currentUser'
 import {finaliseCaseForm, useCaseForm, useRefreshCaseForm} from '@/api/forms'
+import type {FormCompartmentDto} from '@/api/generated/models/formCompartmentDto'
 import {EmptyState} from '@/components/EmptyState'
 import {ErrorState} from '@/components/ErrorState'
 import {baselineOf} from '@/pages/case-detail/baseline'
@@ -38,12 +39,14 @@ interface RoomState {
 
 interface FormTabPanelProps {
     caseId: string
+    /** Which of the case's forms this tab draws: the backend names it in the tab's `contentKey`. */
+    formKey: string
 }
 
-export function FormTabPanel({caseId}: FormTabPanelProps) {
+export function FormTabPanel({caseId, formKey}: FormTabPanelProps) {
     const {t} = useTranslation()
-    const form = useCaseForm(caseId)
-    const refreshForm = useRefreshCaseForm(caseId)
+    const form = useCaseForm(caseId, formKey)
+    const refreshForm = useRefreshCaseForm(caseId, formKey)
     const caseDetail = useCaseDetail(caseId)
 
     const {user} = useCurrentUser()
@@ -82,9 +85,9 @@ export function FormTabPanel({caseId}: FormTabPanelProps) {
             waarden: JSON.stringify(values.toJSON()),
             baseline: baselineOf(doc),
         }))
-        await finaliseCaseForm(caseId, compartments)
+        await finaliseCaseForm(caseId, formKey, compartments)
         refresh()
-    }, [caseId, refresh])
+    }, [caseId, formKey, refresh])
 
     if (form.error && !form.notFound) {
         return (
@@ -99,17 +102,22 @@ export function FormTabPanel({caseId}: FormTabPanelProps) {
         return <SkeletonText paragraph lineCount={6} />
     }
 
+    // A form held in rounds (a Reviewronde) has no instance between rounds, and so nothing to show.
+    if (form.data.instance == null) {
+        return <EmptyState title={t('caseDetail.risicoduiding.noRound')} />
+    }
+
     if (form.data.compartments.length === 0) {
         return <EmptyState title={t('caseDetail.risicoduiding.empty')} />
     }
 
-    const joined = form.data.compartments.filter((compartment) => compartment.access !== 'none')
+    const joined = form.data.compartments.filter(isJoinable)
     const active = joined.find((compartment) => compartment.key === discussing) ?? joined[0]
 
     return (
         <div className="form-tab">
             <div className="form-tab__heading">
-                <h2>{t('caseDetail.risicoduiding.title')}</h2>
+                <h2>{form.data.titel}</h2>
             </div>
 
             {form.data.finalisedOn && (
@@ -125,17 +133,25 @@ export function FormTabPanel({caseId}: FormTabPanelProps) {
                 </p>
             )}
 
+            {form.data.closed && !form.data.finalisedOn && (
+                <p className="form-tab__finalised" role="status">
+                    {t('caseDetail.risicoduiding.closed')}
+                </p>
+            )}
+
             <div className="form-tab__body">
                 <div className="form-tab__compartments">
                     {form.data.compartments.map((compartment) =>
                         // Two components, not one branching inside: a hook cannot be skipped, and
                         // the claim rests on this browser never opening that compartment's socket.
-                        compartment.access === 'none' ? (
+                        // A section waiting its turn is as closed to this browser as another's.
+                        !isJoinable(compartment) ? (
                             <LockedCompartment key={compartment.roomId} compartment={compartment} />
                         ) : (
                             <FormCompartment
                                 key={compartment.roomId}
                                 caseId={caseId}
+                                formKey={formKey}
                                 compartment={compartment}
                                 me={me}
                                 discussing={compartment.key === active?.key}
@@ -168,4 +184,9 @@ export function FormTabPanel({caseId}: FormTabPanelProps) {
             </div>
         </div>
     )
+}
+
+/** Only `write` and `read` open a room: `none` is another party's, `wait` not this party's yet. */
+function isJoinable(compartment: FormCompartmentDto): boolean {
+    return compartment.access === 'write' || compartment.access === 'read'
 }

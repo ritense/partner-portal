@@ -105,8 +105,10 @@
       "downloadError": "Het bestand kon niet worden gedownload."
     },
     "risicoduiding": {
-      "title": "Risicoduiding",
       "empty": "Er is voor dit dossier geen formulier ingericht.",
+      "noRound": "Er loopt nu geen ronde.",
+      "waiting": "Nog niet aan de beurt. Deze sectie gaat open zodra de secties ervoor gereed zijn gemeld.",
+      "closed": "Dit formulier is gesloten: er staat geen taak meer voor open. Het is alleen nog te lezen.",
       "errorTitle": "Het formulier kon niet worden opgehaald.",
       "editing": "{{naam}} werkt in dit veld",
       "readOnly": "Alleen lezen — deze sectie is van een andere partij",
@@ -126,7 +128,7 @@
         "failed": "De gereedmelding kon niet worden verwerkt."
       },
       "finalise": {
-        "title": "Risicoduiding vaststellen",
+        "title": "{{titel}} vaststellen",
         "action": "Vaststellen",
         "readyToGo": "Alle secties zijn gereed gemeld.",
         "outstanding": "Nog niet gereed gemeld: {{secties}}.",
@@ -232,11 +234,7 @@
       "voor": "Voor {{voor}}",
       "error": "De taak kon niet worden geladen.",
       "formError": "Het formulier van deze taak kan niet worden getoond.",
-      "section": {
-        "title": "Afronden via Risicoduiding",
-        "body": "Deze taak heeft geen eigen formulier: hij wordt afgerond als het Risicoduiding-formulier van het dossier wordt vastgesteld.",
-        "open": "Naar Risicoduiding"
-      },
+      "toForm": "Naar het formulier",
       "readOnly": {
         "title": "Alleen inzien",
         "claimable": "Pak de taak op om het formulier in te vullen.",

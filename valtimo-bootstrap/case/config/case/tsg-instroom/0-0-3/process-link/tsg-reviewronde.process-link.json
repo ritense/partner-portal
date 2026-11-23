@@ -1,0 +1,22 @@
+[
+  {
+    "activityId": "reviewronde-toegevoegd",
+    "activityType": "bpmn:StartEvent:start",
+    "formDefinitionName": "Startformulier - Reviewronde toevoegen",
+    "viewModelEnabled": false,
+    "formDisplayType": "modal",
+    "formSize": "medium",
+    "subtitles": [],
+    "processLinkType": "form"
+  },
+  {
+    "activityId": "sectie-review",
+    "activityType": "bpmn:UserTask:create",
+    "formDefinitionName": "Taak - Reviewronde vaststellen",
+    "viewModelEnabled": false,
+    "formDisplayType": "modal",
+    "formSize": "large",
+    "subtitles": [],
+    "processLinkType": "form"
+  }
+]

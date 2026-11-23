@@ -1,0 +1,90 @@
+[
+  {
+    "key": "nieuw",
+    "title": "Nieuw",
+    "visibleInCaseListByDefault": true,
+    "retentionPeriodInDays": -1,
+    "color": "OUTLINE",
+    "label": null
+  },
+  {
+    "key": "screening",
+    "title": "Screening",
+    "visibleInCaseListByDefault": true,
+    "retentionPeriodInDays": -1,
+    "color": "BLUE",
+    "label": null
+  },
+  {
+    "key": "wachten-op-informatie",
+    "title": "Wachten op informatie fabrikant",
+    "visibleInCaseListByDefault": true,
+    "retentionPeriodInDays": -1,
+    "color": "WARMGRAY",
+    "label": null
+  },
+  {
+    "key": "check-directe-toelating",
+    "title": "Check directe toelating",
+    "visibleInCaseListByDefault": true,
+    "retentionPeriodInDays": -1,
+    "color": "BLUE",
+    "label": null
+  },
+  {
+    "key": "rapid-review-inbreng",
+    "title": "Wachten op inbreng partijen",
+    "visibleInCaseListByDefault": true,
+    "retentionPeriodInDays": -1,
+    "color": "WARMGRAY",
+    "label": null
+  },
+  {
+    "key": "rapid-review-analyse",
+    "title": "Rapid review-analyse",
+    "visibleInCaseListByDefault": true,
+    "retentionPeriodInDays": -1,
+    "color": "CYAN",
+    "label": null
+  },
+  {
+    "key": "rapid-review-rapport",
+    "title": "Rapid review-rapport",
+    "visibleInCaseListByDefault": true,
+    "retentionPeriodInDays": -1,
+    "color": "CYAN",
+    "label": null
+  },
+  {
+    "key": "beoordeling-en-beheersacties",
+    "title": "Beoordeling en beheersacties",
+    "visibleInCaseListByDefault": true,
+    "retentionPeriodInDays": -1,
+    "color": "PURPLE",
+    "label": null
+  },
+  {
+    "key": "toelatingsadvies",
+    "title": "Toelatingsadvies",
+    "visibleInCaseListByDefault": true,
+    "retentionPeriodInDays": -1,
+    "color": "TEAL",
+    "label": null
+  },
+  {
+    "key": "wachten-op-besluit-vws",
+    "title": "Wachten op besluit minister (VWS)",
+    "visibleInCaseListByDefault": true,
+    "retentionPeriodInDays": -1,
+    "color": "WARMGRAY",
+    "label": null
+  },
+  {
+    "key": "afgerond",
+    "title": "Afgerond",
+    "visibleInCaseListByDefault": false,
+    "retentionPeriodInDays": -1,
+    "color": "GREEN",
+    "label": null
+  }
+]

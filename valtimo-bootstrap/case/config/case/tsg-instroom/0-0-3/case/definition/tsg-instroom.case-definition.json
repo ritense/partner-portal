@@ -1,0 +1,15 @@
+{
+  "key": "tsg-instroom",
+  "versionTag": "0.0.3",
+  "name": "TSG instroom geneesmiddel x indicatie",
+  "description": "Instroomproces van het Toekomstbestendig Stelsel Geneesmiddelen (TSG), demo voor de aanbesteding van Zorginstituut Nederland",
+  "createdBy": "thomas.kraak@ritense.com",
+  "createdDate": "2026-11-16T12:00:00.000Z",
+  "basedOnVersionTag": null,
+  "final": false,
+  "canHaveAssignee": true,
+  "autoAssignTasks": true,
+  "originalKey": null,
+  "originalName": null,
+  "originalVersionTag": null
+}

@@ -72,37 +72,34 @@ partnerportal:
     valtimo:
         base-url: ${VALTIMO_BASE_URL:http://localhost:8080}
         page-size: 200
-        # TEAM = tasks offered to your organisation's team, claimed or not.
-        task-filter: TEAM
+        # "My open tasks" is the union of these Valtimo task filters, deduplicated by task id:
+        # TEAM = offered to your organisation's team, claimed or not; OPEN = offered to you through
+        # a candidate group (a role) and unclaimed; MINE = assigned to you.
+        task-filters: [TEAM, OPEN, MINE]
     case:
         definition-key: tsg-instroom
         document-definition-name: tsg-instroom
         zaaknummer-prefix: ZAAK
         # The keys of the list columns configured in Valtimo's case-list config. The PP renders
         # whatever those columns contain; these names are the only coupling between the two.
+        # The case list columns of tsg-instroom (tsg-instroom-case, build.py), mapped to what the portal shows.
         columns:
-            naam: naam
-            sequence: sequence
-            soort: soort
+            naam: stofnaam
+            sequence: kenmerk
+            soort: setting
             status: status
-            created-on: createdOn
-            modified-on: modifiedOn
+            created-on: aangemaakt
+            modified-on: gewijzigd
             # Carries the `$.participants` array the Betrokken line names. A list column is the
             # only way to get at it: a document's content is absent from every other Valtimo
             # REST representation, and the column really does come back as a JSON array.
             participants: participants
-        # The Risicoduiding form's values, which need that same workaround at a size a list
-        # column cannot carry. `tab-key` must name a real case tab — case_widget_tab has a
-        # foreign key to case_tab — so it names the `custom` tab the portal draws the form on:
-        # Valtimo has no renderer for that contentKey, so the widgets stay API-only.
-        form-widget:
-            tab-key: risicoduiding
-            widget-key: waarden
-        # Who may vaststellen a Risicoduiding form, and so complete the sectie-* tasks. A realm
-        # role rather than a username: the Zorginstituut is on no case's participants at all.
+        # The collaborative forms' values need that same workaround at a size a list column cannot
+        # carry: each form definition (resources/forms/*.form.json) names its own widget tab and
+        # widget, and its task key.
+        # Who may vaststellen a form, and so complete its tasks. A realm role rather than a
+        # username: the Zorginstituut is on no case's participants at all.
         coordinator-role: ROLE_ZIN_COORDINATOR
-    tasks:
-        section-task-prefix: "sectie-"
     object-store:
         # Where file transfers to the object store connect; empty = straight to the URL's host.
         connect-to: ${PP_OBJECT_STORE_CONNECT_TO:127.0.0.1:9000}
@@ -143,6 +140,10 @@ partnerportal:
             { organisation: "Zorgverzekeraars Nederland", role: "zorgverzekeraars", name: "S. Bakker" }
         "[p.willems@hoofdpijnvereniging.nl]":
             { organisation: "Patiëntenvereniging Hoofdpijn", role: "patiëntenorganisatie", name: "P. Willems" }
+        "[l.vandijk@cbg-meb.test]":
+            { organisation: "CBG-MEB", role: "registratieautoriteit", name: "L. van Dijk" }
+        "[h.mulder@ziekenhuizen.test]":
+            { organisation: "Ziekenhuizen (NVZ/NFU)", role: "ziekenhuizen", name: "H. Mulder" }
         # Not on any case's `$.participants` — a coordinator sees every case of the definition
         # through their role instead, so this entry only ever names them, in the presence bar and
         # in a gereedmelding. The `Betrokken:` line is unaffected: it reads the document.

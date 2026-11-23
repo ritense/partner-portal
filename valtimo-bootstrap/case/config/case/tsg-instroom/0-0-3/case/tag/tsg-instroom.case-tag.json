@@ -1,0 +1,20 @@
+[
+  {
+    "key": "weesgeneesmiddel",
+    "title": "Weesgeneesmiddel",
+    "color": "PURPLE",
+    "order": 0
+  },
+  {
+    "key": "hoge-budgetimpact",
+    "title": "Hoge budgetimpact",
+    "color": "RED",
+    "order": 1
+  },
+  {
+    "key": "versnelde-route",
+    "title": "Versnelde route",
+    "color": "TEAL",
+    "order": 2
+  }
+]

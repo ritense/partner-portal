@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 import {useTranslation} from 'react-i18next'
+import type {TFunction} from 'i18next'
 import {Locked} from '@carbon/react/icons'
 import type {FormCompartmentDto} from '@/api/generated/models/formCompartmentDto'
 
@@ -21,7 +22,11 @@ interface LockedCompartmentProps {
     compartment: FormCompartmentDto
 }
 
-/** Naming the owner is deliberate: the Betrokken line above already does, so it conceals nothing. */
+/**
+ * A compartment this browser does not join: another party's (`none`), or the reader's own section
+ * in a sequential round whose turn has not come (`wait`). Naming the owner is deliberate: the
+ * Betrokken line above already does, so it conceals nothing.
+ */
 export function LockedCompartment({compartment}: LockedCompartmentProps) {
     const {t} = useTranslation()
 
@@ -33,11 +38,14 @@ export function LockedCompartment({compartment}: LockedCompartmentProps) {
                     {compartment.titel}
                 </h3>
             </header>
-            <p className="form-compartment__locked-note">
-                {compartment.eigenaar
-                    ? t('caseDetail.risicoduiding.locked', {eigenaar: compartment.eigenaar})
-                    : t('caseDetail.risicoduiding.lockedUnknown')}
-            </p>
+            <p className="form-compartment__locked-note">{note(compartment, t)}</p>
         </section>
     )
+}
+
+function note(compartment: FormCompartmentDto, t: TFunction): string {
+    if (compartment.access === 'wait') return t('caseDetail.risicoduiding.waiting')
+    return compartment.eigenaar
+        ? t('caseDetail.risicoduiding.locked', {eigenaar: compartment.eigenaar})
+        : t('caseDetail.risicoduiding.lockedUnknown')
 }

@@ -16,6 +16,7 @@
 
 package com.ritense.partnerportal.valtimo
 
+import com.ritense.partnerportal.config.CurrentUser
 import com.ritense.partnerportal.config.PartnerPortalProperties
 import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.core.ParameterizedTypeReference
@@ -67,12 +68,41 @@ class ValtimoClient(
             .body(object : ParameterizedTypeReference<RestPage<ValtimoCaseRow>>() {})!!
             .content
 
-    /** `TaskExtended` carries `caseDocumentId`, so one call yields every per-case count. */
-    fun myOpenTasks(): List<ValtimoTask> = tasks(props.valtimo.taskFilter)
+    /**
+     * `TaskExtended` carries `caseDocumentId`, so one call yields every per-case count. The union of
+     * the configured filters, because no single one covers a team's tasks, a role's offered tasks
+     * and the tasks assigned to me personally.
+     *
+     * `OPEN` is every unassigned task the caller may *see*, not only those offered to them: a
+     * partner would get the coordinator's tasks and other teams' ones. So it counts for the
+     * coordinator only, and only the tasks offered to a role, which carry no team.
+     */
+    fun myOpenTasks(roles: Set<String> = CurrentUser.realmRoles()): List<ValtimoTask> =
+        props.valtimo.taskFilters
+            .flatMap { filter ->
+                val found = tasks(filter)
+                when {
+                    filter != OPEN_FILTER -> found
+                    props.case.coordinatorRole in roles -> found.filter { it.assignedTeam == null }
+                    else -> emptyList()
+                }
+            }.distinctBy { it.id }
 
-    /** `TEAM` = offered to my teams; `ALL` = every open task Valtimo lets me see (case-scoped). */
-    fun tasks(filter: String): List<ValtimoTask> =
-        rest
+    /** `TEAM` = offered to my teams; `OPEN` = unassigned and visible to me; `MINE` = mine; `ALL` = every open task Valtimo lets me see. */
+    fun tasks(filter: String): List<ValtimoTask> = tasks(rest, filter, bearer = null)
+
+    /** The same list off a request thread, where `SecurityContextHolder` is empty. */
+    fun tasksAs(
+        filter: String,
+        accessToken: String,
+    ): List<ValtimoTask> = tasks(background, filter, bearer = accessToken)
+
+    private fun tasks(
+        client: RestClient,
+        filter: String,
+        bearer: String?,
+    ): List<ValtimoTask> =
+        client
             .get()
             .uri {
                 it
@@ -81,7 +111,8 @@ class ValtimoClient(
                     .queryParam("page", 0)
                     .queryParam("size", props.valtimo.pageSize)
                     .build()
-            }.retrieve()
+            }.apply { bearer?.let { token -> headers { headers -> headers.setBearerAuth(token) } } }
+            .retrieve()
             .body(object : ParameterizedTypeReference<RestPage<ValtimoTask>>() {})!!
             .content
 
@@ -153,21 +184,6 @@ class ValtimoClient(
             .map { it.auditEvent }
             .filter { it.className.endsWith(".TaskCompletedEvent") }
 
-    /** `filter=ALL` drops only the assignee predicate; PBAC's `VIEW_LIST` still applies (13.53.0). */
-    fun openTasks(): List<ValtimoTask> =
-        rest
-            .get()
-            .uri {
-                it
-                    .path("/api/v2/task")
-                    .queryParam("filter", "ALL")
-                    .queryParam("page", 0)
-                    .queryParam("size", props.valtimo.pageSize)
-                    .build()
-            }.retrieve()
-            .body(object : ParameterizedTypeReference<RestPage<ValtimoTask>>() {})!!
-            .content
-
     /** The `{}` body is required: bodyless is a 400 and `{}` a 200, the same quirk [attachToCase] has. */
     fun completeTask(taskId: String) {
         rest
@@ -200,32 +216,37 @@ class ValtimoClient(
             .orEmpty()
 
     /** A widget, because `GET /api/v1/document/{id}` does **not** carry the document's `content`. */
-    fun formValues(caseId: String): JsonNode = formValues(rest, caseId, bearer = null)
+    fun formValues(
+        caseId: String,
+        tabKey: String,
+        widgetKey: String,
+    ): JsonNode = formValues(rest, caseId, tabKey, widgetKey, bearer = null)
 
     fun formValuesAs(
         caseId: String,
+        tabKey: String,
+        widgetKey: String,
         accessToken: String,
-    ): JsonNode = formValues(background, caseId, bearer = accessToken)
+    ): JsonNode = formValues(background, caseId, tabKey, widgetKey, bearer = accessToken)
 
     private fun formValues(
         client: RestClient,
         caseId: String,
+        tabKey: String,
+        widgetKey: String,
         bearer: String?,
     ): JsonNode =
         client
             .get()
-            .uri(
-                "/api/v1/document/{id}/widget-tab/{tab}/widget/{widget}",
-                caseId,
-                props.case.formWidget.tabKey,
-                props.case.formWidget.widgetKey,
-            ).apply { bearer?.let { token -> headers { headers -> headers.setBearerAuth(token) } } }
+            .uri("/api/v1/document/{id}/widget-tab/{tab}/widget/{widget}", caseId, tabKey, widgetKey)
+            .apply { bearer?.let { token -> headers { headers -> headers.setBearerAuth(token) } } }
             .retrieve()
             .body(JsonNode::class.java)!!
 
     /** A `table` widget of its own, and `size` is explicit because the endpoint defaults to five rows. */
     fun formRows(
         caseId: String,
+        tabKey: String,
         widgetKey: String,
     ): JsonNode =
         rest
@@ -235,7 +256,7 @@ class ValtimoClient(
                     .path("/api/v1/document/{id}/widget-tab/{tab}/widget/{widget}")
                     .queryParam("page", 0)
                     .queryParam("size", props.valtimo.pageSize)
-                    .build(caseId, props.case.formWidget.tabKey, widgetKey)
+                    .build(caseId, tabKey, widgetKey)
             }.retrieve()
             .body(JsonNode::class.java)
             ?.path("content")
@@ -414,3 +435,5 @@ class ValtimoClient(
             .retrieve()
             .body(JsonNode::class.java)!!
 }
+
+private const val OPEN_FILTER = "OPEN"

@@ -1,0 +1,60 @@
+{
+  "searchFields": [
+    {
+      "key": "kenmerk",
+      "path": "case:sequence",
+      "dataType": "text",
+      "fieldType": "single",
+      "matchType": "like",
+      "title": "Kenmerk"
+    },
+    {
+      "key": "stofnaam",
+      "path": "doc:tsg.record.stofnaam",
+      "dataType": "text",
+      "fieldType": "single",
+      "matchType": "like",
+      "title": "Werkzame stof"
+    },
+    {
+      "key": "merknaam",
+      "path": "doc:tsg.record.merknaam",
+      "dataType": "text",
+      "fieldType": "single",
+      "matchType": "like",
+      "title": "Merknaam"
+    },
+    {
+      "key": "indicatie",
+      "path": "doc:tsg.record.indicatie",
+      "dataType": "text",
+      "fieldType": "single",
+      "matchType": "like",
+      "title": "Indicatie"
+    },
+    {
+      "key": "registratiehouder",
+      "path": "doc:tsg.record.registratiehouder",
+      "dataType": "text",
+      "fieldType": "single",
+      "matchType": "like",
+      "title": "Fabrikant"
+    },
+    {
+      "key": "risicos",
+      "path": "doc:tsg.risicoprofiel.gesignaleerdeCriteria",
+      "dataType": "text",
+      "fieldType": "single",
+      "matchType": "like",
+      "title": "Gesignaleerde risico's"
+    },
+    {
+      "key": "beoordelaar",
+      "path": "doc:tsg.route.beoordelaar",
+      "dataType": "text",
+      "fieldType": "single",
+      "matchType": "exact",
+      "title": "Beoordelaar"
+    }
+  ]
+}

@@ -1,84 +1,146 @@
 {
   "afgerondeTaken": [
     {
-      "taak": "aanvullendeVragen",
-      "door": "j.jansen@farmabv.nl",
+      "taak": "screening",
+      "door": "r.dekker@zinl.nl",
       "antwoorden": {
-        "antwoord": "De meerwaarde is onderbouwd met de tweede tussenanalyse van de fase 3-studie; de gevraagde subgroepanalyses zijn toegevoegd aan het dossier.",
-        "toelichting": "De volledige studierapportage volgt na de definitieve analyse.",
-        "redenVertraging": "De subgroepanalyses waren pas beschikbaar na de tweede tussenanalyse."
+        "tsg": {
+          "screening": {
+            "goRapidReview": "ja",
+            "datum": "2026-11-16T09:00:00.000Z",
+            "toelichting": "Gegevens uit de Horizonscan zijn compleet."
+          },
+          "planning": {
+            "prognoseAdvies": "2027-03-01T00:00:00.000Z"
+          }
+        }
+      }
+    },
+    {
+      "taak": "check-directe-toelating",
+      "door": "r.dekker@zinl.nl",
+      "antwoorden": {
+        "tsg": {
+          "directeToelating": {
+            "oordeel": "nee",
+            "motivering": "Hoge budgetimpact (circa 45 miljoen euro per jaar); rapid review nodig."
+          },
+          "rapidReview": {
+            "partijen": [
+              "farma",
+              "fms",
+              "zn"
+            ],
+            "deadline": "2027-01-15T00:00:00.000Z"
+          }
+        }
+      }
+    },
+    {
+      "start": "tsg-extra-processtap/processtap-toegevoegd",
+      "door": "r.dekker@zinl.nl",
+      "antwoorden": {
+        "pv": {
+          "stap": {
+            "naam": "Productinformatie aanleveren",
+            "omschrijving": "Lever de actuele SmPC en het EPAR aan, als bijlage bij deze taak.",
+            "naProcesstap": "rapid-review",
+            "uitvoerder": "farma",
+            "deadline": "2027-01-15T00:00:00.000Z",
+            "documenten": [
+              "smpc",
+              "epar"
+            ],
+            "status": "open",
+            "gestartOp": "2026-11-16T09:00:00.000Z"
+          }
+        }
+      }
+    },
+    {
+      "start": "tsg-extra-processtap/processtap-toegevoegd",
+      "door": "r.dekker@zinl.nl",
+      "antwoorden": {
+        "pv": {
+          "stap": {
+            "naam": "Plaatsbepaling in de behandelrichtlijn",
+            "omschrijving": "Beschrijf de plaats van velatrimab in de behandelrichtlijn NSCLC.",
+            "naProcesstap": "rapid-review",
+            "uitvoerder": "fms",
+            "deadline": "2027-01-15T00:00:00.000Z",
+            "documenten": [
+              "smpc",
+              "epar"
+            ],
+            "status": "open",
+            "gestartOp": "2026-11-16T09:00:00.000Z"
+          }
+        }
       }
     }
   ],
-  "processDefinitionKey": "tsg-instroom",
+  "processDefinitionKey": "tsg-instroomproces",
   "request": {
     "definition": "tsg-instroom",
     "caseDefinitionKey": "tsg-instroom",
-    "caseDefinitionVersionTag": "1.0.0",
+    "caseDefinitionVersionTag": "0.0.3",
     "content": {
-      "naam": "Velatrimab – niet-kleincellig longcarcinoom",
-      "soort": "Horizonscan",
-      "geneesmiddel": "Velatrimab",
-      "indicatie": "Niet-kleincellig longcarcinoom (NSCLC)",
-      "werkzameStof": "velatrimab",
-      "atcCode": "L01FX31",
-      "toedieningsvorm": "Concentraat voor oplossing voor infusie",
-      "sterkte": "20 mg/ml",
-      "aanvrager": "Farma BV",
-      "registratiehouder": "Farma BV",
-      "contactpersoon": "J. Jansen",
-      "ingediendOp": "2026-09-02",
-      "doelgroep": "Volwassenen met gemetastaseerd NSCLC na eerdere platinumbevattende chemotherapie",
-      "statusEma": "Positief CHMP-advies",
-      "verwachtBesluitEc": "2026-12-15",
-      "instroomroute": "Intramuraal",
-      "horizonScan": {"nummer": "HS-2026-0412"},
-      "rapidReview": {"planning": "Gepland, week 2 van 2027", "risicoprofiel": "2 van 3 delen ingediend", "adviesRoute": "Niet bekend", "betrokkenPartijen": ["Farma BV", "Beroepsvereniging Neurologie", "Zorgverzekeraars Nederland"]},
-      "kosten": {"aantalPatienten": "Ongeveer 1.200 per jaar", "budgetimpact": "Circa € 45 miljoen per jaar na drie jaar", "prijs": "Vertrouwelijk, zie prijsafspraak"},
-      "controlActions": [
-        {"actie": "Start- en stopcriteria opstellen", "eigenaar": "Beroepsvereniging Neurologie", "status": "Gepland", "deadline": "2027-02-28"},
-        {"actie": "Uitkomstenregistratie inrichten", "eigenaar": "Zorgverzekeraars Nederland", "status": "Gepland", "deadline": "2027-04-30"}
-      ],
-      "controlActionsIntern": [
-        {"actie": "Financieel arrangement verkennen", "eigenaar": "Zorginstituut Nederland", "status": "Lopend", "deadline": "2027-01-31"},
-        {"actie": "Onderhandelingsmandaat voorbereiden", "eigenaar": "Zorginstituut Nederland", "status": "Lopend", "deadline": "2027-01-15"}
-      ],
-      "startStatus": "beoordeling",
-      "participants": [
-        "j.jansen@farmabv.nl", "m.devries@neurologie.nl", "s.bakker@zn.nl"
-      ],
-      "betrokkenPartijen": [
-        { "naam": "Farma BV", "rol": "farmaceut" },
-        { "naam": "Beroepsvereniging Neurologie", "rol": "beroepsgroep" },
-        { "naam": "Zorgverzekeraars Nederland", "rol": "zorgverzekeraar" }
-      ],
-      "formConfig": { "sections": ["fms", "zn", "farma"], "taken": ["productinformatie", "stabiliteitsdata", "bijsluiter", "aanvullendeVragen", "startStopcriteria", "budgetimpact"] },
-      "deadlines": {
-        "productinformatie": -7,
-        "stabiliteitsdata": 10,
-        "bijsluiter": 17,
-        "aanvullendeVragen": -21,
-        "startStopcriteria": 14,
-        "budgetimpact": 21
-      },
-      "secties": {
-        "fms": {
-          "behandelaar": "m.devries@neurologie.nl",
-          "plaatsbepaling": "Tweedelijns, na platinumbevattende chemotherapie; niet als eerstelijnsbehandeling.",
-          "ervaring": "Beperkte praktijkervaring: drie centra behandelden patiënten binnen studieverband.",
-          "aandachtspunten": "Monitoring van immuungerelateerde bijwerkingen vraagt extra capaciteit."
+      "tsg": {
+        "bron": "horizonscan",
+        "record": {
+          "stofnaam": "velatrimab",
+          "merknaam": "Velatrimab",
+          "registratiehouder": "Farma BV",
+          "redenOpname": "nieuw-middel",
+          "hoofdindicatie": "Niet-kleincellig longcarcinoom (NSCLC)",
+          "indicatie": "Volwassenen met gemetastaseerd NSCLC na eerdere platinumbevattende chemotherapie",
+          "setting": "intramuraal",
+          "registratieroute": "centraal",
+          "weesgeneesmiddel": "nee",
+          "verwachtAantalPatienten": 1200,
+          "kostenPerPatient": 37500,
+          "totaleKosten": 45000000,
+          "horizonscanId": "HS-2026-0412",
+          "verwachteRegistratie": "2026-12-15",
+          "registratiefase": "Positief CHMP-advies"
         },
-        "zn": {
-          "behandelaar": "s.bakker@zn.nl",
-          "plaatsbepaling": "Inkoop loopt via het add-on geneesmiddelenkader.",
-          "uitvoerbaarheid": "Uitvoerbaar mits de uitkomstenregistratie vóór instroom is ingericht.",
-          "aandachtspunten": "Gefaseerde instroom heeft de voorkeur gezien de budgetimpact."
-        },
-        "farma": {
-          "behandelaar": "j.jansen@farmabv.nl",
-          "plaatsbepaling": "Geregistreerd voor gemetastaseerd NSCLC na platinumfalen.",
-          "levering": "Leveringszekerheid is geborgd; productiecapaciteit dekt 1.800 patiënten per jaar.",
-          "aandachtspunten": "Prijsstelling en kortingsafspraken zijn bedrijfsvertrouwelijk."
+        "secties": {
+          "farma": {
+            "standpunt": "Wij ondersteunen een rapid review; leveringszekerheid is geborgd voor 1.800 patiënten per jaar.",
+            "aanvullendeGegevens": "",
+            "criteria": {
+              "kosten": {
+                "gesignaleerd": "ja",
+                "toelichting": "Prijsstelling en kortingsafspraken zijn bedrijfsvertrouwelijk."
+              },
+              "effectiviteit": {
+                "gesignaleerd": "",
+                "toelichting": ""
+              },
+              "gepastGebruik": {
+                "gesignaleerd": "",
+                "toelichting": ""
+              },
+              "marktaspecten": {
+                "gesignaleerd": "",
+                "toelichting": ""
+              }
+            }
+          },
+          "fms": {
+            "standpunt": "Tweedelijns inzetten, na platinumbevattende chemotherapie; niet als eerstelijnsbehandeling.",
+            "aanvullendeGegevens": "",
+            "criteria": {
+              "effectiviteit": {
+                "gesignaleerd": "ja",
+                "toelichting": "Beperkte praktijkervaring: drie centra behandelden patiënten binnen studieverband."
+              },
+              "gepastGebruik": {
+                "gesignaleerd": "ja",
+                "toelichting": "Monitoring van immuungerelateerde bijwerkingen vraagt extra capaciteit."
+              }
+            }
+          }
         }
       }
     }

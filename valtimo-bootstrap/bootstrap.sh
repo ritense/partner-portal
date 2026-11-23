@@ -178,7 +178,7 @@ for u in json.load(sys.stdin):
     print(u["id"], u["username"])' \
   | while read -r uid username; do
       case "$username" in
-        *@farmabv.nl|*@neurologie.nl|*@zn.nl|*@hoofdpijnvereniging.nl)
+        *@farmabv.nl|*@neurologie.nl|*@zn.nl|*@hoofdpijnvereniging.nl|*@cbg-meb.test|*@ziekenhuizen.test)
           portal_role=$ROLE_EXTERNAL_PARTNER_JSON ;;
         *@zinl.nl)
           portal_role=$ROLE_ZIN_COORDINATOR_JSON ;;
@@ -190,14 +190,14 @@ for u in json.load(sys.stdin):
       echo "   $username"
     done
 
-# 3c. Team management for the admin.
+# 3c. All rights for the admin.
 #
 #     The image's default PBAC (config/pbac/all.permission.json) gives ROLE_ADMIN no rows on
 #     Team at all, so even the admin gets 403 on POST /api/v1/team. ROLE_ADMIN's rows are a full
 #     replace like any role's, so read them, append what is missing and write the whole set back
 #     — and only when something was missing, so a re-run changes nothing. The shape is checked
 #     before writing: a PUT of anything unexpected would strip the admin of its permissions.
-echo "→ ensuring team management for ROLE_ADMIN"
+echo "→ ensuring all rights for ROLE_ADMIN"
 api "$VALTIMO/api/management/v1/roles/ROLE_ADMIN/permissions" > /tmp/$KEY.admin-permissions.json
 python3 - /tmp/$KEY.admin-permissions.json <<'PY'
 import json, sys
@@ -206,13 +206,24 @@ rows = json.load(open(path))
 if not isinstance(rows, list) or not rows or not all(
         isinstance(r, dict) and "resourceType" in r and r.get("actions") for r in rows):
     sys.exit("   unexpected ROLE_ADMIN permission format, not touching it: %s" % json.dumps(rows)[:200])
-team = "com.ritense.team.domain.Team"
-have = {a for r in rows if r["resourceType"] == team for a in r["actions"]}
-missing = [a for a in ("view", "view_list", "create", "modify", "delete", "assign") if a not in have]
-if missing:
-    rows.append({"resourceType": team, "actions": missing, "conditions": []})
-json.dump(rows if missing else None, open(path, "w"))
-print("   adding %s" % ", ".join(missing) if missing else "   already in place")
+# Everything, unconditionally: teams, case widgets (without them the admin opens every widget tab empty), and every
+# resource and action any role in permissions/ is given, so the admin can always do what a persona can.
+import glob, os
+wanted = {"com.ritense.team.domain.Team": {"view", "view_list", "create", "modify", "delete", "assign"},
+          "com.ritense.case_.domain.tab.CaseWidgetTabWidget": {"view"},
+          "com.ritense.valtimo.contract.authentication.User": {"view", "view_list"}}
+for f in glob.glob("permissions/*.json"):
+    for r in json.load(open(f)):
+        wanted.setdefault(r["resourceType"], set()).update(r["actions"])
+added = []
+for resource, actions in wanted.items():
+    have = {a for r in rows if r["resourceType"] == resource and not r.get("conditions") for a in r["actions"]}
+    missing = sorted(a for a in actions if a not in have)
+    if missing:
+        rows.append({"resourceType": resource, "actions": missing, "conditions": []})
+        added.append("%s %s" % (resource.rsplit(".", 1)[1], ", ".join(missing)))
+json.dump(rows if added else None, open(path, "w"))
+print("   adding %s" % "; ".join(added) if added else "   already in place")
 PY
 if [ "$(cat /tmp/$KEY.admin-permissions.json)" != "null" ]; then
   api -X PUT -H 'Content-Type: application/json' \
@@ -364,11 +375,12 @@ done
 
 # 7. Tasks a seed lists under `afgerondeTaken`, completed by the persona named in `door`. It has to
 #    be that persona's own claim and submit: the case audit credits whoever submitted, and that is
-#    what the portal shows as "afgerond door".
+#    what the portal shows as "afgerond door". An entry with `start` instead of `taak` starts a
+#    process on the case through its start form (`<processKey>/<start event id>`), in the same order.
 echo "→ completing seeded tasks"
 while IFS= read -r line; do
   user=$(python3 -c 'import json,sys;print(json.loads(sys.argv[1])["door"])' "$line")
-  PERSONA_TOKEN=$(token "$user" "${PERSONA_PASSWORD:-demo}") \
+  PERSONA_TOKEN=$(token "$user" "${PERSONA_PASSWORD:-demo}") ADMIN_TOKEN="$ADMIN" \
   python3 - "$line" "$VALTIMO" <<'PY'
 import base64, json, os, sys, urllib.request
 entry, valtimo = json.loads(sys.argv[1]), sys.argv[2]
@@ -379,11 +391,27 @@ def call(method, path, body=None):
         headers={"Authorization": "Bearer " + tok, "Content-Type": "application/json"})
     raw = urllib.request.urlopen(req).read()
     return json.loads(raw) if raw else None
+if "start" in entry:
+    # Listing process links is the admin's; submitting the start form is the persona's own.
+    def admin_get(path):
+        req = urllib.request.Request(valtimo + path, headers={"Authorization": "Bearer " + os.environ["ADMIN_TOKEN"]})
+        return json.loads(urllib.request.urlopen(req).read())
+    process_key, activity = entry["start"].split("/")
+    definition = admin_get(f"/api/v1/process/definition/{process_key}")
+    link = admin_get(f"/api/v1/process-link?processDefinitionId={definition['id']}&activityId={activity}")[0]
+    r = call("POST", f"/api/v1/process-link/{link['id']}/form/submission?documentId={entry['doc']}", entry["antwoorden"])
+    if r and r.get("errors"):
+        sys.exit(f"FAILED: {r['errors']}")
+    print(f"   start {process_key} ({entry['case']}): {entry['door']}")
+    sys.exit(0)
 payload = tok.split(".")[1]
 sub = json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))["sub"]
-tasks = call("GET", "/api/v2/task?filter=TEAM&size=200")["content"]
-task = next((t for t in tasks if t.get("taskDefinitionKey") == entry["taak"]
-             and t.get("businessKey") == entry["doc"]), None)
+# A partner's task is offered to their team; the coordinator's to a role, which is no team at all.
+def open_task(task_filter):
+    tasks = call("GET", f"/api/v2/task?filter={task_filter}&size=200")["content"]
+    return next((t for t in tasks if t.get("taskDefinitionKey") == entry["taak"]
+                 and t.get("businessKey") == entry["doc"]), None)
+task = open_task("TEAM") or open_task("ALL")
 if task is None:
     sys.exit(f"FAILED: no open task {entry['taak']} for {entry['door']} on {entry['case']}")
 call("POST", f"/api/v1/task/{task['id']}/assign", {"assignee": sub})

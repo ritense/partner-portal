@@ -20,6 +20,7 @@ import com.ritense.partnerportal.api.generated.model.TaskCaseDto
 import com.ritense.partnerportal.api.generated.model.TaskRowDto
 import com.ritense.partnerportal.cases.toCaseRow
 import com.ritense.partnerportal.config.PartnerPortalProperties
+import com.ritense.partnerportal.forms.FormDefinition
 import com.ritense.partnerportal.tasks.TaskListFilter.Companion.AFGEROND
 import com.ritense.partnerportal.tasks.TaskListFilter.Companion.OPEN
 import com.ritense.partnerportal.valtimo.ValtimoAuditEvent
@@ -38,50 +39,34 @@ internal fun ValtimoClient.visibleTaskCases(props: PartnerPortalProperties): Map
     }
 
 /**
- * A Risicoduiding section task (`sectie-*`): assigned to one partner, completed by vaststellen of
- * the form rather than by a task form, so the Taken pages only ever show it.
- */
-internal fun ValtimoTask.isSectionTask(props: PartnerPortalProperties): Boolean =
-    taskDefinitionKey.orEmpty().startsWith(props.tasks.sectionTaskPrefix)
-
-/** The tasks offered to my team, plus the section tasks Valtimo assigned to me personally. */
-internal fun ValtimoClient.openTasksForMe(
-    props: PartnerPortalProperties,
-    me: String,
-): List<ValtimoTask> {
-    val team = myOpenTasks()
-    val teamIds = team.map { it.id }.toSet()
-    return team + tasks(ALL_TASKS).filter { it.isSectionTask(props) && it.assignee == me && it.id !in teamIds }
-}
-
-/**
  * Who may claim or submit is Valtimo's answer, not the portal's: a task is claimable when Valtimo
- * lists it as offered to the caller's team and nobody has it yet, and submittable when Valtimo
- * names the caller as its assignee.
+ * lists it as offered to the caller and nobody has it yet, and submittable when Valtimo names the
+ * caller as its assignee. A task whose key is a form's task key links to that form as well.
  */
 internal fun ValtimoTask.toRow(
     case: TaskCaseDto,
     me: String,
     claimable: Boolean,
     today: LocalDate,
-    props: PartnerPortalProperties,
+    forms: List<FormDefinition>,
 ): TaskRowDto {
-    val section = isSectionTask(props)
     // Valtimo parses the BPMN's date string at UTC midnight, so the UTC date is the deadline.
     val uiterlijk = due?.let { Instant.parse(it).atOffset(ZoneOffset.UTC).toLocalDate() }
+    val form = taskDefinitionKey?.let { key -> forms.firstOrNull { it.taskKey == key } }
     return TaskRowDto(
         id = id,
         naam = name,
         beschrijving = description,
         status = OPEN,
         dossier = case,
-        voor = assignedTeam?.title ?: assignee?.takeIf { section }?.let { props.participants[it]?.organisation },
+        voor = assignedTeam?.title,
         uiterlijk = uiterlijk?.toString(),
         verlopen = uiterlijk != null && uiterlijk.isBefore(today),
         assignee = assignee,
-        canClaim = !section && claimable && assignee == null,
-        canSubmit = !section && assignee == me,
-        sectionTask = section,
+        canClaim = claimable && assignee == null,
+        canSubmit = assignee == me,
+        formKey = form?.key,
+        formTab = form?.widget?.tab,
         afgerondOp = null,
         afgerondDoor = null,
     )
@@ -100,7 +85,8 @@ internal fun ValtimoAuditEvent.toRow(case: TaskCaseDto): TaskRowDto =
         assignee = null,
         canClaim = false,
         canSubmit = false,
-        sectionTask = false,
+        formKey = null,
+        formTab = null,
         afgerondOp = occurredOn,
         afgerondDoor = user,
     )

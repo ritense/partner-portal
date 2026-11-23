@@ -16,6 +16,7 @@
 
 package com.ritense.partnerportal.forms
 
+import com.ritense.partnerportal.cases.testForms
 import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
@@ -103,23 +104,18 @@ class FormContentTest {
 
     // Array-index removals do survive Valtimo's patch filter, so a shared array would truncate.
     @Test
-    fun `no compartment in the shipped definition writes inside another's subtree`() {
-        val shipped =
-            FormDefinitionLoader.parse(
-                mapper,
-                "tsg-instroom.form.json",
-                checkNotNull(javaClass.getResourceAsStream("/forms/tsg-instroom.form.json")).readAllBytes(),
-            )
-
-        val pointers = shipped.compartments.flatMap { c -> c.velden.map { c.key to it.pointer } }
-        pointers.forEach { (compartment, pointer) ->
-            pointers
-                .filterNot { it.first == compartment }
-                .forEach { (other, otherPointer) ->
-                    withClue("$compartment's $pointer overlaps $other's $otherPointer") {
-                        overlaps(pointer, otherPointer) shouldBe false
+    fun `no compartment in a shipped definition writes inside another's subtree`() {
+        testForms().forCase("tsg-instroom").forEach { shipped ->
+            val pointers = shipped.compartments.flatMap { c -> c.velden.map { c.key to it.pointer } }
+            pointers.forEach { (compartment, pointer) ->
+                pointers
+                    .filterNot { it.first == compartment }
+                    .forEach { (other, otherPointer) ->
+                        withClue("${shipped.key}: $compartment's $pointer overlaps $other's $otherPointer") {
+                            overlaps(pointer, otherPointer) shouldBe false
+                        }
                     }
-                }
+            }
         }
     }
 

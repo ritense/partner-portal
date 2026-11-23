@@ -1,0 +1,298 @@
+{
+  "caseDefinitionKey": "tsg-instroom",
+  "key": "reviewronde",
+  "titel": "Reviewronde",
+  "widget": {
+    "tab": "reviewronde",
+    "widget": "waarden-review"
+  },
+  "taskKey": "sectie-review",
+  "instanceColumn": "meta.instance",
+  "orderColumn": "meta.volgorde",
+  "compartments": [
+    {
+      "key": "ronde",
+      "titel": "Over deze reviewronde",
+      "audience": {
+        "read": [
+          "participants",
+          "role:ROLE_ZIN_COORDINATOR",
+          "role:ROLE_ZIN_TRIAGETAFEL",
+          "role:ROLE_ZIN_MEEKIJKER"
+        ]
+      },
+      "velden": [
+        {
+          "key": "onderwerp",
+          "pointer": "/tsg/reviewronde/onderwerp",
+          "label": "Onderwerp",
+          "type": "text"
+        },
+        {
+          "key": "deadline",
+          "pointer": "/tsg/reviewronde/deadline",
+          "label": "Deadline",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "key": "farma",
+      "titel": "Farma BV",
+      "sectie": "farma",
+      "audience": {
+        "write": [
+          "owner"
+        ],
+        "read": [
+          "role:ROLE_ZIN_COORDINATOR",
+          "role:ROLE_ZIN_TRIAGETAFEL",
+          "role:ROLE_ZIN_MEEKIJKER"
+        ]
+      },
+      "velden": [
+        {
+          "key": "oordeel",
+          "pointer": "/tsg/reviewronde/secties/farma/oordeel",
+          "label": "Oordeel",
+          "type": "keuze",
+          "opties": [
+            {
+              "waarde": "akkoord",
+              "label": "Akkoord"
+            },
+            {
+              "waarde": "akkoord-opmerkingen",
+              "label": "Akkoord met opmerkingen"
+            },
+            {
+              "waarde": "niet-akkoord",
+              "label": "Niet akkoord"
+            }
+          ]
+        },
+        {
+          "key": "opmerkingen",
+          "pointer": "/tsg/reviewronde/secties/farma/opmerkingen",
+          "label": "Opmerkingen",
+          "type": "textarea"
+        }
+      ]
+    },
+    {
+      "key": "fms",
+      "titel": "Beroepsvereniging Neurologie",
+      "sectie": "fms",
+      "audience": {
+        "write": [
+          "owner"
+        ],
+        "read": [
+          "role:ROLE_ZIN_COORDINATOR",
+          "role:ROLE_ZIN_TRIAGETAFEL",
+          "role:ROLE_ZIN_MEEKIJKER"
+        ]
+      },
+      "velden": [
+        {
+          "key": "oordeel",
+          "pointer": "/tsg/reviewronde/secties/fms/oordeel",
+          "label": "Oordeel",
+          "type": "keuze",
+          "opties": [
+            {
+              "waarde": "akkoord",
+              "label": "Akkoord"
+            },
+            {
+              "waarde": "akkoord-opmerkingen",
+              "label": "Akkoord met opmerkingen"
+            },
+            {
+              "waarde": "niet-akkoord",
+              "label": "Niet akkoord"
+            }
+          ]
+        },
+        {
+          "key": "opmerkingen",
+          "pointer": "/tsg/reviewronde/secties/fms/opmerkingen",
+          "label": "Opmerkingen",
+          "type": "textarea"
+        }
+      ]
+    },
+    {
+      "key": "zn",
+      "titel": "Zorgverzekeraars Nederland",
+      "sectie": "zn",
+      "audience": {
+        "write": [
+          "owner"
+        ],
+        "read": [
+          "role:ROLE_ZIN_COORDINATOR",
+          "role:ROLE_ZIN_TRIAGETAFEL",
+          "role:ROLE_ZIN_MEEKIJKER"
+        ]
+      },
+      "velden": [
+        {
+          "key": "oordeel",
+          "pointer": "/tsg/reviewronde/secties/zn/oordeel",
+          "label": "Oordeel",
+          "type": "keuze",
+          "opties": [
+            {
+              "waarde": "akkoord",
+              "label": "Akkoord"
+            },
+            {
+              "waarde": "akkoord-opmerkingen",
+              "label": "Akkoord met opmerkingen"
+            },
+            {
+              "waarde": "niet-akkoord",
+              "label": "Niet akkoord"
+            }
+          ]
+        },
+        {
+          "key": "opmerkingen",
+          "pointer": "/tsg/reviewronde/secties/zn/opmerkingen",
+          "label": "Opmerkingen",
+          "type": "textarea"
+        }
+      ]
+    },
+    {
+      "key": "patienten",
+      "titel": "Patiëntenvereniging Hoofdpijn",
+      "sectie": "patienten",
+      "audience": {
+        "write": [
+          "owner"
+        ],
+        "read": [
+          "role:ROLE_ZIN_COORDINATOR",
+          "role:ROLE_ZIN_TRIAGETAFEL",
+          "role:ROLE_ZIN_MEEKIJKER"
+        ]
+      },
+      "velden": [
+        {
+          "key": "oordeel",
+          "pointer": "/tsg/reviewronde/secties/patienten/oordeel",
+          "label": "Oordeel",
+          "type": "keuze",
+          "opties": [
+            {
+              "waarde": "akkoord",
+              "label": "Akkoord"
+            },
+            {
+              "waarde": "akkoord-opmerkingen",
+              "label": "Akkoord met opmerkingen"
+            },
+            {
+              "waarde": "niet-akkoord",
+              "label": "Niet akkoord"
+            }
+          ]
+        },
+        {
+          "key": "opmerkingen",
+          "pointer": "/tsg/reviewronde/secties/patienten/opmerkingen",
+          "label": "Opmerkingen",
+          "type": "textarea"
+        }
+      ]
+    },
+    {
+      "key": "cbg",
+      "titel": "CBG-MEB",
+      "sectie": "cbg",
+      "audience": {
+        "write": [
+          "owner"
+        ],
+        "read": [
+          "role:ROLE_ZIN_COORDINATOR",
+          "role:ROLE_ZIN_TRIAGETAFEL",
+          "role:ROLE_ZIN_MEEKIJKER"
+        ]
+      },
+      "velden": [
+        {
+          "key": "oordeel",
+          "pointer": "/tsg/reviewronde/secties/cbg/oordeel",
+          "label": "Oordeel",
+          "type": "keuze",
+          "opties": [
+            {
+              "waarde": "akkoord",
+              "label": "Akkoord"
+            },
+            {
+              "waarde": "akkoord-opmerkingen",
+              "label": "Akkoord met opmerkingen"
+            },
+            {
+              "waarde": "niet-akkoord",
+              "label": "Niet akkoord"
+            }
+          ]
+        },
+        {
+          "key": "opmerkingen",
+          "pointer": "/tsg/reviewronde/secties/cbg/opmerkingen",
+          "label": "Opmerkingen",
+          "type": "textarea"
+        }
+      ]
+    },
+    {
+      "key": "ziekenhuizen",
+      "titel": "Ziekenhuizen (NVZ/NFU)",
+      "sectie": "ziekenhuizen",
+      "audience": {
+        "write": [
+          "owner"
+        ],
+        "read": [
+          "role:ROLE_ZIN_COORDINATOR",
+          "role:ROLE_ZIN_TRIAGETAFEL",
+          "role:ROLE_ZIN_MEEKIJKER"
+        ]
+      },
+      "velden": [
+        {
+          "key": "oordeel",
+          "pointer": "/tsg/reviewronde/secties/ziekenhuizen/oordeel",
+          "label": "Oordeel",
+          "type": "keuze",
+          "opties": [
+            {
+              "waarde": "akkoord",
+              "label": "Akkoord"
+            },
+            {
+              "waarde": "akkoord-opmerkingen",
+              "label": "Akkoord met opmerkingen"
+            },
+            {
+              "waarde": "niet-akkoord",
+              "label": "Niet akkoord"
+            }
+          ]
+        },
+        {
+          "key": "opmerkingen",
+          "pointer": "/tsg/reviewronde/secties/ziekenhuizen/opmerkingen",
+          "label": "Opmerkingen",
+          "type": "textarea"
+        }
+      ]
+    }
+  ]
+}

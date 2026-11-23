@@ -1,0 +1,148 @@
+{
+  "display": "form",
+  "components": [
+    {
+      "key": "html54",
+      "type": "htmlelement",
+      "tag": "div",
+      "input": false,
+      "label": "HTML",
+      "attrs": [
+        {
+          "attr": "",
+          "value": ""
+        }
+      ],
+      "content": "<div class=\"alert alert-info\" style=\"margin-bottom:12px\">Stel het rapid review-rapport vast en kies de beoordelingsroute. Het advies van de beslistabel staat hieronder; je mag gemotiveerd afwijken. De beoordeling en de triage over beheersacties lopen daarna tegelijk.</div>",
+      "className": "",
+      "tableView": false,
+      "refreshOnChange": false
+    },
+    {
+      "key": "tsg.route.advies",
+      "type": "hidden",
+      "input": true,
+      "tableView": false,
+      "label": "route.advies",
+      "clearOnHide": false
+    },
+    {
+      "key": "tsg.rapidReview.rapportDatum",
+      "type": "hidden",
+      "input": true,
+      "tableView": false,
+      "label": "rapidReview.rapportDatum",
+      "clearOnHide": false,
+      "calculateValue": "value = moment().toISOString();"
+    },
+    {
+      "key": "html55",
+      "type": "htmlelement",
+      "tag": "div",
+      "input": false,
+      "label": "HTML",
+      "attrs": [
+        {
+          "attr": "",
+          "value": ""
+        }
+      ],
+      "content": "{% var a = _.get(data,'tsg.route.advies') || {}, jn = {\"ja\": \"Ja\", \"nee\": \"Nee\"}, be = {\"ZIN\": \"Zorginstituut Nederland (ZIN)\", \"ZN\": \"Zorgverzekeraars Nederland (ZN)\"}; %}<div style=\"background:#fcf4d6;color:#3d2f00;border-left:4px solid #f1c21b;padding:12px 16px;margin-bottom:16px\"><div style=\"font-weight:bold;font-size:1.05em;margin-bottom:8px\">Advies van de beslistabel</div><table style=\"border-collapse:collapse\"><tbody><tr><td style=\"padding:2px 24px 2px 0\">Aanvullende beoordeling nodig</td><td><strong>{{ jn[a.htaNodig] || '-' }}</strong></td></tr>{% if (a.htaNodig === 'ja') { %}<tr><td style=\"padding:2px 24px 2px 0\">Beoordelaar</td><td><strong>{{ be[a.beoordelaar] || a.beoordelaar || '-' }}</strong></td></tr>{% } %}</tbody></table>{% if (a.toelichting) { %}<div style=\"margin-top:8px;font-style:italic\">{{ a.toelichting }}</div>{% } %}</div>",
+      "className": "",
+      "tableView": false,
+      "refreshOnChange": true
+    },
+    {
+      "key": "tsg.risicoprofiel.gesignaleerdeCriteria",
+      "type": "textfield",
+      "input": true,
+      "label": "Gesignaleerde risico's",
+      "tableView": true,
+      "disabled": true
+    },
+    {
+      "key": "tsg.route.htaNodig",
+      "type": "radio",
+      "input": true,
+      "label": "Aanvullende beoordeling nodig?",
+      "tableView": true,
+      "validate": {
+        "required": true
+      },
+      "inline": true,
+      "optionsLabelPosition": "right",
+      "values": [
+        {
+          "label": "Ja",
+          "value": "ja",
+          "shortcut": ""
+        },
+        {
+          "label": "Nee",
+          "value": "nee",
+          "shortcut": ""
+        }
+      ],
+      "customDefaultValue": "value = _.get(data,'tsg.route.advies.htaNodig');"
+    },
+    {
+      "key": "tsg.route.beoordelaar",
+      "type": "radio",
+      "input": true,
+      "label": "Wie beoordeelt?",
+      "tableView": true,
+      "validate": {
+        "required": true
+      },
+      "customConditional": "show = _.get(data,'tsg.route.htaNodig') === 'ja';",
+      "clearOnHide": false,
+      "inline": true,
+      "optionsLabelPosition": "right",
+      "values": [
+        {
+          "label": "Zorginstituut Nederland (ZIN)",
+          "value": "ZIN",
+          "shortcut": ""
+        },
+        {
+          "label": "Zorgverzekeraars Nederland (ZN)",
+          "value": "ZN",
+          "shortcut": ""
+        }
+      ],
+      "customDefaultValue": "value = _.get(data,'tsg.route.advies.beoordelaar');"
+    },
+    {
+      "key": "tsg.route.motivering",
+      "type": "textarea",
+      "input": true,
+      "label": "Motivering (verplicht bij afwijken van het advies)",
+      "tableView": true,
+      "rows": 3,
+      "autoExpand": true,
+      "defaultValue": ""
+    },
+    {
+      "key": "tsg.rapidReview.rapportVastgesteld",
+      "type": "checkbox",
+      "input": true,
+      "label": "Het rapid review-rapport is vastgesteld",
+      "tableView": true,
+      "defaultValue": false,
+      "validate": {
+        "required": true
+      }
+    },
+    {
+      "key": "submit",
+      "type": "button",
+      "input": true,
+      "label": "Rapport vaststellen",
+      "tableView": false,
+      "customClass": "float-right",
+      "saveOnEnter": false,
+      "showValidations": false,
+      "disableOnInvalid": true
+    }
+  ]
+}

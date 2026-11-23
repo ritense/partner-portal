@@ -19,6 +19,8 @@ package com.ritense.partnerportal.cases
 import com.ritense.partnerportal.api.generated.model.CaseDetailDto
 import com.ritense.partnerportal.api.generated.model.ParticipantDto
 import com.ritense.partnerportal.config.PartnerPortalProperties
+import com.ritense.partnerportal.forms.FormDefinition
+import com.ritense.partnerportal.forms.FormDefinitionLoader
 import com.ritense.partnerportal.valtimo.ValtimoCaseRow
 import com.ritense.partnerportal.valtimo.ValtimoClient
 import org.springframework.security.access.AccessDeniedException
@@ -49,12 +51,14 @@ import org.springframework.stereotype.Service
 class CaseDetailService(
     private val valtimo: ValtimoClient,
     private val props: PartnerPortalProperties,
+    private val forms: FormDefinitionLoader,
 ) {
     fun requireVisible(caseId: String): ValtimoCaseRow =
         valtimo.searchCases().firstOrNull { it.id == caseId }
             ?: throw AccessDeniedException("Case $caseId is not visible to the current user")
 
-    fun detail(caseId: String): CaseDetailDto = caseDetailDto(requireVisible(caseId), valtimo, props)
+    fun detail(caseId: String): CaseDetailDto =
+        caseDetailDto(requireVisible(caseId), valtimo, props, forms.forCase(props.case.definitionKey))
 }
 
 /**
@@ -75,6 +79,7 @@ internal fun caseDetailDto(
     row: ValtimoCaseRow,
     valtimo: ValtimoClient,
     props: PartnerPortalProperties,
+    forms: List<FormDefinition>,
 ): CaseDetailDto {
     val caseRow = row.toCaseRow(props)
     val status = caseRow.statusKey?.let { key -> valtimo.internalStatuses().firstOrNull { it.key == key } }
@@ -90,7 +95,7 @@ internal fun caseDetailDto(
                 .columns()
                 .strings(props.case.columns.participants)
                 .map { it.toParticipantDto(props) },
-        tabs = valtimo.caseTabs(caseRow.id).map { it.toDto() },
+        tabs = withPortalTabs(valtimo.caseTabs(caseRow.id).map { it.toDto() }, forms),
     )
 }
 

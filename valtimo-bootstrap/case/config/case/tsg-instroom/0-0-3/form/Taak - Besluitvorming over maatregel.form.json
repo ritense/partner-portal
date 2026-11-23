@@ -1,0 +1,192 @@
+{
+  "display": "form",
+  "components": [
+    {
+      "key": "html67",
+      "type": "htmlelement",
+      "tag": "div",
+      "input": false,
+      "label": "HTML",
+      "attrs": [
+        {
+          "attr": "",
+          "value": ""
+        }
+      ],
+      "content": "<div class=\"alert alert-info\" style=\"margin-bottom:12px\">Bepaal of deze maatregel van toepassing is op dit middel. Kies <em>Vastgesteld</em> of <em>Afgewezen</em> als het besluit genomen is. Bij een tussenstatus (ter bespreking, rework, ter besluitvorming) komt deze taak terug. Na <em>Vastgesteld</em> maak je de afspraak met de actiehouder. Bij <em>Vastgesteld</em> bepaal je ook of externe partijen de maatregel zien op het tabblad Beheersmaatregelen.</div>",
+      "className": "",
+      "tableView": false,
+      "refreshOnChange": false
+    },
+    {
+      "key": "pv.maatregel.titel",
+      "type": "textfield",
+      "input": true,
+      "label": "Maatregel",
+      "tableView": true,
+      "disabled": true
+    },
+    {
+      "key": "pv.maatregel.omschrijving",
+      "type": "textarea",
+      "input": true,
+      "label": "Omschrijving",
+      "tableView": true,
+      "disabled": true,
+      "rows": 3,
+      "autoExpand": true
+    },
+    {
+      "key": "pv.maatregel.actiehouder",
+      "type": "select",
+      "input": true,
+      "label": "Actiehouder",
+      "tableView": true,
+      "disabled": true,
+      "widget": "choicesjs",
+      "dataSrc": "values",
+      "data": {
+        "values": [
+          {
+            "label": "Zorginstituut Nederland",
+            "value": "zin"
+          },
+          {
+            "label": "Farma BV",
+            "value": "farma"
+          },
+          {
+            "label": "Beroepsvereniging Neurologie",
+            "value": "fms"
+          },
+          {
+            "label": "Zorgverzekeraars Nederland",
+            "value": "zn"
+          },
+          {
+            "label": "Patiëntenvereniging Hoofdpijn",
+            "value": "patienten"
+          },
+          {
+            "label": "CBG-MEB",
+            "value": "cbg"
+          },
+          {
+            "label": "Ziekenhuizen (NVZ/NFU)",
+            "value": "ziekenhuizen"
+          }
+        ]
+      },
+      "multiple": false
+    },
+    {
+      "key": "pv.maatregel.gewijzigdOp",
+      "type": "hidden",
+      "input": true,
+      "tableView": false,
+      "label": "pv.maatregel.gewijzigdOp",
+      "clearOnHide": false,
+      "calculateValue": "value = moment().toISOString();"
+    },
+    {
+      "key": "pv.maatregel.besluitStatus",
+      "type": "select",
+      "input": true,
+      "label": "Status besluitvorming",
+      "tableView": true,
+      "validate": {
+        "required": true
+      },
+      "widget": "choicesjs",
+      "dataSrc": "values",
+      "data": {
+        "values": [
+          {
+            "label": "Voorgesteld door het Zorginstituut",
+            "value": "voorgesteld"
+          },
+          {
+            "label": "Ter bespreking",
+            "value": "ter-bespreking"
+          },
+          {
+            "label": "Rework",
+            "value": "rework"
+          },
+          {
+            "label": "Ter besluitvorming",
+            "value": "ter-besluitvorming"
+          },
+          {
+            "label": "Vastgesteld",
+            "value": "vastgesteld"
+          },
+          {
+            "label": "Afgewezen",
+            "value": "afgewezen"
+          }
+        ]
+      },
+      "multiple": false,
+      "defaultValue": "vastgesteld"
+    },
+    {
+      "key": "pv.maatregel.zichtbaarExtern",
+      "type": "select",
+      "input": true,
+      "label": "Zichtbaar voor externe partijen",
+      "tableView": true,
+      "validate": {
+        "required": true
+      },
+      "customConditional": "show = _.get(data.pv,'maatregel.besluitStatus') === 'vastgesteld';",
+      "clearOnHide": false,
+      "widget": "choicesjs",
+      "dataSrc": "values",
+      "data": {
+        "values": [
+          {
+            "label": "Ja",
+            "value": "ja"
+          },
+          {
+            "label": "Nee",
+            "value": "nee"
+          }
+        ]
+      },
+      "multiple": false,
+      "defaultValue": "ja"
+    },
+    {
+      "key": "pv.maatregel.besluitToelichting",
+      "type": "textarea",
+      "input": true,
+      "label": "Toelichting",
+      "tableView": true,
+      "rows": 3,
+      "autoExpand": true,
+      "defaultValue": "Vastgesteld aan de triagetafel."
+    },
+    {
+      "key": "pv.maatregel.afspraakStatus",
+      "type": "hidden",
+      "input": true,
+      "tableView": false,
+      "label": "pv.maatregel.afspraakStatus",
+      "clearOnHide": false,
+      "calculateValue": "value = (data.pv || {}).maatregel && data.pv.maatregel.besluitStatus === 'vastgesteld' ? 'in-overleg' : 'nog-niet-gestart';"
+    },
+    {
+      "key": "submit",
+      "type": "button",
+      "input": true,
+      "label": "Afronden",
+      "tableView": false,
+      "customClass": "float-right",
+      "saveOnEnter": false,
+      "showValidations": false,
+      "disableOnInvalid": true
+    }
+  ]
+}

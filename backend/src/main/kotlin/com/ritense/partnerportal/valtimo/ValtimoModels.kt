@@ -195,7 +195,8 @@ data class ValtimoResourceContent(
 @JsonIgnoreProperties(ignoreUnknown = true)
 data class ValtimoCaseTab(
     val key: String,
-    val name: String,
+    /** Null on a `standard` tab whose title Valtimo translates itself, such as `documents`. */
+    val name: String?,
     val type: String,
     val contentKey: String,
     val showTasks: Boolean = false,

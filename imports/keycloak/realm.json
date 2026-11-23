@@ -1016,6 +1016,56 @@
       ]
     },
     {
+      "username": "l.vandijk@cbg-meb.test",
+      "email": "l.vandijk@cbg-meb.test",
+      "firstName": "Lotte",
+      "lastName": "van Dijk",
+      "emailVerified": true,
+      "enabled": true,
+      "attributes": {
+        "organisatie": [
+          "CBG-MEB"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "demo",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "ROLE_EXTERNAL_PARTNER",
+        "ROLE_USER",
+        "default-roles-valtimo"
+      ]
+    },
+    {
+      "username": "h.mulder@ziekenhuizen.test",
+      "email": "h.mulder@ziekenhuizen.test",
+      "firstName": "Hans",
+      "lastName": "Mulder",
+      "emailVerified": true,
+      "enabled": true,
+      "attributes": {
+        "organisatie": [
+          "Ziekenhuizen (NVZ/NFU)"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "demo",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "ROLE_EXTERNAL_PARTNER",
+        "ROLE_USER",
+        "default-roles-valtimo"
+      ]
+    },
+    {
       "username": "r.dekker@zinl.nl",
       "email": "r.dekker@zinl.nl",
       "firstName": "Ruben",

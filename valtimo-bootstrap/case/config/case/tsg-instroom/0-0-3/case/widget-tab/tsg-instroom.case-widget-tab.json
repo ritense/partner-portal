@@ -1,0 +1,2578 @@
+[
+  {
+    "caseDefinitionKey": "tsg-instroom",
+    "caseDefinitionVersionTag": "0.0.3",
+    "key": "overzicht",
+    "widgetLayout": "BEAUTIFUL",
+    "widgets": [
+      {
+        "type": "fields",
+        "key": "record",
+        "title": "Product",
+        "icon": "mdi-pill",
+        "color": "WHITE",
+        "width": 4,
+        "highContrast": false,
+        "isCompact": false,
+        "actions": [],
+        "displayConditions": [],
+        "properties": {
+          "columns": [
+            [
+              {
+                "key": "stofnaam",
+                "title": "Werkzame stof",
+                "value": "doc:tsg.record.stofnaam",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": false
+                }
+              },
+              {
+                "key": "merknaam",
+                "title": "Merknaam",
+                "value": "doc:tsg.record.merknaam",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": false
+                }
+              },
+              {
+                "key": "fabrikant",
+                "title": "Fabrikant",
+                "value": "doc:tsg.record.registratiehouder",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": false
+                }
+              },
+              {
+                "key": "reden",
+                "title": "Reden van opname",
+                "value": "doc:tsg.record.redenOpname",
+                "displayProperties": {
+                  "type": "enum",
+                  "hideWhenEmpty": false,
+                  "values": {
+                    "nieuw-middel": "Nieuw middel (specialité)",
+                    "indicatieuitbreiding": "Indicatieuitbreiding",
+                    "biosimilar": "Biosimilar",
+                    "generiek": "Generiek"
+                  }
+                }
+              },
+              {
+                "key": "domein",
+                "title": "Domein",
+                "value": "doc:tsg.record.domein",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": false
+                }
+              }
+            ],
+            [
+              {
+                "key": "hoofdindicatie",
+                "title": "Hoofdindicatie",
+                "value": "doc:tsg.record.hoofdindicatie",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": false
+                }
+              },
+              {
+                "key": "indicatie",
+                "title": "Uitgebreide indicatie",
+                "value": "doc:tsg.record.indicatie",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": false
+                }
+              },
+              {
+                "key": "setting",
+                "title": "Bekostigingskader",
+                "value": "doc:tsg.record.setting",
+                "displayProperties": {
+                  "type": "enum",
+                  "hideWhenEmpty": false,
+                  "values": {
+                    "intramuraal": "Intramuraal (MSZ)",
+                    "extramuraal": "Extramuraal (GVS)"
+                  }
+                }
+              },
+              {
+                "key": "bron",
+                "title": "Bron",
+                "value": "doc:tsg.bron",
+                "displayProperties": {
+                  "type": "enum",
+                  "hideWhenEmpty": false,
+                  "values": {
+                    "handmatig": "Handmatig",
+                    "horizonscan": "Horizonscan"
+                  }
+                }
+              }
+            ]
+          ]
+        }
+      },
+      {
+        "type": "fields",
+        "key": "registratie",
+        "title": "Registratie en kosten",
+        "icon": "mdi-currency-eur",
+        "color": "WHITE",
+        "width": 4,
+        "highContrast": false,
+        "isCompact": false,
+        "actions": [],
+        "displayConditions": [],
+        "properties": {
+          "columns": [
+            [
+              {
+                "key": "route",
+                "title": "Registratieroute",
+                "value": "doc:tsg.record.registratieroute",
+                "displayProperties": {
+                  "type": "enum",
+                  "hideWhenEmpty": false,
+                  "values": {
+                    "centraal": "Centraal (EMA)",
+                    "nationaal": "Nationaal (CBG-MEB)"
+                  }
+                }
+              },
+              {
+                "key": "fase",
+                "title": "Registratiefase",
+                "value": "doc:tsg.record.registratiefase",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": false
+                }
+              },
+              {
+                "key": "verwacht",
+                "title": "Verwachte registratie",
+                "value": "doc:tsg.record.verwachteRegistratie",
+                "displayProperties": {
+                  "type": "date",
+                  "hideWhenEmpty": false,
+                  "format": "DD-MM-YYYY"
+                }
+              },
+              {
+                "key": "wees",
+                "title": "Weesgeneesmiddel",
+                "value": "doc:tsg.record.weesgeneesmiddel",
+                "displayProperties": {
+                  "type": "enum",
+                  "hideWhenEmpty": false,
+                  "values": {
+                    "ja": "Ja",
+                    "nee": "Nee"
+                  }
+                }
+              },
+              {
+                "key": "waarde",
+                "title": "Therapeutische waarde",
+                "value": "doc:tsg.record.therapeutischeWaarde",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": false
+                }
+              }
+            ],
+            [
+              {
+                "key": "volume",
+                "title": "Patiëntvolume",
+                "value": "doc:tsg.record.patientvolume",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": false
+                }
+              },
+              {
+                "key": "kosten",
+                "title": "Kosten per patiënt per jaar",
+                "value": "doc:tsg.record.kostenPerPatient",
+                "displayProperties": {
+                  "type": "currency",
+                  "hideWhenEmpty": false,
+                  "currencyCode": "EUR",
+                  "digitsInfo": "1.0-0"
+                }
+              },
+              {
+                "key": "totaal",
+                "title": "Mogelijke totale kosten per jaar",
+                "value": "doc:tsg.record.totaleKosten",
+                "displayProperties": {
+                  "type": "currency",
+                  "hideWhenEmpty": false,
+                  "currencyCode": "EUR",
+                  "digitsInfo": "1.0-0"
+                }
+              },
+              {
+                "key": "sluis",
+                "title": "Sluiskandidaat",
+                "value": "doc:tsg.directeToelating.advies.sluiskandidaat",
+                "displayProperties": {
+                  "type": "enum",
+                  "hideWhenEmpty": false,
+                  "values": {
+                    "ja": "Ja",
+                    "nee": "Nee",
+                    "nvt": "Niet van toepassing"
+                  }
+                }
+              }
+            ]
+          ]
+        }
+      },
+      {
+        "type": "fields",
+        "key": "partijcontacten",
+        "title": "Betrokken partijen",
+        "icon": "mdi-account-multiple-outline",
+        "color": "WHITE",
+        "width": 4,
+        "highContrast": false,
+        "isCompact": false,
+        "actions": [],
+        "displayConditions": [
+          {
+            "path": "doc:tsg.participants[0]",
+            "operator": ">",
+            "value": ""
+          }
+        ],
+        "properties": {
+          "columns": [
+            [
+              {
+                "key": "farma",
+                "title": "Farma BV",
+                "value": "doc:tsg.partijcontacten.farma.contactpersoon",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": true
+                }
+              },
+              {
+                "key": "fms",
+                "title": "Beroepsvereniging Neurologie",
+                "value": "doc:tsg.partijcontacten.fms.contactpersoon",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": true
+                }
+              },
+              {
+                "key": "zn",
+                "title": "Zorgverzekeraars Nederland",
+                "value": "doc:tsg.partijcontacten.zn.contactpersoon",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": true
+                }
+              }
+            ],
+            [
+              {
+                "key": "patienten",
+                "title": "Patiëntenvereniging Hoofdpijn",
+                "value": "doc:tsg.partijcontacten.patienten.contactpersoon",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": true
+                }
+              },
+              {
+                "key": "cbg",
+                "title": "CBG-MEB",
+                "value": "doc:tsg.partijcontacten.cbg.contactpersoon",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": true
+                }
+              },
+              {
+                "key": "ziekenhuizen",
+                "title": "Ziekenhuizen (NVZ/NFU)",
+                "value": "doc:tsg.partijcontacten.ziekenhuizen.contactpersoon",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": true
+                }
+              }
+            ]
+          ]
+        }
+      },
+      {
+        "type": "fields",
+        "key": "planning",
+        "title": "Planning en voortgang",
+        "icon": "mdi-calendar-clock",
+        "color": "WHITE",
+        "width": 4,
+        "highContrast": false,
+        "isCompact": false,
+        "actions": [],
+        "displayConditions": [],
+        "properties": {
+          "columns": [
+            [
+              {
+                "key": "start",
+                "title": "Startdatum",
+                "value": "case:createdOn",
+                "displayProperties": {
+                  "type": "date",
+                  "hideWhenEmpty": false,
+                  "format": "DD-MM-YYYY"
+                }
+              },
+              {
+                "key": "prognose",
+                "title": "Prognose advies",
+                "value": "doc:tsg.planning.prognoseAdvies",
+                "displayProperties": {
+                  "type": "date",
+                  "hideWhenEmpty": false,
+                  "format": "DD-MM-YYYY"
+                }
+              },
+              {
+                "key": "gereed",
+                "title": "Advies gereed",
+                "value": "doc:tsg.planning.adviesGereed",
+                "displayProperties": {
+                  "type": "date",
+                  "hideWhenEmpty": false,
+                  "format": "DD-MM-YYYY"
+                }
+              }
+            ],
+            [
+              {
+                "key": "einde",
+                "title": "Einddatum",
+                "value": "doc:tsg.planning.einddatum",
+                "displayProperties": {
+                  "type": "date",
+                  "hideWhenEmpty": false,
+                  "format": "DD-MM-YYYY"
+                }
+              },
+              {
+                "key": "uitkomst",
+                "title": "Uitkomst",
+                "value": "doc:tsg.advies.uitkomst",
+                "displayProperties": {
+                  "type": "enum",
+                  "hideWhenEmpty": false,
+                  "values": {
+                    "positief": "Positief advies",
+                    "positief-voorwaarden": "Positief onder voorwaarden",
+                    "negatief": "Negatief advies",
+                    "anders": "Anders"
+                  }
+                }
+              }
+            ]
+          ]
+        }
+      },
+      {
+        "type": "fields",
+        "key": "route",
+        "title": "Screening en beoordelingsroute",
+        "icon": "mdi-sitemap",
+        "color": "WHITE",
+        "width": 4,
+        "highContrast": false,
+        "isCompact": false,
+        "actions": [],
+        "displayConditions": [
+          {
+            "path": "doc:tsg.screening.goRapidReview",
+            "operator": ">",
+            "value": ""
+          }
+        ],
+        "properties": {
+          "columns": [
+            [
+              {
+                "key": "go",
+                "title": "Go rapid review",
+                "value": "doc:tsg.screening.goRapidReview",
+                "displayProperties": {
+                  "type": "enum",
+                  "hideWhenEmpty": false,
+                  "values": {
+                    "ja": "Ja",
+                    "nee": "Nee"
+                  }
+                }
+              },
+              {
+                "key": "direct",
+                "title": "Directe toelating",
+                "value": "doc:tsg.directeToelating.oordeel",
+                "displayProperties": {
+                  "type": "enum",
+                  "hideWhenEmpty": false,
+                  "values": {
+                    "ja": "Ja",
+                    "nee": "Nee"
+                  }
+                }
+              },
+              {
+                "key": "risicos",
+                "title": "Gesignaleerde risico's",
+                "value": "doc:tsg.risicoprofiel.gesignaleerdeCriteria",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": false
+                }
+              },
+              {
+                "key": "advies-hta",
+                "title": "Advies beslistabel: aanvullende beoordeling nodig",
+                "value": "doc:tsg.route.advies.htaNodig",
+                "displayProperties": {
+                  "type": "enum",
+                  "hideWhenEmpty": false,
+                  "values": {
+                    "ja": "Ja",
+                    "nee": "Nee"
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "key": "hta",
+                "title": "Aanvullende beoordeling nodig",
+                "value": "doc:tsg.route.htaNodig",
+                "displayProperties": {
+                  "type": "enum",
+                  "hideWhenEmpty": false,
+                  "values": {
+                    "ja": "Ja",
+                    "nee": "Nee"
+                  }
+                }
+              },
+              {
+                "key": "beoordelaar",
+                "title": "Beoordelaar",
+                "value": "doc:tsg.route.beoordelaar",
+                "displayProperties": {
+                  "type": "enum",
+                  "hideWhenEmpty": false,
+                  "values": {
+                    "ZIN": "Zorginstituut Nederland (ZIN)",
+                    "ZN": "Zorgverzekeraars Nederland (ZN)"
+                  }
+                }
+              },
+              {
+                "key": "beoordeling",
+                "title": "Uitkomst beoordeling",
+                "value": "doc:tsg.beoordeling.uitkomst",
+                "displayProperties": {
+                  "type": "enum",
+                  "hideWhenEmpty": false,
+                  "values": {
+                    "positief": "Positief advies",
+                    "positief-voorwaarden": "Positief onder voorwaarden",
+                    "negatief": "Negatief advies",
+                    "anders": "Anders"
+                  }
+                }
+              }
+            ]
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "caseDefinitionKey": "tsg-instroom",
+    "caseDefinitionVersionTag": "0.0.3",
+    "key": "rapid-review",
+    "widgetLayout": "BEAUTIFUL",
+    "widgets": [
+      {
+        "type": "formio",
+        "key": "rapid-review-leeg",
+        "title": "Nog niets te tonen",
+        "icon": "mdi-information-outline",
+        "color": "WHITE",
+        "width": 4,
+        "highContrast": false,
+        "isCompact": false,
+        "actions": [],
+        "displayConditions": [
+          {
+            "path": "doc:tsg.rapidReview.deadline",
+            "operator": "==",
+            "value": "${null}"
+          },
+          {
+            "path": "doc:tsg.vertraging.meldingen[0].partij",
+            "operator": "==",
+            "value": "${null}"
+          },
+          {
+            "path": "doc:tsg.risicoprofiel.samenvatting",
+            "operator": "==",
+            "value": "${null}"
+          },
+          {
+            "path": "doc:tsg.risicoprofiel.gesignaleerdeCriteria",
+            "operator": "==",
+            "value": "${null}"
+          },
+          {
+            "path": "doc:tsg.informatieverzoeken[0].aan",
+            "operator": "==",
+            "value": "${null}"
+          }
+        ],
+        "properties": {
+          "formDefinitionName": "Widget - Rapid review nog niet gestart"
+        }
+      },
+      {
+        "type": "fields",
+        "key": "inbreng",
+        "title": "Standpunt per partij",
+        "icon": "mdi-account-group",
+        "color": "WHITE",
+        "width": 4,
+        "highContrast": false,
+        "isCompact": false,
+        "actions": [],
+        "displayConditions": [
+          {
+            "path": "doc:tsg.rapidReview.deadline",
+            "operator": ">",
+            "value": ""
+          }
+        ],
+        "properties": {
+          "columns": [
+            [
+              {
+                "key": "farma",
+                "title": "Farma BV",
+                "value": "doc:tsg.secties.farma.standpunt",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": true
+                }
+              },
+              {
+                "key": "fms",
+                "title": "Beroepsvereniging Neurologie",
+                "value": "doc:tsg.secties.fms.standpunt",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": true
+                }
+              },
+              {
+                "key": "zn",
+                "title": "Zorgverzekeraars Nederland",
+                "value": "doc:tsg.secties.zn.standpunt",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": true
+                }
+              }
+            ],
+            [
+              {
+                "key": "patienten",
+                "title": "Patiëntenvereniging Hoofdpijn",
+                "value": "doc:tsg.secties.patienten.standpunt",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": true
+                }
+              },
+              {
+                "key": "cbg",
+                "title": "CBG-MEB",
+                "value": "doc:tsg.secties.cbg.standpunt",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": true
+                }
+              },
+              {
+                "key": "ziekenhuizen",
+                "title": "Ziekenhuizen (NVZ/NFU)",
+                "value": "doc:tsg.secties.ziekenhuizen.standpunt",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": true
+                }
+              }
+            ]
+          ]
+        }
+      },
+      {
+        "type": "table",
+        "key": "vertragingen",
+        "title": "Vertragingen",
+        "icon": null,
+        "color": "WHITE",
+        "width": 4,
+        "highContrast": false,
+        "isCompact": false,
+        "actions": [],
+        "displayConditions": [
+          {
+            "path": "doc:tsg.vertraging.meldingen[0].partij",
+            "operator": ">",
+            "value": ""
+          }
+        ],
+        "properties": {
+          "collection": "doc:tsg.vertraging.meldingen",
+          "defaultPageSize": 10,
+          "firstColumnAsTitle": false,
+          "columns": [
+            {
+              "key": "partij",
+              "title": "Partij",
+              "value": "partij",
+              "displayProperties": {
+                "type": "enum",
+                "hideWhenEmpty": false,
+                "values": {
+                  "farma": "Farma BV",
+                  "fms": "Beroepsvereniging Neurologie",
+                  "zn": "Zorgverzekeraars Nederland",
+                  "patienten": "Patiëntenvereniging Hoofdpijn",
+                  "cbg": "CBG-MEB",
+                  "ziekenhuizen": "Ziekenhuizen (NVZ/NFU)"
+                }
+              }
+            },
+            {
+              "key": "nieuweDatum",
+              "title": "Nieuwe datum",
+              "value": "nieuweDatum",
+              "displayProperties": {
+                "type": "date",
+                "hideWhenEmpty": false,
+                "format": "DD-MM-YYYY"
+              }
+            },
+            {
+              "key": "reden",
+              "title": "Reden",
+              "value": "reden",
+              "displayProperties": {
+                "type": "text",
+                "hideWhenEmpty": false
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "fields",
+        "key": "risicoprofiel",
+        "title": "Risicoprofiel",
+        "icon": "mdi-alert-outline",
+        "color": "WHITE",
+        "width": 4,
+        "highContrast": false,
+        "isCompact": false,
+        "actions": [],
+        "displayConditions": [
+          {
+            "path": "doc:tsg.risicoprofiel.samenvatting",
+            "operator": ">",
+            "value": ""
+          }
+        ],
+        "properties": {
+          "columns": [
+            [
+              {
+                "key": "gesignaleerd",
+                "title": "Gesignaleerde risico's",
+                "value": "doc:tsg.risicoprofiel.gesignaleerdeCriteria",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": false
+                }
+              },
+              {
+                "key": "samenvatting",
+                "title": "Samenvatting",
+                "value": "doc:tsg.risicoprofiel.samenvatting",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": false
+                }
+              }
+            ],
+            [
+              {
+                "key": "opties-hta",
+                "title": "Opties voor een aanvullende beoordeling",
+                "value": "doc:tsg.risicoprofiel.optiesHta",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": false
+                }
+              },
+              {
+                "key": "opties-beheersacties",
+                "title": "Opties beheersacties",
+                "value": "doc:tsg.risicoprofiel.optiesBeheersacties",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": false
+                }
+              }
+            ]
+          ]
+        }
+      },
+      {
+        "type": "fields",
+        "key": "risicos",
+        "title": "Risico's per criterium",
+        "icon": null,
+        "color": "WHITE",
+        "width": 4,
+        "highContrast": false,
+        "isCompact": false,
+        "actions": [],
+        "displayConditions": [
+          {
+            "path": "doc:tsg.risicoprofiel.gesignaleerdeCriteria",
+            "operator": ">",
+            "value": ""
+          }
+        ],
+        "properties": {
+          "columns": [
+            [
+              {
+                "key": "kosten",
+                "title": "Kosten",
+                "value": "doc:tsg.risicoprofiel.criteria.kosten.gesignaleerd",
+                "displayProperties": {
+                  "type": "enum",
+                  "hideWhenEmpty": false,
+                  "values": {
+                    "ja": "Ja",
+                    "nee": "Nee"
+                  }
+                }
+              },
+              {
+                "key": "kosten-duiding",
+                "title": "Kosten: duiding",
+                "value": "doc:tsg.risicoprofiel.criteria.kosten.duiding",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": false
+                }
+              },
+              {
+                "key": "effectiviteit",
+                "title": "Effectiviteit (farmacotherapeutisch)",
+                "value": "doc:tsg.risicoprofiel.criteria.effectiviteit.gesignaleerd",
+                "displayProperties": {
+                  "type": "enum",
+                  "hideWhenEmpty": false,
+                  "values": {
+                    "ja": "Ja",
+                    "nee": "Nee"
+                  }
+                }
+              },
+              {
+                "key": "effectiviteit-duiding",
+                "title": "Effectiviteit (farmacotherapeutisch): duiding",
+                "value": "doc:tsg.risicoprofiel.criteria.effectiviteit.duiding",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": false
+                }
+              }
+            ],
+            [
+              {
+                "key": "gepastGebruik",
+                "title": "Gepast gebruik",
+                "value": "doc:tsg.risicoprofiel.criteria.gepastGebruik.gesignaleerd",
+                "displayProperties": {
+                  "type": "enum",
+                  "hideWhenEmpty": false,
+                  "values": {
+                    "ja": "Ja",
+                    "nee": "Nee"
+                  }
+                }
+              },
+              {
+                "key": "gepastGebruik-duiding",
+                "title": "Gepast gebruik: duiding",
+                "value": "doc:tsg.risicoprofiel.criteria.gepastGebruik.duiding",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": false
+                }
+              },
+              {
+                "key": "marktaspecten",
+                "title": "Marktaspecten",
+                "value": "doc:tsg.risicoprofiel.criteria.marktaspecten.gesignaleerd",
+                "displayProperties": {
+                  "type": "enum",
+                  "hideWhenEmpty": false,
+                  "values": {
+                    "ja": "Ja",
+                    "nee": "Nee"
+                  }
+                }
+              },
+              {
+                "key": "marktaspecten-duiding",
+                "title": "Marktaspecten: duiding",
+                "value": "doc:tsg.risicoprofiel.criteria.marktaspecten.duiding",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": false
+                }
+              }
+            ]
+          ]
+        }
+      },
+      {
+        "type": "table",
+        "key": "informatieverzoeken",
+        "title": "Informatieverzoeken",
+        "icon": null,
+        "color": "WHITE",
+        "width": 4,
+        "highContrast": false,
+        "isCompact": false,
+        "actions": [],
+        "displayConditions": [
+          {
+            "path": "doc:tsg.informatieverzoeken[0].aan",
+            "operator": ">",
+            "value": ""
+          }
+        ],
+        "properties": {
+          "collection": "doc:tsg.informatieverzoeken",
+          "defaultPageSize": 10,
+          "firstColumnAsTitle": false,
+          "columns": [
+            {
+              "key": "datum",
+              "title": "Datum",
+              "value": "datum",
+              "displayProperties": {
+                "type": "date",
+                "hideWhenEmpty": false,
+                "format": "DD-MM-YYYY"
+              }
+            },
+            {
+              "key": "aan",
+              "title": "Aan",
+              "value": "aan",
+              "displayProperties": {
+                "type": "enum",
+                "hideWhenEmpty": false,
+                "values": {
+                  "farma": "Farma BV",
+                  "fms": "Beroepsvereniging Neurologie",
+                  "zn": "Zorgverzekeraars Nederland",
+                  "patienten": "Patiëntenvereniging Hoofdpijn",
+                  "cbg": "CBG-MEB",
+                  "ziekenhuizen": "Ziekenhuizen (NVZ/NFU)"
+                }
+              }
+            },
+            {
+              "key": "termijn",
+              "title": "Termijn",
+              "value": "termijn",
+              "displayProperties": {
+                "type": "date",
+                "hideWhenEmpty": false,
+                "format": "DD-MM-YYYY"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "caseDefinitionKey": "tsg-instroom",
+    "caseDefinitionVersionTag": "0.0.3",
+    "key": "beheersmaatregelen",
+    "widgetLayout": "BEAUTIFUL",
+    "widgets": [
+      {
+        "type": "table",
+        "key": "maatregelen",
+        "title": "Beheersmaatregelen",
+        "icon": "mdi-shield-check-outline",
+        "color": "WHITE",
+        "width": 4,
+        "highContrast": false,
+        "isCompact": false,
+        "actions": [
+          {
+            "name": "Beheersmaatregel toevoegen",
+            "processDefinitionKey": "tsg-beheersmaatregel-opvolgen"
+          }
+        ],
+        "displayConditions": [],
+        "properties": {
+          "collection": "doc:tsg.beheersmaatregelen",
+          "defaultPageSize": 10,
+          "firstColumnAsTitle": false,
+          "columns": [
+            {
+              "key": "titel",
+              "title": "Maatregel",
+              "value": "titel",
+              "displayProperties": {
+                "type": "text",
+                "hideWhenEmpty": false
+              }
+            },
+            {
+              "key": "actiehouder",
+              "title": "Actiehouder",
+              "value": "actiehouder",
+              "displayProperties": {
+                "type": "enum",
+                "hideWhenEmpty": false,
+                "values": {
+                  "zin": "Zorginstituut Nederland",
+                  "farma": "Farma BV",
+                  "fms": "Beroepsvereniging Neurologie",
+                  "zn": "Zorgverzekeraars Nederland",
+                  "patienten": "Patiëntenvereniging Hoofdpijn",
+                  "cbg": "CBG-MEB",
+                  "ziekenhuizen": "Ziekenhuizen (NVZ/NFU)"
+                }
+              }
+            },
+            {
+              "key": "besluitStatus",
+              "title": "Besluitvorming",
+              "value": "besluitStatus",
+              "displayProperties": {
+                "type": "enum",
+                "hideWhenEmpty": false,
+                "values": {
+                  "voorgesteld": "Voorgesteld door het Zorginstituut",
+                  "ter-bespreking": "Ter bespreking",
+                  "rework": "Rework",
+                  "ter-besluitvorming": "Ter besluitvorming",
+                  "vastgesteld": "Vastgesteld",
+                  "afgewezen": "Afgewezen"
+                }
+              }
+            },
+            {
+              "key": "afspraakStatus",
+              "title": "Afspraak",
+              "value": "afspraakStatus",
+              "displayProperties": {
+                "type": "enum",
+                "hideWhenEmpty": false,
+                "values": {
+                  "nog-niet-gestart": "Nog niet gestart",
+                  "in-overleg": "In overleg met actiehouder",
+                  "vastgelegd": "Vastgelegd (gecontracteerd)"
+                }
+              }
+            },
+            {
+              "key": "uitvoeringStatus",
+              "title": "Uitvoering",
+              "value": "uitvoeringStatus",
+              "displayProperties": {
+                "type": "enum",
+                "hideWhenEmpty": false,
+                "values": {
+                  "nog-te-starten": "Nog te starten",
+                  "in-uitvoering": "In uitvoering",
+                  "afgerond": "Afgerond"
+                }
+              }
+            },
+            {
+              "key": "zichtbaarExtern",
+              "title": "Zichtbaar extern",
+              "value": "zichtbaarExtern",
+              "displayProperties": {
+                "type": "enum",
+                "hideWhenEmpty": false,
+                "values": {
+                  "ja": "Ja",
+                  "nee": "Nee"
+                }
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "table",
+        "key": "maatregelen-extern",
+        "title": "Zichtbaar voor externe partijen",
+        "icon": "mdi-eye-outline",
+        "color": "WHITE",
+        "width": 4,
+        "highContrast": false,
+        "isCompact": false,
+        "actions": [],
+        "displayConditions": [],
+        "properties": {
+          "collection": "doc:tsg.beheersmaatregelenExtern",
+          "defaultPageSize": 10,
+          "firstColumnAsTitle": false,
+          "columns": [
+            {
+              "key": "titel",
+              "title": "Maatregel",
+              "value": "titel",
+              "displayProperties": {
+                "type": "text",
+                "hideWhenEmpty": false
+              }
+            },
+            {
+              "key": "actiehouder",
+              "title": "Actiehouder",
+              "value": "actiehouder",
+              "displayProperties": {
+                "type": "enum",
+                "hideWhenEmpty": false,
+                "values": {
+                  "zin": "Zorginstituut Nederland",
+                  "farma": "Farma BV",
+                  "fms": "Beroepsvereniging Neurologie",
+                  "zn": "Zorgverzekeraars Nederland",
+                  "patienten": "Patiëntenvereniging Hoofdpijn",
+                  "cbg": "CBG-MEB",
+                  "ziekenhuizen": "Ziekenhuizen (NVZ/NFU)"
+                }
+              }
+            },
+            {
+              "key": "uitvoerenVoor",
+              "title": "Uitvoeren voor",
+              "value": "uitvoerenVoor",
+              "displayProperties": {
+                "type": "date",
+                "hideWhenEmpty": false,
+                "format": "DD-MM-YYYY"
+              }
+            },
+            {
+              "key": "uitvoeringStatus",
+              "title": "Uitvoering",
+              "value": "uitvoeringStatus",
+              "displayProperties": {
+                "type": "enum",
+                "hideWhenEmpty": false,
+                "values": {
+                  "nog-te-starten": "Nog te starten",
+                  "in-uitvoering": "In uitvoering",
+                  "afgerond": "Afgerond"
+                }
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "fields",
+        "key": "triage",
+        "title": "Triage en procesafspraken",
+        "icon": null,
+        "color": "WHITE",
+        "width": 4,
+        "highContrast": false,
+        "isCompact": false,
+        "actions": [],
+        "displayConditions": [
+          {
+            "path": "doc:tsg.triage.conclusie",
+            "operator": ">",
+            "value": ""
+          }
+        ],
+        "properties": {
+          "columns": [
+            [
+              {
+                "key": "datum",
+                "title": "Datum triageoverleg",
+                "value": "doc:tsg.triage.datumOverleg",
+                "displayProperties": {
+                  "type": "date",
+                  "hideWhenEmpty": false,
+                  "format": "DD-MM-YYYY"
+                }
+              },
+              {
+                "key": "conclusie",
+                "title": "Conclusie triage",
+                "value": "doc:tsg.triage.conclusie",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": false
+                }
+              }
+            ],
+            [
+              {
+                "key": "afspraken",
+                "title": "Procesafspraken",
+                "value": "doc:tsg.procesafspraken.samenvatting",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": false
+                }
+              }
+            ]
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "caseDefinitionKey": "tsg-instroom",
+    "caseDefinitionVersionTag": "0.0.3",
+    "key": "samenwerking",
+    "widgetLayout": "BEAUTIFUL",
+    "widgets": [
+      {
+        "type": "table",
+        "key": "reviewrondes",
+        "title": "Reviewrondes",
+        "icon": "mdi-file-eye-outline",
+        "color": "WHITE",
+        "width": 4,
+        "highContrast": false,
+        "isCompact": false,
+        "actions": [
+          {
+            "name": "Reviewronde starten",
+            "processDefinitionKey": "tsg-reviewronde"
+          }
+        ],
+        "displayConditions": [],
+        "properties": {
+          "collection": "doc:tsg.reviewrondes",
+          "defaultPageSize": 10,
+          "firstColumnAsTitle": false,
+          "columns": [
+            {
+              "key": "onderwerp",
+              "title": "Onderwerp",
+              "value": "onderwerp",
+              "displayProperties": {
+                "type": "text",
+                "hideWhenEmpty": false
+              }
+            },
+            {
+              "key": "processtap",
+              "title": "Processtap",
+              "value": "processtap",
+              "displayProperties": {
+                "type": "enum",
+                "hideWhenEmpty": false,
+                "values": {
+                  "screening": "Screening",
+                  "rapid-review": "Rapid review",
+                  "beoordeling": "Beoordeling",
+                  "beheersacties": "Beheersacties",
+                  "toelatingsadvies": "Toelatingsadvies"
+                }
+              }
+            },
+            {
+              "key": "volgorde",
+              "title": "Volgorde",
+              "value": "volgorde",
+              "displayProperties": {
+                "type": "enum",
+                "hideWhenEmpty": false,
+                "values": {
+                  "parallel": "Parallel",
+                  "sequentieel": "Na elkaar"
+                }
+              }
+            },
+            {
+              "key": "deadline",
+              "title": "Deadline",
+              "value": "deadline",
+              "displayProperties": {
+                "type": "date",
+                "hideWhenEmpty": false,
+                "format": "DD-MM-YYYY"
+              }
+            },
+            {
+              "key": "status",
+              "title": "Status",
+              "value": "status",
+              "displayProperties": {
+                "type": "enum",
+                "hideWhenEmpty": false,
+                "values": {
+                  "lopend": "Lopend",
+                  "afgerond": "Afgerond"
+                }
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "formio",
+        "key": "reviewrondes-detail",
+        "title": "Reviewrondes in detail",
+        "icon": "mdi-text-box-search-outline",
+        "color": "WHITE",
+        "width": 4,
+        "highContrast": false,
+        "isCompact": false,
+        "actions": [],
+        "displayConditions": [
+          {
+            "path": "doc:tsg.reviewrondes[0].onderwerp",
+            "operator": ">",
+            "value": ""
+          }
+        ],
+        "properties": {
+          "formDefinitionName": "Widget - Reviewrondes in detail"
+        }
+      },
+      {
+        "type": "table",
+        "key": "besluitvorming",
+        "title": "Besluitvormingsrondes",
+        "icon": "mdi-gavel",
+        "color": "WHITE",
+        "width": 4,
+        "highContrast": false,
+        "isCompact": false,
+        "actions": [
+          {
+            "name": "Besluitvormingsronde starten",
+            "processDefinitionKey": "tsg-besluitvormingsronde"
+          }
+        ],
+        "displayConditions": [],
+        "properties": {
+          "collection": "doc:tsg.besluitvormingsrondes",
+          "defaultPageSize": 10,
+          "firstColumnAsTitle": false,
+          "columns": [
+            {
+              "key": "besluitvraag",
+              "title": "Besluitvraag",
+              "value": "besluitvraag",
+              "displayProperties": {
+                "type": "text",
+                "hideWhenEmpty": false
+              }
+            },
+            {
+              "key": "besluitvormer",
+              "title": "Besluitvormer",
+              "value": "besluitvormer",
+              "displayProperties": {
+                "type": "enum",
+                "hideWhenEmpty": false,
+                "values": {
+                  "zin": "Zorginstituut Nederland",
+                  "farma": "Farma BV",
+                  "fms": "Beroepsvereniging Neurologie",
+                  "zn": "Zorgverzekeraars Nederland",
+                  "patienten": "Patiëntenvereniging Hoofdpijn",
+                  "cbg": "CBG-MEB",
+                  "ziekenhuizen": "Ziekenhuizen (NVZ/NFU)"
+                }
+              }
+            },
+            {
+              "key": "deadline",
+              "title": "Deadline",
+              "value": "deadline",
+              "displayProperties": {
+                "type": "date",
+                "hideWhenEmpty": false,
+                "format": "DD-MM-YYYY"
+              }
+            },
+            {
+              "key": "besluit",
+              "title": "Besluit",
+              "value": "besluit",
+              "displayProperties": {
+                "type": "enum",
+                "hideWhenEmpty": false,
+                "values": {
+                  "aangenomen": "Aangenomen",
+                  "verworpen": "Verworpen",
+                  "aangehouden": "Aangehouden"
+                }
+              }
+            },
+            {
+              "key": "status",
+              "title": "Status",
+              "value": "status",
+              "displayProperties": {
+                "type": "enum",
+                "hideWhenEmpty": false,
+                "values": {
+                  "lopend": "Lopend",
+                  "afgerond": "Afgerond"
+                }
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "table",
+        "key": "standpunten",
+        "title": "Standpunten",
+        "icon": null,
+        "color": "WHITE",
+        "width": 4,
+        "highContrast": false,
+        "isCompact": false,
+        "actions": [],
+        "displayConditions": [
+          {
+            "path": "doc:tsg.standpunten[0].standpunt",
+            "operator": ">",
+            "value": ""
+          }
+        ],
+        "properties": {
+          "collection": "doc:tsg.standpunten",
+          "defaultPageSize": 10,
+          "firstColumnAsTitle": false,
+          "columns": [
+            {
+              "key": "ronde",
+              "title": "Besluitvraag",
+              "value": "ronde",
+              "displayProperties": {
+                "type": "text",
+                "hideWhenEmpty": false
+              }
+            },
+            {
+              "key": "partij",
+              "title": "Partij",
+              "value": "partij",
+              "displayProperties": {
+                "type": "enum",
+                "hideWhenEmpty": false,
+                "values": {
+                  "zin": "Zorginstituut Nederland",
+                  "farma": "Farma BV",
+                  "fms": "Beroepsvereniging Neurologie",
+                  "zn": "Zorgverzekeraars Nederland",
+                  "patienten": "Patiëntenvereniging Hoofdpijn",
+                  "cbg": "CBG-MEB",
+                  "ziekenhuizen": "Ziekenhuizen (NVZ/NFU)"
+                }
+              }
+            },
+            {
+              "key": "rol",
+              "title": "Rol",
+              "value": "rol",
+              "displayProperties": {
+                "type": "enum",
+                "hideWhenEmpty": false,
+                "values": {
+                  "R": "Betrokken bij de uitvoering (R)",
+                  "C": "Geraadpleegd voor advies (C)"
+                }
+              }
+            },
+            {
+              "key": "standpunt",
+              "title": "Standpunt",
+              "value": "standpunt",
+              "displayProperties": {
+                "type": "enum",
+                "hideWhenEmpty": false,
+                "values": {
+                  "voor": "Voor",
+                  "voor-voorwaarden": "Voor, onder voorwaarden",
+                  "tegen": "Tegen",
+                  "onthouding": "Onthouding"
+                }
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "table",
+        "key": "extra-stappen",
+        "title": "Extra processtappen",
+        "icon": "mdi-playlist-plus",
+        "color": "WHITE",
+        "width": 4,
+        "highContrast": false,
+        "isCompact": false,
+        "actions": [
+          {
+            "name": "Extra processtap toevoegen",
+            "processDefinitionKey": "tsg-extra-processtap"
+          }
+        ],
+        "displayConditions": [],
+        "properties": {
+          "collection": "doc:tsg.extraStappen",
+          "defaultPageSize": 10,
+          "firstColumnAsTitle": false,
+          "columns": [
+            {
+              "key": "naam",
+              "title": "Processtap",
+              "value": "naam",
+              "displayProperties": {
+                "type": "text",
+                "hideWhenEmpty": false
+              }
+            },
+            {
+              "key": "naProcesstap",
+              "title": "Na",
+              "value": "naProcesstap",
+              "displayProperties": {
+                "type": "enum",
+                "hideWhenEmpty": false,
+                "values": {
+                  "screening": "Screening",
+                  "rapid-review": "Rapid review",
+                  "beoordeling": "Beoordeling",
+                  "beheersacties": "Beheersacties",
+                  "toelatingsadvies": "Toelatingsadvies"
+                }
+              }
+            },
+            {
+              "key": "uitvoerder",
+              "title": "Uitvoerder",
+              "value": "uitvoerder",
+              "displayProperties": {
+                "type": "enum",
+                "hideWhenEmpty": false,
+                "values": {
+                  "zin": "Zorginstituut Nederland",
+                  "farma": "Farma BV",
+                  "fms": "Beroepsvereniging Neurologie",
+                  "zn": "Zorgverzekeraars Nederland",
+                  "patienten": "Patiëntenvereniging Hoofdpijn",
+                  "cbg": "CBG-MEB",
+                  "ziekenhuizen": "Ziekenhuizen (NVZ/NFU)"
+                }
+              }
+            },
+            {
+              "key": "deadline",
+              "title": "Deadline",
+              "value": "deadline",
+              "displayProperties": {
+                "type": "date",
+                "hideWhenEmpty": false,
+                "format": "DD-MM-YYYY"
+              }
+            },
+            {
+              "key": "status",
+              "title": "Status",
+              "value": "status",
+              "displayProperties": {
+                "type": "enum",
+                "hideWhenEmpty": false,
+                "values": {
+                  "open": "Open",
+                  "afgerond": "Afgerond"
+                }
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "caseDefinitionKey": "tsg-instroom",
+    "caseDefinitionVersionTag": "0.0.3",
+    "key": "advies",
+    "widgetLayout": "BEAUTIFUL",
+    "widgets": [
+      {
+        "type": "formio",
+        "key": "advies-leeg",
+        "title": "Nog niets te tonen",
+        "icon": "mdi-information-outline",
+        "color": "WHITE",
+        "width": 4,
+        "highContrast": false,
+        "isCompact": false,
+        "actions": [],
+        "displayConditions": [
+          {
+            "path": "doc:tsg.beoordeling.uitkomst",
+            "operator": "==",
+            "value": "${null}"
+          },
+          {
+            "path": "doc:tsg.advies.uitkomst",
+            "operator": "==",
+            "value": "${null}"
+          },
+          {
+            "path": "doc:tsg.advies.definitief",
+            "operator": "==",
+            "value": "${null}"
+          }
+        ],
+        "properties": {
+          "formDefinitionName": "Widget - Advies nog niet beschikbaar"
+        }
+      },
+      {
+        "type": "fields",
+        "key": "beoordeling",
+        "title": "Beoordeling",
+        "icon": "mdi-clipboard-check-outline",
+        "color": "WHITE",
+        "width": 4,
+        "highContrast": false,
+        "isCompact": false,
+        "actions": [],
+        "displayConditions": [
+          {
+            "path": "doc:tsg.beoordeling.uitkomst",
+            "operator": ">",
+            "value": ""
+          }
+        ],
+        "properties": {
+          "columns": [
+            [
+              {
+                "key": "door",
+                "title": "Beoordelaar",
+                "value": "doc:tsg.route.beoordelaar",
+                "displayProperties": {
+                  "type": "enum",
+                  "hideWhenEmpty": false,
+                  "values": {
+                    "ZIN": "Zorginstituut Nederland (ZIN)",
+                    "ZN": "Zorgverzekeraars Nederland (ZN)"
+                  }
+                }
+              },
+              {
+                "key": "uitkomst",
+                "title": "Uitkomst",
+                "value": "doc:tsg.beoordeling.uitkomst",
+                "displayProperties": {
+                  "type": "enum",
+                  "hideWhenEmpty": false,
+                  "values": {
+                    "positief": "Positief advies",
+                    "positief-voorwaarden": "Positief onder voorwaarden",
+                    "negatief": "Negatief advies",
+                    "anders": "Anders"
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "key": "rapportdatum",
+                "title": "Rapportdatum",
+                "value": "doc:tsg.beoordeling.rapportdatum",
+                "displayProperties": {
+                  "type": "date",
+                  "hideWhenEmpty": false,
+                  "format": "DD-MM-YYYY"
+                }
+              }
+            ]
+          ]
+        }
+      },
+      {
+        "type": "fields",
+        "key": "toelatingsadvies",
+        "title": "Toelatingsadvies",
+        "icon": "mdi-file-certificate-outline",
+        "color": "WHITE",
+        "width": 4,
+        "highContrast": false,
+        "isCompact": false,
+        "actions": [],
+        "displayConditions": [
+          {
+            "path": "doc:tsg.advies.uitkomst",
+            "operator": ">",
+            "value": ""
+          }
+        ],
+        "properties": {
+          "columns": [
+            [
+              {
+                "key": "uitkomst",
+                "title": "Advies",
+                "value": "doc:tsg.advies.uitkomst",
+                "displayProperties": {
+                  "type": "enum",
+                  "hideWhenEmpty": false,
+                  "values": {
+                    "positief": "Positief advies",
+                    "positief-voorwaarden": "Positief onder voorwaarden",
+                    "negatief": "Negatief advies",
+                    "anders": "Anders"
+                  }
+                }
+              },
+              {
+                "key": "definitief",
+                "title": "Definitief",
+                "value": "doc:tsg.advies.definitief",
+                "displayProperties": {
+                  "type": "enum",
+                  "hideWhenEmpty": false,
+                  "values": {
+                    "ja": "Ja",
+                    "nee": "Nee"
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "key": "definitief-op",
+                "title": "Definitief op",
+                "value": "doc:tsg.advies.definitiefOp",
+                "displayProperties": {
+                  "type": "date",
+                  "hideWhenEmpty": false,
+                  "format": "DD-MM-YYYY"
+                }
+              },
+              {
+                "key": "samenvatting",
+                "title": "Samenvatting",
+                "value": "doc:tsg.advies.samenvatting",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": false
+                }
+              }
+            ]
+          ]
+        }
+      },
+      {
+        "type": "fields",
+        "key": "besluit",
+        "title": "Toelatingsbesluit van de minister (VWS)",
+        "icon": "mdi-bank",
+        "color": "WHITE",
+        "width": 4,
+        "highContrast": false,
+        "isCompact": false,
+        "actions": [
+          {
+            "name": "Toelatingsbesluit minister (VWS) registreren",
+            "processDefinitionKey": "tsg-toelatingsbesluit-registreren"
+          }
+        ],
+        "displayConditions": [
+          {
+            "path": "doc:tsg.advies.definitief",
+            "operator": ">",
+            "value": ""
+          }
+        ],
+        "properties": {
+          "columns": [
+            [
+              {
+                "key": "uitkomst",
+                "title": "Besluit",
+                "value": "doc:tsg.besluit.uitkomst",
+                "displayProperties": {
+                  "type": "enum",
+                  "hideWhenEmpty": false,
+                  "values": {
+                    "toegelaten": "Toegelaten tot het basispakket",
+                    "toegelaten-voorwaarden": "Toegelaten onder voorwaarden",
+                    "niet-toegelaten": "Niet toegelaten",
+                    "aangehouden": "Aangehouden"
+                  }
+                }
+              },
+              {
+                "key": "datum",
+                "title": "Datum",
+                "value": "doc:tsg.besluit.datum",
+                "displayProperties": {
+                  "type": "date",
+                  "hideWhenEmpty": false,
+                  "format": "DD-MM-YYYY"
+                }
+              }
+            ],
+            [
+              {
+                "key": "toelichting",
+                "title": "Toelichting",
+                "value": "doc:tsg.besluit.toelichting",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": false
+                }
+              }
+            ]
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "caseDefinitionKey": "tsg-instroom",
+    "caseDefinitionVersionTag": "0.0.3",
+    "key": "risicoduiding",
+    "widgetLayout": "BEAUTIFUL",
+    "widgets": [
+      {
+        "type": "fields",
+        "key": "waarden",
+        "title": "Inbreng per partij",
+        "icon": "mdi-account-group",
+        "color": "WHITE",
+        "width": 4,
+        "highContrast": false,
+        "isCompact": false,
+        "actions": [],
+        "displayConditions": [],
+        "properties": {
+          "columns": [
+            [
+              {
+                "key": "meta.sections",
+                "title": "Partijen in de rapid review",
+                "value": "doc:/tsg/rapidReview/partijen",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": true
+                }
+              },
+              {
+                "key": "meta.behandelaar.farma",
+                "title": "Farma BV: behandelaar",
+                "value": "doc:/tsg/partijcontacten/farma/behandelaar",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": true
+                }
+              },
+              {
+                "key": "farma.kostenGesignaleerd",
+                "title": "Kosten: risico gesignaleerd?",
+                "value": "doc:/tsg/secties/farma/criteria/kosten/gesignaleerd",
+                "displayProperties": {
+                  "type": "enum",
+                  "hideWhenEmpty": true,
+                  "values": {
+                    "ja": "Ja",
+                    "nee": "Nee"
+                  }
+                }
+              },
+              {
+                "key": "farma.kostenToelichting",
+                "title": "Kosten: toelichting",
+                "value": "doc:/tsg/secties/farma/criteria/kosten/toelichting",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": true
+                }
+              },
+              {
+                "key": "farma.effectiviteitGesignaleerd",
+                "title": "Effectiviteit (farmacotherapeutisch): risico gesignaleerd?",
+                "value": "doc:/tsg/secties/farma/criteria/effectiviteit/gesignaleerd",
+                "displayProperties": {
+                  "type": "enum",
+                  "hideWhenEmpty": true,
+                  "values": {
+                    "ja": "Ja",
+                    "nee": "Nee"
+                  }
+                }
+              },
+              {
+                "key": "farma.effectiviteitToelichting",
+                "title": "Effectiviteit (farmacotherapeutisch): toelichting",
+                "value": "doc:/tsg/secties/farma/criteria/effectiviteit/toelichting",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": true
+                }
+              },
+              {
+                "key": "farma.gepastGebruikGesignaleerd",
+                "title": "Gepast gebruik: risico gesignaleerd?",
+                "value": "doc:/tsg/secties/farma/criteria/gepastGebruik/gesignaleerd",
+                "displayProperties": {
+                  "type": "enum",
+                  "hideWhenEmpty": true,
+                  "values": {
+                    "ja": "Ja",
+                    "nee": "Nee"
+                  }
+                }
+              },
+              {
+                "key": "farma.gepastGebruikToelichting",
+                "title": "Gepast gebruik: toelichting",
+                "value": "doc:/tsg/secties/farma/criteria/gepastGebruik/toelichting",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": true
+                }
+              },
+              {
+                "key": "farma.marktaspectenGesignaleerd",
+                "title": "Marktaspecten: risico gesignaleerd?",
+                "value": "doc:/tsg/secties/farma/criteria/marktaspecten/gesignaleerd",
+                "displayProperties": {
+                  "type": "enum",
+                  "hideWhenEmpty": true,
+                  "values": {
+                    "ja": "Ja",
+                    "nee": "Nee"
+                  }
+                }
+              },
+              {
+                "key": "farma.marktaspectenToelichting",
+                "title": "Marktaspecten: toelichting",
+                "value": "doc:/tsg/secties/farma/criteria/marktaspecten/toelichting",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": true
+                }
+              },
+              {
+                "key": "farma.standpunt",
+                "title": "Standpunt",
+                "value": "doc:/tsg/secties/farma/standpunt",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": true
+                }
+              },
+              {
+                "key": "farma.aanvullendeGegevens",
+                "title": "Aanvullende gegevens",
+                "value": "doc:/tsg/secties/farma/aanvullendeGegevens",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": true
+                }
+              },
+              {
+                "key": "meta.behandelaar.zn",
+                "title": "Zorgverzekeraars Nederland: behandelaar",
+                "value": "doc:/tsg/partijcontacten/zn/behandelaar",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": true
+                }
+              },
+              {
+                "key": "zn.kostenGesignaleerd",
+                "title": "Kosten: risico gesignaleerd?",
+                "value": "doc:/tsg/secties/zn/criteria/kosten/gesignaleerd",
+                "displayProperties": {
+                  "type": "enum",
+                  "hideWhenEmpty": true,
+                  "values": {
+                    "ja": "Ja",
+                    "nee": "Nee"
+                  }
+                }
+              },
+              {
+                "key": "zn.kostenToelichting",
+                "title": "Kosten: toelichting",
+                "value": "doc:/tsg/secties/zn/criteria/kosten/toelichting",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": true
+                }
+              },
+              {
+                "key": "zn.gepastGebruikGesignaleerd",
+                "title": "Gepast gebruik: risico gesignaleerd?",
+                "value": "doc:/tsg/secties/zn/criteria/gepastGebruik/gesignaleerd",
+                "displayProperties": {
+                  "type": "enum",
+                  "hideWhenEmpty": true,
+                  "values": {
+                    "ja": "Ja",
+                    "nee": "Nee"
+                  }
+                }
+              },
+              {
+                "key": "zn.gepastGebruikToelichting",
+                "title": "Gepast gebruik: toelichting",
+                "value": "doc:/tsg/secties/zn/criteria/gepastGebruik/toelichting",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": true
+                }
+              },
+              {
+                "key": "zn.marktaspectenGesignaleerd",
+                "title": "Marktaspecten: risico gesignaleerd?",
+                "value": "doc:/tsg/secties/zn/criteria/marktaspecten/gesignaleerd",
+                "displayProperties": {
+                  "type": "enum",
+                  "hideWhenEmpty": true,
+                  "values": {
+                    "ja": "Ja",
+                    "nee": "Nee"
+                  }
+                }
+              },
+              {
+                "key": "zn.marktaspectenToelichting",
+                "title": "Marktaspecten: toelichting",
+                "value": "doc:/tsg/secties/zn/criteria/marktaspecten/toelichting",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": true
+                }
+              },
+              {
+                "key": "zn.standpunt",
+                "title": "Standpunt",
+                "value": "doc:/tsg/secties/zn/standpunt",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": true
+                }
+              },
+              {
+                "key": "zn.aanvullendeGegevens",
+                "title": "Aanvullende gegevens",
+                "value": "doc:/tsg/secties/zn/aanvullendeGegevens",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": true
+                }
+              },
+              {
+                "key": "meta.behandelaar.cbg",
+                "title": "CBG-MEB: behandelaar",
+                "value": "doc:/tsg/partijcontacten/cbg/behandelaar",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": true
+                }
+              },
+              {
+                "key": "cbg.effectiviteitGesignaleerd",
+                "title": "Effectiviteit (farmacotherapeutisch): risico gesignaleerd?",
+                "value": "doc:/tsg/secties/cbg/criteria/effectiviteit/gesignaleerd",
+                "displayProperties": {
+                  "type": "enum",
+                  "hideWhenEmpty": true,
+                  "values": {
+                    "ja": "Ja",
+                    "nee": "Nee"
+                  }
+                }
+              },
+              {
+                "key": "cbg.effectiviteitToelichting",
+                "title": "Effectiviteit (farmacotherapeutisch): toelichting",
+                "value": "doc:/tsg/secties/cbg/criteria/effectiviteit/toelichting",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": true
+                }
+              },
+              {
+                "key": "cbg.standpunt",
+                "title": "Standpunt",
+                "value": "doc:/tsg/secties/cbg/standpunt",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": true
+                }
+              },
+              {
+                "key": "cbg.aanvullendeGegevens",
+                "title": "Aanvullende gegevens",
+                "value": "doc:/tsg/secties/cbg/aanvullendeGegevens",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": true
+                }
+              }
+            ],
+            [
+              {
+                "key": "meta.behandelaar.fms",
+                "title": "Beroepsvereniging Neurologie: behandelaar",
+                "value": "doc:/tsg/partijcontacten/fms/behandelaar",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": true
+                }
+              },
+              {
+                "key": "fms.effectiviteitGesignaleerd",
+                "title": "Effectiviteit (farmacotherapeutisch): risico gesignaleerd?",
+                "value": "doc:/tsg/secties/fms/criteria/effectiviteit/gesignaleerd",
+                "displayProperties": {
+                  "type": "enum",
+                  "hideWhenEmpty": true,
+                  "values": {
+                    "ja": "Ja",
+                    "nee": "Nee"
+                  }
+                }
+              },
+              {
+                "key": "fms.effectiviteitToelichting",
+                "title": "Effectiviteit (farmacotherapeutisch): toelichting",
+                "value": "doc:/tsg/secties/fms/criteria/effectiviteit/toelichting",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": true
+                }
+              },
+              {
+                "key": "fms.gepastGebruikGesignaleerd",
+                "title": "Gepast gebruik: risico gesignaleerd?",
+                "value": "doc:/tsg/secties/fms/criteria/gepastGebruik/gesignaleerd",
+                "displayProperties": {
+                  "type": "enum",
+                  "hideWhenEmpty": true,
+                  "values": {
+                    "ja": "Ja",
+                    "nee": "Nee"
+                  }
+                }
+              },
+              {
+                "key": "fms.gepastGebruikToelichting",
+                "title": "Gepast gebruik: toelichting",
+                "value": "doc:/tsg/secties/fms/criteria/gepastGebruik/toelichting",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": true
+                }
+              },
+              {
+                "key": "fms.standpunt",
+                "title": "Standpunt",
+                "value": "doc:/tsg/secties/fms/standpunt",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": true
+                }
+              },
+              {
+                "key": "fms.aanvullendeGegevens",
+                "title": "Aanvullende gegevens",
+                "value": "doc:/tsg/secties/fms/aanvullendeGegevens",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": true
+                }
+              },
+              {
+                "key": "meta.behandelaar.patienten",
+                "title": "Patiëntenvereniging Hoofdpijn: behandelaar",
+                "value": "doc:/tsg/partijcontacten/patienten/behandelaar",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": true
+                }
+              },
+              {
+                "key": "patienten.effectiviteitGesignaleerd",
+                "title": "Effectiviteit (farmacotherapeutisch): risico gesignaleerd?",
+                "value": "doc:/tsg/secties/patienten/criteria/effectiviteit/gesignaleerd",
+                "displayProperties": {
+                  "type": "enum",
+                  "hideWhenEmpty": true,
+                  "values": {
+                    "ja": "Ja",
+                    "nee": "Nee"
+                  }
+                }
+              },
+              {
+                "key": "patienten.effectiviteitToelichting",
+                "title": "Effectiviteit (farmacotherapeutisch): toelichting",
+                "value": "doc:/tsg/secties/patienten/criteria/effectiviteit/toelichting",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": true
+                }
+              },
+              {
+                "key": "patienten.standpunt",
+                "title": "Standpunt",
+                "value": "doc:/tsg/secties/patienten/standpunt",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": true
+                }
+              },
+              {
+                "key": "patienten.aanvullendeGegevens",
+                "title": "Aanvullende gegevens",
+                "value": "doc:/tsg/secties/patienten/aanvullendeGegevens",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": true
+                }
+              },
+              {
+                "key": "meta.behandelaar.ziekenhuizen",
+                "title": "Ziekenhuizen (NVZ/NFU): behandelaar",
+                "value": "doc:/tsg/partijcontacten/ziekenhuizen/behandelaar",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": true
+                }
+              },
+              {
+                "key": "ziekenhuizen.kostenGesignaleerd",
+                "title": "Kosten: risico gesignaleerd?",
+                "value": "doc:/tsg/secties/ziekenhuizen/criteria/kosten/gesignaleerd",
+                "displayProperties": {
+                  "type": "enum",
+                  "hideWhenEmpty": true,
+                  "values": {
+                    "ja": "Ja",
+                    "nee": "Nee"
+                  }
+                }
+              },
+              {
+                "key": "ziekenhuizen.kostenToelichting",
+                "title": "Kosten: toelichting",
+                "value": "doc:/tsg/secties/ziekenhuizen/criteria/kosten/toelichting",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": true
+                }
+              },
+              {
+                "key": "ziekenhuizen.gepastGebruikGesignaleerd",
+                "title": "Gepast gebruik: risico gesignaleerd?",
+                "value": "doc:/tsg/secties/ziekenhuizen/criteria/gepastGebruik/gesignaleerd",
+                "displayProperties": {
+                  "type": "enum",
+                  "hideWhenEmpty": true,
+                  "values": {
+                    "ja": "Ja",
+                    "nee": "Nee"
+                  }
+                }
+              },
+              {
+                "key": "ziekenhuizen.gepastGebruikToelichting",
+                "title": "Gepast gebruik: toelichting",
+                "value": "doc:/tsg/secties/ziekenhuizen/criteria/gepastGebruik/toelichting",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": true
+                }
+              },
+              {
+                "key": "ziekenhuizen.marktaspectenGesignaleerd",
+                "title": "Marktaspecten: risico gesignaleerd?",
+                "value": "doc:/tsg/secties/ziekenhuizen/criteria/marktaspecten/gesignaleerd",
+                "displayProperties": {
+                  "type": "enum",
+                  "hideWhenEmpty": true,
+                  "values": {
+                    "ja": "Ja",
+                    "nee": "Nee"
+                  }
+                }
+              },
+              {
+                "key": "ziekenhuizen.marktaspectenToelichting",
+                "title": "Marktaspecten: toelichting",
+                "value": "doc:/tsg/secties/ziekenhuizen/criteria/marktaspecten/toelichting",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": true
+                }
+              },
+              {
+                "key": "ziekenhuizen.standpunt",
+                "title": "Standpunt",
+                "value": "doc:/tsg/secties/ziekenhuizen/standpunt",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": true
+                }
+              },
+              {
+                "key": "ziekenhuizen.aanvullendeGegevens",
+                "title": "Aanvullende gegevens",
+                "value": "doc:/tsg/secties/ziekenhuizen/aanvullendeGegevens",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": true
+                }
+              }
+            ]
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "caseDefinitionKey": "tsg-instroom",
+    "caseDefinitionVersionTag": "0.0.3",
+    "key": "reviewronde",
+    "widgetLayout": "BEAUTIFUL",
+    "widgets": [
+      {
+        "type": "fields",
+        "key": "waarden-review",
+        "title": "Lopende reviewronde",
+        "icon": "mdi-file-eye-outline",
+        "color": "WHITE",
+        "width": 4,
+        "highContrast": false,
+        "isCompact": false,
+        "actions": [],
+        "displayConditions": [
+          {
+            "path": "doc:tsg.reviewronde.nummer",
+            "operator": ">",
+            "value": ""
+          }
+        ],
+        "properties": {
+          "columns": [
+            [
+              {
+                "key": "meta.instance",
+                "title": "Ronde",
+                "value": "doc:/tsg/reviewronde/nummer",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": true
+                }
+              },
+              {
+                "key": "ronde.onderwerp",
+                "title": "Onderwerp",
+                "value": "doc:/tsg/reviewronde/onderwerp",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": true
+                }
+              },
+              {
+                "key": "meta.volgorde",
+                "title": "Volgorde",
+                "value": "doc:/tsg/reviewronde/volgorde",
+                "displayProperties": {
+                  "type": "enum",
+                  "hideWhenEmpty": true,
+                  "values": {
+                    "parallel": "Parallel",
+                    "sequentieel": "Na elkaar"
+                  }
+                }
+              },
+              {
+                "key": "ronde.deadline",
+                "title": "Deadline",
+                "value": "doc:/tsg/reviewronde/deadline",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": true
+                }
+              },
+              {
+                "key": "meta.sections",
+                "title": "Reviewers",
+                "value": "doc:/tsg/reviewronde/reviewers",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": true
+                }
+              },
+              {
+                "key": "meta.behandelaar.fms",
+                "title": "Beroepsvereniging Neurologie: behandelaar",
+                "value": "doc:/tsg/partijcontacten/fms/behandelaar",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": true
+                }
+              },
+              {
+                "key": "fms.oordeel",
+                "title": "Beroepsvereniging Neurologie: oordeel",
+                "value": "doc:/tsg/reviewronde/secties/fms/oordeel",
+                "displayProperties": {
+                  "type": "enum",
+                  "hideWhenEmpty": true,
+                  "values": {
+                    "akkoord": "Akkoord",
+                    "akkoord-opmerkingen": "Akkoord met opmerkingen",
+                    "niet-akkoord": "Niet akkoord"
+                  }
+                }
+              },
+              {
+                "key": "fms.opmerkingen",
+                "title": "Beroepsvereniging Neurologie: opmerkingen",
+                "value": "doc:/tsg/reviewronde/secties/fms/opmerkingen",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": true
+                }
+              },
+              {
+                "key": "meta.behandelaar.patienten",
+                "title": "Patiëntenvereniging Hoofdpijn: behandelaar",
+                "value": "doc:/tsg/partijcontacten/patienten/behandelaar",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": true
+                }
+              },
+              {
+                "key": "patienten.oordeel",
+                "title": "Patiëntenvereniging Hoofdpijn: oordeel",
+                "value": "doc:/tsg/reviewronde/secties/patienten/oordeel",
+                "displayProperties": {
+                  "type": "enum",
+                  "hideWhenEmpty": true,
+                  "values": {
+                    "akkoord": "Akkoord",
+                    "akkoord-opmerkingen": "Akkoord met opmerkingen",
+                    "niet-akkoord": "Niet akkoord"
+                  }
+                }
+              },
+              {
+                "key": "patienten.opmerkingen",
+                "title": "Patiëntenvereniging Hoofdpijn: opmerkingen",
+                "value": "doc:/tsg/reviewronde/secties/patienten/opmerkingen",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": true
+                }
+              },
+              {
+                "key": "meta.behandelaar.ziekenhuizen",
+                "title": "Ziekenhuizen (NVZ/NFU): behandelaar",
+                "value": "doc:/tsg/partijcontacten/ziekenhuizen/behandelaar",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": true
+                }
+              },
+              {
+                "key": "ziekenhuizen.oordeel",
+                "title": "Ziekenhuizen (NVZ/NFU): oordeel",
+                "value": "doc:/tsg/reviewronde/secties/ziekenhuizen/oordeel",
+                "displayProperties": {
+                  "type": "enum",
+                  "hideWhenEmpty": true,
+                  "values": {
+                    "akkoord": "Akkoord",
+                    "akkoord-opmerkingen": "Akkoord met opmerkingen",
+                    "niet-akkoord": "Niet akkoord"
+                  }
+                }
+              },
+              {
+                "key": "ziekenhuizen.opmerkingen",
+                "title": "Ziekenhuizen (NVZ/NFU): opmerkingen",
+                "value": "doc:/tsg/reviewronde/secties/ziekenhuizen/opmerkingen",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": true
+                }
+              }
+            ],
+            [
+              {
+                "key": "meta.behandelaar.farma",
+                "title": "Farma BV: behandelaar",
+                "value": "doc:/tsg/partijcontacten/farma/behandelaar",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": true
+                }
+              },
+              {
+                "key": "farma.oordeel",
+                "title": "Farma BV: oordeel",
+                "value": "doc:/tsg/reviewronde/secties/farma/oordeel",
+                "displayProperties": {
+                  "type": "enum",
+                  "hideWhenEmpty": true,
+                  "values": {
+                    "akkoord": "Akkoord",
+                    "akkoord-opmerkingen": "Akkoord met opmerkingen",
+                    "niet-akkoord": "Niet akkoord"
+                  }
+                }
+              },
+              {
+                "key": "farma.opmerkingen",
+                "title": "Farma BV: opmerkingen",
+                "value": "doc:/tsg/reviewronde/secties/farma/opmerkingen",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": true
+                }
+              },
+              {
+                "key": "meta.behandelaar.zn",
+                "title": "Zorgverzekeraars Nederland: behandelaar",
+                "value": "doc:/tsg/partijcontacten/zn/behandelaar",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": true
+                }
+              },
+              {
+                "key": "zn.oordeel",
+                "title": "Zorgverzekeraars Nederland: oordeel",
+                "value": "doc:/tsg/reviewronde/secties/zn/oordeel",
+                "displayProperties": {
+                  "type": "enum",
+                  "hideWhenEmpty": true,
+                  "values": {
+                    "akkoord": "Akkoord",
+                    "akkoord-opmerkingen": "Akkoord met opmerkingen",
+                    "niet-akkoord": "Niet akkoord"
+                  }
+                }
+              },
+              {
+                "key": "zn.opmerkingen",
+                "title": "Zorgverzekeraars Nederland: opmerkingen",
+                "value": "doc:/tsg/reviewronde/secties/zn/opmerkingen",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": true
+                }
+              },
+              {
+                "key": "meta.behandelaar.cbg",
+                "title": "CBG-MEB: behandelaar",
+                "value": "doc:/tsg/partijcontacten/cbg/behandelaar",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": true
+                }
+              },
+              {
+                "key": "cbg.oordeel",
+                "title": "CBG-MEB: oordeel",
+                "value": "doc:/tsg/reviewronde/secties/cbg/oordeel",
+                "displayProperties": {
+                  "type": "enum",
+                  "hideWhenEmpty": true,
+                  "values": {
+                    "akkoord": "Akkoord",
+                    "akkoord-opmerkingen": "Akkoord met opmerkingen",
+                    "niet-akkoord": "Niet akkoord"
+                  }
+                }
+              },
+              {
+                "key": "cbg.opmerkingen",
+                "title": "CBG-MEB: opmerkingen",
+                "value": "doc:/tsg/reviewronde/secties/cbg/opmerkingen",
+                "displayProperties": {
+                  "type": "text",
+                  "hideWhenEmpty": true
+                }
+              }
+            ]
+          ]
+        }
+      }
+    ]
+  }
+]

@@ -28,4 +28,10 @@ sealed class FormFinalisationException(
         caseId: String,
         val sections: List<String>,
     ) : FormFinalisationException("Section(s) $sections of case $caseId are not ready")
+
+    /** No open task with the form's task key, or no round running: there is nothing to vaststellen. */
+    class Closed(
+        caseId: String,
+        formKey: String,
+    ) : FormFinalisationException("The form $formKey on case $caseId is closed")
 }

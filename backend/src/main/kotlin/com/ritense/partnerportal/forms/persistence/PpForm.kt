@@ -19,17 +19,29 @@ package com.ritense.partnerportal.forms.persistence
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
 import jakarta.persistence.Id
+import jakarta.persistence.IdClass
 import jakarta.persistence.Table
+import java.io.Serializable
 import java.time.Instant
 import java.util.UUID
 
-/** Readiness lives on `pp_room`, per compartment; finalisation is the whole form's. */
+/**
+ * Readiness lives on `pp_room`, per compartment; finalisation is the whole form's — one row per
+ * form, per instance (round) of it, on a case. A form without rounds has instance `""`.
+ */
 @Entity
 @Table(name = "pp_form")
+@IdClass(PpFormId::class)
 class PpForm(
     @Id
     @Column(name = "case_id", nullable = false)
     val caseId: UUID,
+    @Id
+    @Column(name = "form_key", nullable = false, length = 64)
+    val formKey: String,
+    @Id
+    @Column(name = "instance", nullable = false, length = 64)
+    val instance: String,
     @Column(name = "created_by", nullable = false)
     val createdBy: String,
     @Column(name = "created_on", nullable = false)
@@ -40,3 +52,10 @@ class PpForm(
     @Column(name = "finalised_by", length = 255)
     val finalisedBy: String? = null,
 )
+
+/** Defaulted, because JPA instantiates an id class through its no-argument constructor. */
+data class PpFormId(
+    val caseId: UUID = UUID(0, 0),
+    val formKey: String = "",
+    val instance: String = "",
+) : Serializable

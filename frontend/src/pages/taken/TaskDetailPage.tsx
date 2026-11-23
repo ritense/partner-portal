@@ -107,6 +107,7 @@ export function TaskDetailPage() {
     if (busy) completeLabel = 'taken.detail.completing'
     if (uploading) completeLabel = 'taken.detail.uploading'
     const goBack = () => navigate(origin.to, {state: origin.state})
+    const formTab = task.formTab
 
     const onComplete = async () => {
         const form = formRef.current
@@ -149,6 +150,19 @@ export function TaskDetailPage() {
             </div>
             {meta.length > 0 && <p className="taken-detail__meta">{meta.join(' · ')}</p>}
             {task.beschrijving && <p className="taken-detail__description">{task.beschrijving}</p>}
+            {formTab && (
+                // The task's own form completes it; the collaborative form it is about is on the case.
+                <Button
+                    kind="secondary"
+                    size="md"
+                    className="taken-detail__to-form"
+                    onClick={() =>
+                        navigate(`/dossiers/${task.dossier.id}?tab=${encodeURIComponent(formTab)}`)
+                    }
+                >
+                    {t('taken.detail.toForm')}
+                </Button>
+            )}
             {data.readOnly && task.canClaim && (
                 <ActionableNotification
                     kind="info"
@@ -164,23 +178,7 @@ export function TaskDetailPage() {
                     className="taken-detail__notification"
                 />
             )}
-            {task.sectionTask && (
-                <ActionableNotification
-                    kind="info"
-                    inline
-                    lowContrast
-                    hideCloseButton
-                    hasFocus={false}
-                    title={t('taken.detail.section.title')}
-                    subtitle={t('taken.detail.section.body')}
-                    actionButtonLabel={t('taken.detail.section.open')}
-                    onActionButtonClick={() =>
-                        navigate(`/dossiers/${task.dossier.id}?tab=risicoduiding`)
-                    }
-                    className="taken-detail__notification"
-                />
-            )}
-            {data.readOnly && !task.canClaim && !task.sectionTask && (
+            {data.readOnly && !task.canClaim && (
                 <InlineNotification
                     kind="info"
                     lowContrast
@@ -203,41 +201,39 @@ export function TaskDetailPage() {
                     className="taken-detail__notification"
                 />
             )}
-            {!task.sectionTask && (
-                <div className="taken-detail__card">
-                    {formUsable ? (
-                        <TaskForm
-                            definition={definition!}
-                            readOnly={data.readOnly}
-                            onReady={onFormReady}
-                            fileService={task.canSubmit ? fileService : undefined}
-                        />
-                    ) : (
-                        <ErrorState title={t('taken.detail.formError')} />
-                    )}
-                    {task.canSubmit && formUsable && (
-                        <>
-                            {submitErrorKey && (
-                                <InlineNotification
-                                    kind="error"
-                                    lowContrast
-                                    hideCloseButton
-                                    title={t(submitErrorKey)}
-                                    className="taken-detail__notification"
-                                />
-                            )}
-                            <div className="taken-detail__form-actions">
-                                <Button size="md" onClick={onComplete} disabled={busy}>
-                                    {t(completeLabel)}
-                                </Button>
-                                <Button size="md" kind="secondary" onClick={goBack} disabled={busy}>
-                                    {t('taken.detail.cancel')}
-                                </Button>
-                            </div>
-                        </>
-                    )}
-                </div>
-            )}
+            <div className="taken-detail__card">
+                {formUsable ? (
+                    <TaskForm
+                        definition={definition!}
+                        readOnly={data.readOnly}
+                        onReady={onFormReady}
+                        fileService={task.canSubmit ? fileService : undefined}
+                    />
+                ) : (
+                    <ErrorState title={t('taken.detail.formError')} />
+                )}
+                {task.canSubmit && formUsable && (
+                    <>
+                        {submitErrorKey && (
+                            <InlineNotification
+                                kind="error"
+                                lowContrast
+                                hideCloseButton
+                                title={t(submitErrorKey)}
+                                className="taken-detail__notification"
+                            />
+                        )}
+                        <div className="taken-detail__form-actions">
+                            <Button size="md" onClick={onComplete} disabled={busy}>
+                                {t(completeLabel)}
+                            </Button>
+                            <Button size="md" kind="secondary" onClick={goBack} disabled={busy}>
+                                {t('taken.detail.cancel')}
+                            </Button>
+                        </div>
+                    </>
+                )}
+            </div>
         </div>
     )
 }

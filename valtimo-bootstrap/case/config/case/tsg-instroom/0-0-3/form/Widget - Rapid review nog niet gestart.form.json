@@ -1,0 +1,18 @@
+{
+  "display": "form",
+  "components": [
+    {
+      "type": "htmlelement",
+      "key": "uitleg",
+      "tag": "p",
+      "input": false,
+      "content": "Hier verschijnen de inbreng van partijen, het risicoprofiel en de informatieverzoeken. De rapid review begint na de screening (stap 3), als daar besloten is dat er een rapid review nodig is. Ontbreekt er bij de screening informatie, dan staat het informatieverzoek hier ook.",
+      "attrs": [
+        {
+          "attr": "style",
+          "value": "margin: 0; color: #525252;"
+        }
+      ]
+    }
+  ]
+}

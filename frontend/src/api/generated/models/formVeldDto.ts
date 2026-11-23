@@ -5,6 +5,7 @@
  * OpenAPI spec version: 0.0.0
  */
 import type {FormKolomDto} from './formKolomDto'
+import type {FormOptieDto} from './formOptieDto'
 
 export interface FormVeldDto {
     key: string
@@ -12,4 +13,5 @@ export interface FormVeldDto {
     veldType: string
     pointer: string
     kolommen: FormKolomDto[]
+    opties: FormOptieDto[]
 }

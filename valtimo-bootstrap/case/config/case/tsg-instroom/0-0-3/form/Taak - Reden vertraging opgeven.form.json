@@ -1,0 +1,150 @@
+{
+  "display": "form",
+  "components": [
+    {
+      "key": "html41",
+      "type": "htmlelement",
+      "tag": "div",
+      "input": false,
+      "label": "HTML",
+      "attrs": [
+        {
+          "attr": "",
+          "value": ""
+        }
+      ],
+      "content": "<div class=\"alert alert-info\" style=\"margin-bottom:12px\">De deadline voor de inbreng is verstreken. Leg per partij die nog niet heeft gereageerd de reden en de nieuwe datum vast. De secties blijven open tot de coördinator de inbreng in het partnerportaal vaststelt.</div>",
+      "className": "",
+      "tableView": false,
+      "refreshOnChange": false
+    },
+    {
+      "key": "tsg.vertraging.meldingen",
+      "type": "editgrid",
+      "input": true,
+      "label": "Vertragingen",
+      "tableView": false,
+      "components": [
+        {
+          "key": "partij",
+          "type": "select",
+          "input": true,
+          "label": "Partij",
+          "tableView": true,
+          "validate": {
+            "required": true
+          },
+          "widget": "choicesjs",
+          "dataSrc": "values",
+          "data": {
+            "values": [
+              {
+                "label": "Farma BV",
+                "value": "farma"
+              },
+              {
+                "label": "Beroepsvereniging Neurologie",
+                "value": "fms"
+              },
+              {
+                "label": "Zorgverzekeraars Nederland",
+                "value": "zn"
+              },
+              {
+                "label": "Patiëntenvereniging Hoofdpijn",
+                "value": "patienten"
+              },
+              {
+                "label": "CBG-MEB",
+                "value": "cbg"
+              },
+              {
+                "label": "Ziekenhuizen (NVZ/NFU)",
+                "value": "ziekenhuizen"
+              }
+            ]
+          },
+          "multiple": false
+        },
+        {
+          "key": "reden",
+          "type": "textarea",
+          "input": true,
+          "label": "Reden vertraging",
+          "tableView": true,
+          "validate": {
+            "required": true
+          },
+          "rows": 3,
+          "autoExpand": true
+        },
+        {
+          "key": "nieuweDatum",
+          "type": "datetime",
+          "input": true,
+          "label": "Verwachte nieuwe datum",
+          "tableView": false,
+          "validate": {
+            "required": true
+          },
+          "format": "dd-MM-yyyy",
+          "enableDate": true,
+          "enableTime": false,
+          "datePicker": {
+            "disableWeekdays": false,
+            "disableWeekends": false
+          },
+          "widget": {
+            "mode": "single",
+            "type": "calendar",
+            "format": "dd-MM-yyyy",
+            "locale": "en",
+            "maxDate": null,
+            "minDate": null,
+            "time_24hr": true,
+            "allowInput": false,
+            "enableTime": false,
+            "noCalendar": false,
+            "hourIncrement": 1,
+            "disableWeekdays": false,
+            "disableWeekends": false,
+            "minuteIncrement": 1,
+            "displayInTimezone": "viewer",
+            "useLocaleSettings": false
+          },
+          "enableMaxDateInput": false,
+          "enableMinDateInput": false
+        }
+      ],
+      "rowDrafts": false,
+      "saveRow": "Opslaan",
+      "removeRow": "Annuleren",
+      "addAnother": "Vertraging toevoegen",
+      "templates": {
+        "header": "<div class=\"row\"><div class=\"col-sm-4\"><strong>Partij</strong></div><div class=\"col-sm-6\"><strong>Reden</strong></div></div>",
+        "row": "<div class=\"row\"><div class=\"col-sm-4\">{{ ({\"farma\": \"Farma BV\", \"fms\": \"Beroepsvereniging Neurologie\", \"zn\": \"Zorgverzekeraars Nederland\", \"patienten\": \"Patiëntenvereniging Hoofdpijn\", \"cbg\": \"CBG-MEB\", \"ziekenhuizen\": \"Ziekenhuizen (NVZ/NFU)\"})[row.partij] || row.partij || '' }}</div><div class=\"col-sm-6\">{{ row.reden || '' }}</div><div class=\"col-sm-2\"><div class=\"float-right\" style=\"display:flex;gap:8px;justify-content:flex-end\"><button type=\"button\" class=\"btn btn-default btn-light btn-sm editRow\"><i class=\"{{ iconClass('edit') }}\"></i></button>{% if (!instance.options.readOnly && !instance.disabled) { %}<button type=\"button\" class=\"btn btn-danger btn-sm removeRow\"><i class=\"{{ iconClass('trash') }}\"></i></button>{% } %}</div></div></div>"
+      },
+      "validate": {
+        "required": true
+      },
+      "defaultValue": [
+        {
+          "partij": "zn",
+          "reden": "Het advies van Zorgverzekeraars Nederland is nog niet afgerond.",
+          "nieuweDatum": "2026-12-07T00:00:00+01:00"
+        }
+      ]
+    },
+    {
+      "key": "submit",
+      "type": "button",
+      "input": true,
+      "label": "Afronden",
+      "tableView": false,
+      "customClass": "float-right",
+      "saveOnEnter": false,
+      "showValidations": false,
+      "disableOnInvalid": true
+    }
+  ]
+}

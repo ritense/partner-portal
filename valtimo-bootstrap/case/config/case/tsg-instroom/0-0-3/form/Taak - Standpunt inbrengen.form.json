@@ -1,0 +1,217 @@
+{
+  "display": "form",
+  "components": [
+    {
+      "key": "html90",
+      "type": "htmlelement",
+      "tag": "div",
+      "input": false,
+      "label": "HTML",
+      "attrs": [
+        {
+          "attr": "",
+          "value": ""
+        }
+      ],
+      "content": "<div class=\"alert alert-info\" style=\"margin-bottom:12px\">Geef het standpunt van je partij op de besluitvraag. Als alle standpunten binnen zijn, neemt de besluitvormer het besluit.</div>",
+      "className": "",
+      "tableView": false,
+      "refreshOnChange": false
+    },
+    {
+      "key": "kolommen81",
+      "type": "columns",
+      "input": false,
+      "label": "Columns",
+      "tableView": false,
+      "columns": [
+        {
+          "components": [
+            {
+              "key": "pv.deelnemer.partij",
+              "type": "select",
+              "input": true,
+              "label": "Partij",
+              "tableView": true,
+              "disabled": true,
+              "widget": "choicesjs",
+              "dataSrc": "values",
+              "data": {
+                "values": [
+                  {
+                    "label": "Zorginstituut Nederland",
+                    "value": "zin"
+                  },
+                  {
+                    "label": "Farma BV",
+                    "value": "farma"
+                  },
+                  {
+                    "label": "Beroepsvereniging Neurologie",
+                    "value": "fms"
+                  },
+                  {
+                    "label": "Zorgverzekeraars Nederland",
+                    "value": "zn"
+                  },
+                  {
+                    "label": "Patiëntenvereniging Hoofdpijn",
+                    "value": "patienten"
+                  },
+                  {
+                    "label": "CBG-MEB",
+                    "value": "cbg"
+                  },
+                  {
+                    "label": "Ziekenhuizen (NVZ/NFU)",
+                    "value": "ziekenhuizen"
+                  }
+                ]
+              },
+              "multiple": false
+            }
+          ],
+          "width": 6,
+          "offset": 0,
+          "push": 0,
+          "pull": 0,
+          "size": "md"
+        },
+        {
+          "components": [
+            {
+              "key": "pv.deelnemer.rol",
+              "type": "select",
+              "input": true,
+              "label": "Rol",
+              "tableView": true,
+              "disabled": true,
+              "widget": "choicesjs",
+              "dataSrc": "values",
+              "data": {
+                "values": [
+                  {
+                    "label": "Betrokken bij de uitvoering (R)",
+                    "value": "R"
+                  },
+                  {
+                    "label": "Geraadpleegd voor advies (C)",
+                    "value": "C"
+                  }
+                ]
+              },
+              "multiple": false
+            }
+          ],
+          "width": 6,
+          "offset": 0,
+          "push": 0,
+          "pull": 0,
+          "size": "md"
+        }
+      ]
+    },
+    {
+      "key": "pv.besluitronde.besluitvraag",
+      "type": "textarea",
+      "input": true,
+      "label": "Besluitvraag",
+      "tableView": true,
+      "disabled": true,
+      "rows": 3,
+      "autoExpand": true
+    },
+    {
+      "key": "pv.standpunt.standpunt",
+      "type": "radio",
+      "input": true,
+      "label": "Standpunt",
+      "tableView": true,
+      "validate": {
+        "required": true
+      },
+      "inline": true,
+      "optionsLabelPosition": "right",
+      "values": [
+        {
+          "label": "Voor",
+          "value": "voor",
+          "shortcut": ""
+        },
+        {
+          "label": "Voor, onder voorwaarden",
+          "value": "voor-voorwaarden",
+          "shortcut": ""
+        },
+        {
+          "label": "Tegen",
+          "value": "tegen",
+          "shortcut": ""
+        },
+        {
+          "label": "Onthouding",
+          "value": "onthouding",
+          "shortcut": ""
+        }
+      ],
+      "defaultValue": "voor"
+    },
+    {
+      "key": "pv.standpunt.toelichting",
+      "type": "textarea",
+      "input": true,
+      "label": "Toelichting",
+      "tableView": true,
+      "rows": 3,
+      "autoExpand": true,
+      "defaultValue": "Geen bezwaar tegen de voorgestelde maatregelen."
+    },
+    {
+      "key": "pv.standpunt.partij",
+      "type": "hidden",
+      "input": true,
+      "tableView": false,
+      "label": "pv.standpunt.partij",
+      "clearOnHide": false,
+      "calculateValue": "value = ((data.pv || {}).deelnemer || {}).partij;"
+    },
+    {
+      "key": "pv.standpunt.rol",
+      "type": "hidden",
+      "input": true,
+      "tableView": false,
+      "label": "pv.standpunt.rol",
+      "clearOnHide": false,
+      "calculateValue": "value = ((data.pv || {}).deelnemer || {}).rol;"
+    },
+    {
+      "key": "pv.standpunt.ronde",
+      "type": "hidden",
+      "input": true,
+      "tableView": false,
+      "label": "pv.standpunt.ronde",
+      "clearOnHide": false,
+      "calculateValue": "value = ((data.pv || {}).besluitronde || {}).besluitvraag;"
+    },
+    {
+      "key": "pv.standpunt.datum",
+      "type": "hidden",
+      "input": true,
+      "tableView": false,
+      "label": "pv.standpunt.datum",
+      "clearOnHide": false,
+      "calculateValue": "value = moment().toISOString();"
+    },
+    {
+      "key": "submit",
+      "type": "button",
+      "input": true,
+      "label": "Standpunt indienen",
+      "tableView": false,
+      "customClass": "float-right",
+      "saveOnEnter": false,
+      "showValidations": false,
+      "disableOnInvalid": true
+    }
+  ]
+}

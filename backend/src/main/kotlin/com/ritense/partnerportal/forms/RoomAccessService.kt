@@ -21,8 +21,10 @@ import com.ritense.partnerportal.config.PartnerPortalProperties
 import com.ritense.partnerportal.documents.DocumentSessionService
 import com.ritense.partnerportal.documents.persistence.PpRoom
 import com.ritense.partnerportal.documents.persistence.PpRoomRepository
+import com.ritense.partnerportal.tasks.ALL_TASKS
 import com.ritense.partnerportal.valtimo.ValtimoCaseRow
 import com.ritense.partnerportal.valtimo.ValtimoClient
+import com.ritense.partnerportal.valtimo.ValtimoTask
 import io.github.oshai.kotlinlogging.KotlinLogging
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -46,7 +48,14 @@ class RoomAccessService(
 
         return runCatching {
             val case = access.requireVisible(room.caseId.toString())
-            forCompartment(case, compartmentKey, CurrentUser.username(), CurrentUser.realmRoles(), valtimo.formValues(case.id))
+            forCompartment(
+                case,
+                compartmentKey,
+                CurrentUser.username(),
+                CurrentUser.realmRoles(),
+                values = { valtimo.formValues(case.id, it.tab, it.widget) },
+                openTasks = { valtimo.tasks(ALL_TASKS) },
+            )
         }.onFailure { logger.info { "Refusing a socket on compartment $compartmentKey of room $roomId: ${it.message}" } }
             .getOrDefault(FormAccess.NONE)
     }
@@ -60,19 +69,40 @@ class RoomAccessService(
         accessToken: String,
     ): FormAccess {
         val compartmentKey = room.compartmentKey ?: return FormAccess.WRITE
-        return forCompartment(case, compartmentKey, username, roles, valtimo.formValuesAs(case.id, accessToken))
+        return forCompartment(
+            case,
+            compartmentKey,
+            username,
+            roles,
+            values = { valtimo.formValuesAs(case.id, it.tab, it.widget, accessToken) },
+            openTasks = { valtimo.tasksAs(ALL_TASKS, accessToken) },
+        )
     }
 
+    /**
+     * A room belongs to one instance of one form. Once that instance is no longer the running one,
+     * the room is history, and nobody is let into it any more. Waiting for one's turn is no access
+     * as far as a socket is concerned: the owner has nothing to see yet.
+     */
     private fun forCompartment(
         case: ValtimoCaseRow,
         compartmentKey: String,
         username: String,
         roles: Set<String>,
-        values: JsonNode,
+        values: (FormWidget) -> JsonNode,
+        openTasks: () -> List<ValtimoTask>,
     ): FormAccess {
-        val definition = definitions.forCaseDefinition(props.case.definitionKey)
-        val compartment = definition.compartment(compartmentKey) ?: return FormAccess.NONE
-        return access.accessFor(compartment, access.contextOf(case, definition, values), username, roles) ?: FormAccess.NONE
+        val key = FormRoomKey.parse(compartmentKey)
+        val definition = definitions.form(props.case.definitionKey, key.formKey) ?: return FormAccess.NONE
+        val compartment = definition.compartment(key.compartmentKey) ?: return FormAccess.NONE
+        val widgetValues = values(definition.widget)
+        if (access.instanceOf(definition, widgetValues) != key.instance) return FormAccess.NONE
+
+        val context = access.contextOf(case, definition, widgetValues, key.instance, openTasks())
+        return when (val granted = access.accessFor(compartment, context, username, roles)) {
+            FormAccess.WRITE, FormAccess.READ -> granted
+            else -> FormAccess.NONE
+        }
     }
 
     private companion object {

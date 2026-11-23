@@ -1,77 +1,69 @@
 {
-  "processDefinitionKey": "tsg-instroom",
+  "afgerondeTaken": [
+    {
+      "taak": "screening",
+      "door": "r.dekker@zinl.nl",
+      "antwoorden": {
+        "tsg": {
+          "screening": {
+            "goRapidReview": "ja",
+            "datum": "2026-11-16T09:00:00.000Z",
+            "toelichting": "Gegevens compleet; EMA vraagt nog aanvullende informatie."
+          },
+          "planning": {
+            "prognoseAdvies": "2027-05-01T00:00:00.000Z"
+          }
+        }
+      }
+    },
+    {
+      "start": "tsg-reviewronde/reviewronde-toegevoegd",
+      "door": "r.dekker@zinl.nl",
+      "antwoorden": {
+        "pv": {
+          "ronde": {
+            "onderwerp": "Review conceptrisicoprofiel",
+            "processtap": "rapid-review",
+            "deadline": "2027-01-15T00:00:00.000Z",
+            "reviewers": [
+              "fms",
+              "zn"
+            ],
+            "volgorde": "sequentieel",
+            "documenten": [
+              "risicoprofiel",
+              "rapid-review-rapport"
+            ],
+            "status": "lopend",
+            "gestartOp": "2026-11-16T09:00:00.000Z"
+          }
+        }
+      }
+    }
+  ],
+  "processDefinitionKey": "tsg-instroomproces",
   "request": {
     "definition": "tsg-instroom",
     "caseDefinitionKey": "tsg-instroom",
-    "caseDefinitionVersionTag": "1.0.0",
+    "caseDefinitionVersionTag": "0.0.3",
     "content": {
-      "naam": "Teprotumumab – schildoogziekte",
-      "soort": "Horizonscan",
-      "geneesmiddel": "Teprotumumab",
-      "indicatie": "Schildoogziekte",
-      "werkzameStof": "teprotumumab",
-      "atcCode": "H05BX02",
-      "toedieningsvorm": "Poeder voor concentraat voor oplossing voor infusie",
-      "sterkte": "500 mg",
-      "aanvrager": "Farma BV",
-      "registratiehouder": "Farma BV",
-      "contactpersoon": "J. Jansen",
-      "ingediendOp": "2026-07-01",
-      "doelgroep": "Volwassenen met actieve, matige tot ernstige schildoogziekte",
-      "statusEma": "Aanvullende informatie gevraagd",
-      "verwachtBesluitEc": "2027-02-26",
-      "instroomroute": "Intramuraal",
-      "horizonScan": {"nummer": "HS-2026-0297"},
-      "rapidReview": {"planning": "Gepland, week 50 van 2026", "risicoprofiel": "3 van 3 delen ingediend", "adviesRoute": "Volledige beoordeling", "betrokkenPartijen": ["Farma BV", "Beroepsvereniging Neurologie", "Zorgverzekeraars Nederland", "Patiëntenvereniging Hoofdpijn"]},
-      "kosten": {"aantalPatienten": "Ongeveer 350 per jaar", "budgetimpact": "Circa € 31 miljoen per jaar na drie jaar", "prijs": "Vertrouwelijk, zie prijsafspraak"},
-      "controlActions": [
-        {"actie": "Behandelcentra aanwijzen", "eigenaar": "Beroepsvereniging Neurologie", "status": "Lopend", "deadline": "2026-12-31"},
-        {"actie": "Patiënteninformatie opstellen", "eigenaar": "Patiëntenvereniging Hoofdpijn", "status": "Gepland", "deadline": "2027-03-15"}
-      ],
-      "controlActionsIntern": [
-        {"actie": "Financieel arrangement verkennen", "eigenaar": "Zorginstituut Nederland", "status": "Gepland", "deadline": "2027-02-01"},
-        {"actie": "Standpunt over pakketopname voorbereiden", "eigenaar": "Zorginstituut Nederland", "status": "Lopend", "deadline": "2027-01-20"}
-      ],
-      "startStatus": "aanvullende-informatie",
-      "participants": [
-        "j.jansen@farmabv.nl", "m.devries@neurologie.nl", "s.bakker@zn.nl", "p.willems@hoofdpijnvereniging.nl"
-      ],
-      "betrokkenPartijen": [
-        { "naam": "Farma BV", "rol": "farmaceut" },
-        { "naam": "Beroepsvereniging Neurologie", "rol": "beroepsgroep" },
-        { "naam": "Zorgverzekeraars Nederland", "rol": "zorgverzekeraar" },
-        { "naam": "Patiëntenvereniging Hoofdpijn", "rol": "patiëntenorganisatie" }
-      ],
-      "formConfig": { "sections": ["fms", "zn", "farma", "patienten"], "taken": ["startStopcriteria", "budgetimpact", "patientervaringen"] },
-      "deadlines": {
-        "startStopcriteria": 20,
-        "budgetimpact": 20,
-        "patientervaringen": -5
-      },
-      "secties": {
-        "fms": {
-          "behandelaar": "m.devries@neurologie.nl",
-          "plaatsbepaling": "Alleen bij actieve, matige tot ernstige schildoogziekte in expertisecentra.",
-          "ervaring": "Twee centra hebben ervaring opgedaan via compassionate use.",
-          "aandachtspunten": "Gehoorverlies als bijwerking vraagt audiometrische monitoring."
-        },
-        "zn": {
-          "behandelaar": "s.bakker@zn.nl",
-          "plaatsbepaling": "Intramuraal, via de add-on; concentratie van zorg is voorwaarde.",
-          "uitvoerbaarheid": "Uitvoerbaar zodra de behandelcentra zijn aangewezen.",
-          "aandachtspunten": "Kleine patiëntengroep, hoge kosten per behandeling."
-        },
-        "farma": {
-          "behandelaar": "j.jansen@farmabv.nl",
-          "plaatsbepaling": "Eerste gerichte behandeling voor deze indicatie in Nederland.",
-          "levering": "Toelevering verloopt via één productielocatie; allocatie bij schaarste.",
-          "aandachtspunten": "Het kortingspercentage in de prijsafspraak is bedrijfsvertrouwelijk."
-        },
-        "patienten": {
-          "behandelaar": "p.willems@hoofdpijnvereniging.nl",
-          "plaatsbepaling": "Voor patiënten met ernstige klachten die het dagelijks functioneren raken.",
-          "ervaring": "Achterban noemt vermindering van proptosis als belangrijkste uitkomst.",
-          "aandachtspunten": "Reistijd naar een expertisecentrum is voor velen een drempel."
+      "tsg": {
+        "bron": "horizonscan",
+        "record": {
+          "stofnaam": "teprotumumab",
+          "merknaam": "Teprotumumab",
+          "registratiehouder": "Farma BV",
+          "redenOpname": "nieuw-middel",
+          "hoofdindicatie": "Schildoogziekte",
+          "indicatie": "Volwassenen met actieve, matige tot ernstige schildoogziekte",
+          "setting": "intramuraal",
+          "registratieroute": "centraal",
+          "weesgeneesmiddel": "ja",
+          "verwachtAantalPatienten": 350,
+          "kostenPerPatient": 88600,
+          "totaleKosten": 31010000,
+          "horizonscanId": "HS-2026-0297",
+          "registratiefase": "Aanvullende informatie gevraagd (EMA)"
         }
       }
     }

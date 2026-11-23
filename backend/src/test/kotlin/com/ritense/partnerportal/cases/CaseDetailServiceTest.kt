@@ -37,7 +37,7 @@ class CaseDetailServiceTest {
 
     @BeforeEach
     fun setUp() {
-        service = CaseDetailService(valtimo, props)
+        service = CaseDetailService(valtimo, props, testForms())
         whenever(valtimo.internalStatuses()).thenReturn(
             listOf(ValtimoInternalStatus(key = "beoordeling", title = "Beoordeling", color = "BLUE", order = 1)),
         )

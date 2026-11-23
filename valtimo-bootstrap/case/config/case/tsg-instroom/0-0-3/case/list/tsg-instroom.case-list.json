@@ -1,0 +1,159 @@
+[
+  {
+    "title": "Kenmerk",
+    "key": "kenmerk",
+    "path": "case:sequence",
+    "sortable": true,
+    "order": 0,
+    "exportable": true,
+    "displayType": {
+      "type": "text",
+      "displayTypeParameters": {}
+    }
+  },
+  {
+    "title": "Werkzame stof",
+    "key": "stofnaam",
+    "path": "doc:tsg.record.stofnaam",
+    "sortable": true,
+    "order": 1,
+    "exportable": true,
+    "displayType": {
+      "type": "text",
+      "displayTypeParameters": {}
+    }
+  },
+  {
+    "title": "Merknaam",
+    "key": "merknaam",
+    "path": "doc:tsg.record.merknaam",
+    "sortable": true,
+    "order": 2,
+    "exportable": true,
+    "displayType": {
+      "type": "text",
+      "displayTypeParameters": {}
+    }
+  },
+  {
+    "title": "Bekostigingskader",
+    "key": "setting",
+    "path": "doc:tsg.record.setting",
+    "sortable": true,
+    "order": 3,
+    "exportable": true,
+    "displayType": {
+      "type": "enum",
+      "displayTypeParameters": {
+        "enum": {
+          "intramuraal": "Intramuraal (MSZ)",
+          "extramuraal": "Extramuraal (GVS)"
+        }
+      }
+    }
+  },
+  {
+    "title": "Fabrikant",
+    "key": "registratiehouder",
+    "path": "doc:tsg.record.registratiehouder",
+    "sortable": true,
+    "order": 4,
+    "exportable": true,
+    "displayType": {
+      "type": "text",
+      "displayTypeParameters": {}
+    }
+  },
+  {
+    "title": "Gesignaleerde risico's",
+    "key": "risicos",
+    "path": "doc:tsg.risicoprofiel.gesignaleerdeCriteria",
+    "sortable": true,
+    "order": 5,
+    "exportable": true,
+    "displayType": {
+      "type": "text",
+      "displayTypeParameters": {}
+    }
+  },
+  {
+    "title": "Prognose advies",
+    "key": "prognose",
+    "path": "doc:tsg.planning.prognoseAdvies",
+    "sortable": true,
+    "order": 6,
+    "exportable": true,
+    "displayType": {
+      "type": "date",
+      "displayTypeParameters": {}
+    }
+  },
+  {
+    "title": "Advies",
+    "key": "advies",
+    "path": "doc:tsg.advies.uitkomst",
+    "sortable": true,
+    "order": 7,
+    "exportable": true,
+    "displayType": {
+      "type": "enum",
+      "displayTypeParameters": {
+        "enum": {
+          "positief": "Positief advies",
+          "positief-voorwaarden": "Positief onder voorwaarden",
+          "negatief": "Negatief advies",
+          "anders": "Anders"
+        }
+      }
+    }
+  },
+  {
+    "title": "Betrokken",
+    "key": "participants",
+    "path": "doc:tsg.participants",
+    "sortable": false,
+    "order": 9,
+    "exportable": false,
+    "displayType": {
+      "type": "text",
+      "displayTypeParameters": {}
+    }
+  },
+  {
+    "title": "Status",
+    "key": "status",
+    "path": "case:internalStatus",
+    "sortable": true,
+    "order": 10,
+    "exportable": false,
+    "displayType": {
+      "type": "tags",
+      "displayTypeParameters": {}
+    }
+  },
+  {
+    "title": "Gewijzigd op",
+    "key": "gewijzigd",
+    "path": "case:modifiedOn",
+    "sortable": true,
+    "order": 11,
+    "exportable": true,
+    "displayType": {
+      "type": "date",
+      "displayTypeParameters": {}
+    }
+  },
+  {
+    "title": "Aangemaakt op",
+    "key": "aangemaakt",
+    "path": "case:createdOn",
+    "sortable": true,
+    "order": 8,
+    "exportable": true,
+    "displayType": {
+      "type": "date",
+      "displayTypeParameters": {}
+    },
+    "defaultSort": "DESC"
+  }
+]

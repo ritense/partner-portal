@@ -17,6 +17,8 @@
 package com.ritense.partnerportal.cases
 
 import com.ritense.partnerportal.config.PartnerPortalProperties
+import com.ritense.partnerportal.forms.FormDefinitionLoader
+import tools.jackson.module.kotlin.jacksonObjectMapper
 
 /**
  * The configuration every service test runs against, matching `application.yml` closely enough
@@ -40,7 +42,7 @@ fun testProperties(
             PartnerPortalProperties.Valtimo(
                 baseUrl = "http://localhost:8080",
                 pageSize = 200,
-                taskFilter = "TEAM",
+                taskFilters = listOf("TEAM", "OPEN", "MINE"),
             ),
         case =
             PartnerPortalProperties.Case(
@@ -57,14 +59,11 @@ fun testProperties(
                         modifiedOn = "modifiedOn",
                         participants = "participants",
                     ),
-                formWidget =
-                    PartnerPortalProperties.FormWidget(
-                        tabKey = "risicoduiding",
-                        widgetKey = "waarden",
-                    ),
                 coordinatorRole = "ROLE_ZIN_COORDINATOR",
             ),
-        tasks = PartnerPortalProperties.Tasks(sectionTaskPrefix = "sectie-"),
         documents = PartnerPortalProperties.Documents(editableExtensions = listOf("docx", "html", "txt")),
         participants = participants,
     )
+
+/** The form definitions the backend ships, read from `resources/forms` as at startup. */
+fun testForms(): FormDefinitionLoader = FormDefinitionLoader(jacksonObjectMapper())

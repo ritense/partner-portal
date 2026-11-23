@@ -1,0 +1,129 @@
+{
+  "display": "form",
+  "components": [
+    {
+      "key": "html91",
+      "type": "htmlelement",
+      "tag": "div",
+      "input": false,
+      "label": "HTML",
+      "attrs": [
+        {
+          "attr": "",
+          "value": ""
+        }
+      ],
+      "content": "<div class=\"alert alert-info\" style=\"margin-bottom:12px\">Neem het besluit. De standpunten van de geraadpleegde partijen staan hieronder. De besluitvormingsronde is daarmee afgerond.</div>",
+      "className": "",
+      "tableView": false,
+      "refreshOnChange": false
+    },
+    {
+      "key": "pv.besluitronde.besluitvraag",
+      "type": "textarea",
+      "input": true,
+      "label": "Besluitvraag",
+      "tableView": true,
+      "disabled": true,
+      "rows": 3,
+      "autoExpand": true
+    },
+    {
+      "key": "tsg.standpunten",
+      "type": "hidden",
+      "input": true,
+      "tableView": false,
+      "label": "standpunten",
+      "clearOnHide": false
+    },
+    {
+      "key": "html82",
+      "type": "htmlelement",
+      "tag": "div",
+      "input": false,
+      "label": "HTML",
+      "attrs": [
+        {
+          "attr": "",
+          "value": ""
+        }
+      ],
+      "content": "{% var v = (data.pv && data.pv.besluitronde || {}).besluitvraag; var s = (_.get(data,'tsg.standpunten') || []).filter(function(x){ return x.ronde === v; }); %}{% if (!s.length) { %}<p><em>Er zijn geen partijen geraadpleegd.</em></p>{% } else { %}<table class=\"table table-sm table-striped\"><thead><tr><th>Partij</th><th>Rol</th><th>Standpunt</th><th>Toelichting</th></tr></thead><tbody>{% var pa = {\"zin\": \"Zorginstituut Nederland\", \"farma\": \"Farma BV\", \"fms\": \"Beroepsvereniging Neurologie\", \"zn\": \"Zorgverzekeraars Nederland\", \"patienten\": \"Patiëntenvereniging Hoofdpijn\", \"cbg\": \"CBG-MEB\", \"ziekenhuizen\": \"Ziekenhuizen (NVZ/NFU)\"}, ro = {\"R\": \"Betrokken bij de uitvoering (R)\", \"C\": \"Geraadpleegd voor advies (C)\"}, st = {\"voor\": \"Voor\", \"voor-voorwaarden\": \"Voor, onder voorwaarden\", \"tegen\": \"Tegen\", \"onthouding\": \"Onthouding\"}; %}{% s.forEach(function(x){ %}<tr><td>{{ pa[x.partij] || x.partij }}</td><td>{{ ro[x.rol] || x.rol }}</td><td>{{ st[x.standpunt] || x.standpunt }}</td><td>{{ x.toelichting || '' }}</td></tr>{% }) %}</tbody></table>{% } %}",
+      "className": "",
+      "tableView": false,
+      "refreshOnChange": true
+    },
+    {
+      "key": "pv.besluitronde.besluit",
+      "type": "radio",
+      "input": true,
+      "label": "Besluit",
+      "tableView": true,
+      "validate": {
+        "required": true
+      },
+      "inline": true,
+      "optionsLabelPosition": "right",
+      "values": [
+        {
+          "label": "Aangenomen",
+          "value": "aangenomen",
+          "shortcut": ""
+        },
+        {
+          "label": "Verworpen",
+          "value": "verworpen",
+          "shortcut": ""
+        },
+        {
+          "label": "Aangehouden",
+          "value": "aangehouden",
+          "shortcut": ""
+        }
+      ],
+      "defaultValue": "aangenomen"
+    },
+    {
+      "key": "pv.besluitronde.besluitToelichting",
+      "type": "textarea",
+      "input": true,
+      "label": "Toelichting besluit",
+      "tableView": true,
+      "validate": {
+        "required": true
+      },
+      "rows": 3,
+      "autoExpand": true,
+      "defaultValue": "Besloten conform de standpunten."
+    },
+    {
+      "key": "pv.besluitronde.status",
+      "type": "hidden",
+      "input": true,
+      "tableView": false,
+      "label": "pv.besluitronde.status",
+      "clearOnHide": false,
+      "calculateValue": "value = \"afgerond\";"
+    },
+    {
+      "key": "pv.besluitronde.afgerondOp",
+      "type": "hidden",
+      "input": true,
+      "tableView": false,
+      "label": "pv.besluitronde.afgerondOp",
+      "clearOnHide": false,
+      "calculateValue": "value = moment().toISOString();"
+    },
+    {
+      "key": "submit",
+      "type": "button",
+      "input": true,
+      "label": "Besluit vastleggen",
+      "tableView": false,
+      "customClass": "float-right",
+      "saveOnEnter": false,
+      "showValidations": false,
+      "disableOnInvalid": true
+    }
+  ]
+}

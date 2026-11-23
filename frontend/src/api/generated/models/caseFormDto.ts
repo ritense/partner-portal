@@ -6,9 +6,18 @@
  */
 import type {FormCompartmentDto} from './formCompartmentDto'
 
+/**
+ * instance  which round of the form this is: `""` for a form without rounds, null when the form
+             runs in rounds and none is running now — then `compartments` is empty
+   closed    vastgesteld, or no open Valtimo task for this form: nobody writes in it any more
+ */
 export interface CaseFormDto {
+    key: string
+    titel: string
+    instance?: string
     compartments: FormCompartmentDto[]
     finalisedOn?: string
     finalisedDoor?: string
+    closed: boolean
     mayFinalise: boolean
 }

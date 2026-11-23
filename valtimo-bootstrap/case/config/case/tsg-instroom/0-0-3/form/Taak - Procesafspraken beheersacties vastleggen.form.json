@@ -1,0 +1,71 @@
+{
+  "display": "form",
+  "components": [
+    {
+      "key": "html60",
+      "type": "htmlelement",
+      "tag": "div",
+      "input": false,
+      "label": "HTML",
+      "attrs": [
+        {
+          "attr": "",
+          "value": ""
+        }
+      ],
+      "content": "<div class=\"alert alert-info\" style=\"margin-bottom:12px\">Vat samen hoe de beheersmaatregelen worden gevolgd. Of een maatregel zichtbaar is voor externe partijen, is per maatregel bij de vaststelling bepaald. Samen met de uitkomst van de beoordeling is dit de basis voor het toelatingsadvies.</div>",
+      "className": "",
+      "tableView": false,
+      "refreshOnChange": false
+    },
+    {
+      "key": "tsg.beheersmaatregelen",
+      "type": "hidden",
+      "input": true,
+      "tableView": false,
+      "label": "beheersmaatregelen",
+      "clearOnHide": false
+    },
+    {
+      "key": "html61",
+      "type": "htmlelement",
+      "tag": "div",
+      "input": false,
+      "label": "HTML",
+      "attrs": [
+        {
+          "attr": "",
+          "value": ""
+        }
+      ],
+      "content": "{% var l = _.get(data, 'tsg.beheersmaatregelen') || []; if (!l.length) { %}<p><em>Nog geen beheersmaatregelen.</em></p>{% } else { %}<table class=\"table table-sm table-striped\" style=\"margin-bottom:24px\"><thead><tr><th>Maatregel</th><th>Actiehouder</th><th>Besluitvorming</th><th>Zichtbaar extern</th></tr></thead><tbody>{% l.forEach(function(r) { %}<tr><td>{{ r.titel || '' }}</td><td>{{ ({\"zin\": \"Zorginstituut Nederland\", \"farma\": \"Farma BV\", \"fms\": \"Beroepsvereniging Neurologie\", \"zn\": \"Zorgverzekeraars Nederland\", \"patienten\": \"Patiëntenvereniging Hoofdpijn\", \"cbg\": \"CBG-MEB\", \"ziekenhuizen\": \"Ziekenhuizen (NVZ/NFU)\"})[r.actiehouder] || r.actiehouder || '' }}</td><td>{{ ({\"voorgesteld\": \"Voorgesteld door het Zorginstituut\", \"ter-bespreking\": \"Ter bespreking\", \"rework\": \"Rework\", \"ter-besluitvorming\": \"Ter besluitvorming\", \"vastgesteld\": \"Vastgesteld\", \"afgewezen\": \"Afgewezen\"})[r.besluitStatus] || r.besluitStatus || '' }}</td><td>{{ ({\"ja\": \"Ja\", \"nee\": \"Nee\"})[r.zichtbaarExtern] || r.zichtbaarExtern || '' }}</td></tr>{% }) %}</tbody></table>{% } %}",
+      "className": "",
+      "tableView": false,
+      "refreshOnChange": true
+    },
+    {
+      "key": "tsg.procesafspraken.samenvatting",
+      "type": "textarea",
+      "input": true,
+      "label": "Afspraken",
+      "tableView": true,
+      "validate": {
+        "required": true
+      },
+      "rows": 3,
+      "autoExpand": true,
+      "defaultValue": "De maatregelen worden elk kwartaal aan de triagetafel geëvalueerd; de voortgang is zichtbaar in het partnerportaal."
+    },
+    {
+      "key": "submit",
+      "type": "button",
+      "input": true,
+      "label": "Afronden",
+      "tableView": false,
+      "customClass": "float-right",
+      "saveOnEnter": false,
+      "showValidations": false,
+      "disableOnInvalid": true
+    }
+  ]
+}

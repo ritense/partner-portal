@@ -17,6 +17,7 @@
 package com.ritense.partnerportal.forms
 
 import io.github.oshai.kotlinlogging.KotlinLogging
+import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver
 import org.springframework.stereotype.Component
 import tools.jackson.databind.ObjectMapper
@@ -24,18 +25,35 @@ import tools.jackson.databind.ObjectMapper
 /** Read at startup, not per request: a definition that does not parse is a deployment mistake. */
 @Component
 class FormDefinitionLoader(
-    mapper: ObjectMapper,
+    definitions: List<FormDefinition>,
 ) {
-    private val definitions: Map<String, FormDefinition> =
+    @Autowired
+    constructor(mapper: ObjectMapper) : this(
         PathMatchingResourcePatternResolver()
             .getResources(LOCATION)
             .map { resource -> parse(mapper, resource.filename ?: LOCATION, resource.contentAsByteArray) }
-            .also { loaded -> logger.info { "Loaded form definition(s) for ${loaded.map { it.caseDefinitionKey }}" } }
-            .associateBy { it.caseDefinitionKey }
+            .also { loaded -> logger.info { "Loaded form definition(s) ${loaded.map { "${it.caseDefinitionKey}/${it.key}" }}" } },
+    )
 
-    fun forCaseDefinition(caseDefinitionKey: String): FormDefinition =
-        definitions[caseDefinitionKey]
-            ?: error("No form definition is deployed for case definition $caseDefinitionKey")
+    private val byCase: Map<String, List<FormDefinition>> = definitions.groupBy { it.caseDefinitionKey }
+
+    init {
+        val duplicates =
+            definitions
+                .groupingBy { it.caseDefinitionKey to it.key }
+                .eachCount()
+                .filterValues { it > 1 }
+                .keys
+        check(duplicates.isEmpty()) { "Duplicate form definition(s) $duplicates" }
+    }
+
+    /** Every form of a case definition, in no particular order; empty when it has none. */
+    fun forCase(caseDefinitionKey: String): List<FormDefinition> = byCase[caseDefinitionKey].orEmpty()
+
+    fun form(
+        caseDefinitionKey: String,
+        key: String,
+    ): FormDefinition? = forCase(caseDefinitionKey).firstOrNull { it.key == key }
 
     companion object {
         const val LOCATION = "classpath:forms/*.form.json"

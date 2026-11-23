@@ -6,11 +6,14 @@
  */
 
 /**
- * Risicoduiding: one form per case, assembled from compartments, each its own Yjs room.
+ * Collaborative forms: a case carries one or more (Risicoduiding, Reviewronde, ...), each keyed by
+ `formKey` and assembled from compartments, each its own Yjs room.
 
    veldType  `type` is a Wirespec keyword and cannot be a field name — cf. CaseTabDto's `tabType`
    waarden   field key -> value as text, a String because Wirespec has no map type
-   access    `write`, `read` or `none`; a `none` compartment arrives with no velden and no waarden
+   access    `write`, `read`, `wait` or `none`. `wait` is the owner of a section in a sequential
+             form whose turn has not come (an earlier section is not ready yet): like `none`, it
+             arrives with no velden and no waarden, and its room may not be joined
    baseline  base64 of the room's full `Y.encodeStateAsUpdate`, never a diff
  */
 export interface FormKolomDto {

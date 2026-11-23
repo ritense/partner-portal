@@ -232,17 +232,55 @@ class TaskActionServiceTest {
     private fun staged(resourceId: String) = PpTaskUpload(UUID.fromString(resourceId), "t-1", ME, Instant.EPOCH)
 
     @Test
-    fun `a section task is never submitted or given files through the task API`() {
-        val sectie = ValtimoTask(id = "t-1", caseDocumentId = "case-1", assignee = ME, taskDefinitionKey = "sectie-farma")
-        whenever(tasks.find("t-1")).thenReturn(sectie)
-        whenever(tasks.isSectionTask(sectie)).thenReturn(true)
+    fun `a form's task is submitted through its Valtimo form like any other`() {
+        mySubmittableTask()
+        whenever(tasks.find("t-1"))
+            .thenReturn(ValtimoTask(id = "t-1", caseDocumentId = "case-1", assignee = ME, taskDefinitionKey = "sectie-review"))
 
-        shouldThrow<SectionTaskException> { service.submit("t-1", "{}") }
-        shouldThrow<SectionTaskException> {
-            service.upload("t-1", MockMultipartFile("file", "a.pdf", "application/pdf", byteArrayOf(1)))
-        }
-        verify(valtimo, never()).taskForm(any())
-        verify(valtimo, never()).signUpload(any())
+        service.submit("t-1", """{"toelichting": "x"}""") shouldBe TaskSubmittedDto(caseId = "case-1")
+
+        verify(valtimo).submitTaskForm(eq("pl-1"), eq("case-1"), eq("t-1"), any())
+    }
+
+    @Test
+    fun `a dotted key is a path, so FormIO's nested data reaches Valtimo nested`() {
+        whenever(tasks.find("t-1")).thenReturn(task(assignee = ME))
+        whenever(valtimo.taskForm("t-1")).thenReturn(
+            ValtimoTaskForm(
+                processLinkId = "pl-1",
+                properties =
+                    ValtimoTaskFormProperties(
+                        prefilledForm =
+                            JsonMapper.builder().build().readTree(
+                                """
+                                {"components": [
+                                  {"key": "pv.stap.resultaat", "type": "textarea", "input": true},
+                                  {"key": "pv.stap.bijlagen", "type": "file", "input": true},
+                                  {"key": "tsg.meldingen", "type": "editgrid", "input": true,
+                                   "components": [{"key": "partij", "type": "select", "input": true}]}
+                                ]}
+                                """.trimIndent(),
+                            ),
+                    ),
+            ),
+        )
+        whenever(uploads.findAllByTaskIdAndUsername("t-1", ME)).thenReturn(listOf(staged(RES)))
+
+        service.submit(
+            "t-1",
+            """
+            {"pv": {"stap": {"resultaat": "Aangeleverd", "naam": "niet van deze taak",
+                             "bijlagen": [{"data": {"resourceId": "$RES"}}]}},
+             "tsg": {"meldingen": [{"partij": "zn"}], "andere": "x"}, "partij": "los"}
+            """.trimIndent(),
+        )
+
+        val sent =
+            argumentCaptor<JsonNode>()
+                .also { verify(valtimo).submitTaskForm(eq("pl-1"), eq("case-1"), eq("t-1"), it.capture()) }
+                .firstValue
+        sent.toString() shouldBe
+            """{"pv":{"stap":{"resultaat":"Aangeleverd","bijlagen":[{"data":{"resourceId":"$RES"}}]}},"tsg":{"meldingen":[{"partij":"zn"}]}}"""
     }
 
     @Test

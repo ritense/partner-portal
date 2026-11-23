@@ -1,0 +1,322 @@
+{
+  "display": "form",
+  "components": [
+    {
+      "key": "html58",
+      "type": "htmlelement",
+      "tag": "div",
+      "input": false,
+      "label": "HTML",
+      "attrs": [
+        {
+          "attr": "",
+          "value": ""
+        }
+      ],
+      "content": "<div class=\"alert alert-info\" style=\"margin-bottom:12px\">Bespreek aan de triagetafel welke beheersmaatregelen nodig zijn en wie ze uitvoert. Elke voorgestelde maatregel krijgt een eigen traject: besluit, afspraak met de actiehouder en uitvoering. Je volgt ze op het tabblad <em>Beheersmaatregelen</em>.</div>",
+      "className": "",
+      "tableView": false,
+      "refreshOnChange": false
+    },
+    {
+      "key": "tsg.risicoprofiel.gesignaleerdeCriteria",
+      "type": "textfield",
+      "input": true,
+      "label": "Gesignaleerde risico's",
+      "tableView": true,
+      "disabled": true
+    },
+    {
+      "key": "tsg.risicoprofiel.optiesBeheersacties",
+      "type": "textarea",
+      "input": true,
+      "label": "Opties voor beheersacties (uit de rapid review)",
+      "tableView": true,
+      "disabled": true,
+      "rows": 3,
+      "autoExpand": true
+    },
+    {
+      "key": "kolommen59",
+      "type": "columns",
+      "input": false,
+      "label": "Columns",
+      "tableView": false,
+      "columns": [
+        {
+          "components": [
+            {
+              "key": "tsg.triage.datumOverleg",
+              "type": "datetime",
+              "input": true,
+              "label": "Datum triageoverleg",
+              "tableView": false,
+              "validate": {
+                "required": true
+              },
+              "format": "dd-MM-yyyy",
+              "enableDate": true,
+              "enableTime": false,
+              "datePicker": {
+                "disableWeekdays": false,
+                "disableWeekends": false
+              },
+              "widget": {
+                "mode": "single",
+                "type": "calendar",
+                "format": "dd-MM-yyyy",
+                "locale": "en",
+                "maxDate": null,
+                "minDate": null,
+                "time_24hr": true,
+                "allowInput": false,
+                "enableTime": false,
+                "noCalendar": false,
+                "hourIncrement": 1,
+                "disableWeekdays": false,
+                "disableWeekends": false,
+                "minuteIncrement": 1,
+                "displayInTimezone": "viewer",
+                "useLocaleSettings": false
+              },
+              "enableMaxDateInput": false,
+              "enableMinDateInput": false,
+              "defaultDate": "moment()"
+            }
+          ],
+          "width": 6,
+          "offset": 0,
+          "push": 0,
+          "pull": 0,
+          "size": "md"
+        },
+        {
+          "components": [
+            {
+              "key": "tsg.triage.deelnemers",
+              "type": "select",
+              "input": true,
+              "label": "Deelnemers",
+              "tableView": true,
+              "widget": "choicesjs",
+              "dataSrc": "values",
+              "data": {
+                "values": [
+                  {
+                    "label": "Zorginstituut Nederland",
+                    "value": "zin"
+                  },
+                  {
+                    "label": "Farma BV",
+                    "value": "farma"
+                  },
+                  {
+                    "label": "Beroepsvereniging Neurologie",
+                    "value": "fms"
+                  },
+                  {
+                    "label": "Zorgverzekeraars Nederland",
+                    "value": "zn"
+                  },
+                  {
+                    "label": "Patiëntenvereniging Hoofdpijn",
+                    "value": "patienten"
+                  },
+                  {
+                    "label": "CBG-MEB",
+                    "value": "cbg"
+                  },
+                  {
+                    "label": "Ziekenhuizen (NVZ/NFU)",
+                    "value": "ziekenhuizen"
+                  }
+                ]
+              },
+              "multiple": true,
+              "defaultValue": [
+                "zin",
+                "zn",
+                "ziekenhuizen"
+              ]
+            }
+          ],
+          "width": 6,
+          "offset": 0,
+          "push": 0,
+          "pull": 0,
+          "size": "md"
+        }
+      ]
+    },
+    {
+      "key": "tsg.triage.voorstellen",
+      "type": "editgrid",
+      "input": true,
+      "label": "Voorgestelde beheersmaatregelen",
+      "tableView": false,
+      "components": [
+        {
+          "key": "titel",
+          "type": "textfield",
+          "input": true,
+          "label": "Titel",
+          "tableView": true,
+          "validate": {
+            "required": true
+          }
+        },
+        {
+          "key": "omschrijving",
+          "type": "textarea",
+          "input": true,
+          "label": "Omschrijving",
+          "tableView": true,
+          "rows": 3,
+          "autoExpand": true
+        },
+        {
+          "key": "actiehouder",
+          "type": "select",
+          "input": true,
+          "label": "Actiehouder",
+          "tableView": true,
+          "validate": {
+            "required": true
+          },
+          "widget": "choicesjs",
+          "dataSrc": "values",
+          "data": {
+            "values": [
+              {
+                "label": "Zorginstituut Nederland",
+                "value": "zin"
+              },
+              {
+                "label": "Farma BV",
+                "value": "farma"
+              },
+              {
+                "label": "Beroepsvereniging Neurologie",
+                "value": "fms"
+              },
+              {
+                "label": "Zorgverzekeraars Nederland",
+                "value": "zn"
+              },
+              {
+                "label": "Patiëntenvereniging Hoofdpijn",
+                "value": "patienten"
+              },
+              {
+                "label": "CBG-MEB",
+                "value": "cbg"
+              },
+              {
+                "label": "Ziekenhuizen (NVZ/NFU)",
+                "value": "ziekenhuizen"
+              }
+            ]
+          },
+          "multiple": false
+        },
+        {
+          "key": "voorgesteldDoor",
+          "type": "hidden",
+          "input": true,
+          "tableView": false,
+          "label": "voorgesteldDoor",
+          "clearOnHide": false,
+          "calculateValue": "value = \"triagetafel\";"
+        },
+        {
+          "key": "voorgesteldOp",
+          "type": "hidden",
+          "input": true,
+          "tableView": false,
+          "label": "voorgesteldOp",
+          "clearOnHide": false,
+          "calculateValue": "value = moment().toISOString();"
+        },
+        {
+          "key": "besluitStatus",
+          "type": "hidden",
+          "input": true,
+          "tableView": false,
+          "label": "besluitStatus",
+          "clearOnHide": false,
+          "calculateValue": "value = \"voorgesteld\";"
+        },
+        {
+          "key": "afspraakStatus",
+          "type": "hidden",
+          "input": true,
+          "tableView": false,
+          "label": "afspraakStatus",
+          "clearOnHide": false,
+          "calculateValue": "value = \"nog-niet-gestart\";"
+        },
+        {
+          "key": "uitvoeringStatus",
+          "type": "hidden",
+          "input": true,
+          "tableView": false,
+          "label": "uitvoeringStatus",
+          "clearOnHide": false,
+          "calculateValue": "value = \"nog-te-starten\";"
+        }
+      ],
+      "rowDrafts": false,
+      "saveRow": "Opslaan",
+      "removeRow": "Annuleren",
+      "addAnother": "Maatregel voorstellen",
+      "templates": {
+        "header": "<div class=\"row\"><div class=\"col-sm-6\"><strong>Titel</strong></div><div class=\"col-sm-4\"><strong>Actiehouder</strong></div></div>",
+        "row": "<div class=\"row\"><div class=\"col-sm-6\">{{ row.titel || '' }}</div><div class=\"col-sm-4\">{{ ({\"zin\": \"Zorginstituut Nederland\", \"farma\": \"Farma BV\", \"fms\": \"Beroepsvereniging Neurologie\", \"zn\": \"Zorgverzekeraars Nederland\", \"patienten\": \"Patiëntenvereniging Hoofdpijn\", \"cbg\": \"CBG-MEB\", \"ziekenhuizen\": \"Ziekenhuizen (NVZ/NFU)\"})[row.actiehouder] || row.actiehouder || '' }}</div><div class=\"col-sm-2\"><div class=\"float-right\" style=\"display:flex;gap:8px;justify-content:flex-end\"><button type=\"button\" class=\"btn btn-default btn-light btn-sm editRow\"><i class=\"{{ iconClass('edit') }}\"></i></button>{% if (!instance.options.readOnly && !instance.disabled) { %}<button type=\"button\" class=\"btn btn-danger btn-sm removeRow\"><i class=\"{{ iconClass('trash') }}\"></i></button>{% } %}</div></div></div>"
+      },
+      "defaultValue": [
+        {
+          "titel": "Registratie van behandeluitkomsten",
+          "omschrijving": "Uitkomsten vastleggen in een landelijke registratie.",
+          "actiehouder": "ziekenhuizen",
+          "voorgesteldDoor": "triagetafel",
+          "besluitStatus": "voorgesteld",
+          "afspraakStatus": "nog-niet-gestart",
+          "uitvoeringStatus": "nog-te-starten"
+        },
+        {
+          "titel": "Monitoring van gebruik buiten de indicatie",
+          "omschrijving": "Kwartaalrapportage op basis van declaratiedata.",
+          "actiehouder": "zn",
+          "voorgesteldDoor": "triagetafel",
+          "besluitStatus": "voorgesteld",
+          "afspraakStatus": "nog-niet-gestart",
+          "uitvoeringStatus": "nog-te-starten"
+        }
+      ]
+    },
+    {
+      "key": "tsg.triage.conclusie",
+      "type": "textarea",
+      "input": true,
+      "label": "Conclusie triage",
+      "tableView": true,
+      "validate": {
+        "required": true
+      },
+      "rows": 3,
+      "autoExpand": true,
+      "defaultValue": "Twee beheersmaatregelen voorgesteld; de actiehouders werken ze uit."
+    },
+    {
+      "key": "submit",
+      "type": "button",
+      "input": true,
+      "label": "Afronden",
+      "tableView": false,
+      "customClass": "float-right",
+      "saveOnEnter": false,
+      "showValidations": false,
+      "disableOnInvalid": true
+    }
+  ]
+}

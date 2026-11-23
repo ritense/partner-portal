@@ -30,6 +30,7 @@ import {useCollaborativeForm} from '@/pages/case-detail/useCollaborativeForm'
 
 interface FormCompartmentProps {
     caseId: string
+    formKey: string
     compartment: FormCompartmentDto
     me: CollabUser | undefined
     /** Whether the one comment panel beside the form is currently showing this room's thread. */
@@ -42,6 +43,7 @@ interface FormCompartmentProps {
 /** Nothing is writable before `synced`: Yjs merges the replay rather than replacing it. */
 export function FormCompartment({
     caseId,
+    formKey,
     compartment,
     me,
     discussing,
@@ -76,11 +78,13 @@ export function FormCompartment({
         }
     }, [compartment.waarden])
 
-    useClearReadyOnEdit(caseId, compartment, values, writable, onChanged)
+    useClearReadyOnEdit(caseId, formKey, compartment, values, writable, onChanged)
 
     return (
         <section
-            className={discussing ? 'form-compartment form-compartment--discussing' : 'form-compartment'}
+            className={
+                discussing ? 'form-compartment form-compartment--discussing' : 'form-compartment'
+            }
             // Any field, not just the button: a reader who lands in a section is reading that one.
             onFocusCapture={(event) => {
                 const tag = (event.target as HTMLElement).tagName
@@ -147,6 +151,7 @@ export function FormCompartment({
                     onMark={async () => {
                         await markReady(
                             caseId,
+                            formKey,
                             compartment.key,
                             JSON.stringify(values.toJSON()),
                             baselineOf(doc),
@@ -154,7 +159,7 @@ export function FormCompartment({
                         onChanged()
                     }}
                     onWithdraw={async () => {
-                        await withdrawReady(caseId, compartment.key)
+                        await withdrawReady(caseId, formKey, compartment.key)
                         onChanged()
                     }}
                 />
@@ -166,6 +171,7 @@ export function FormCompartment({
 /** "Gereed" must never outlive the values it was asserted over. Debounced; the server is idempotent. */
 function useClearReadyOnEdit(
     caseId: string,
+    formKey: string,
     compartment: FormCompartmentDto,
     values: Y.Map<unknown> | undefined,
     writable: boolean,
@@ -179,7 +185,7 @@ function useClearReadyOnEdit(
         const onEdit = (_events: unknown, transaction: Y.Transaction) => {
             if (!transaction.local || timer) return
             timer = setTimeout(() => {
-                void withdrawReady(caseId, compartment.key).then(onChanged)
+                void withdrawReady(caseId, formKey, compartment.key).then(onChanged)
             }, CLEAR_READY_DELAY_MS)
         }
 
@@ -188,7 +194,7 @@ function useClearReadyOnEdit(
             values.unobserveDeep(onEdit)
             if (timer) clearTimeout(timer)
         }
-    }, [caseId, compartment, values, writable, onChanged])
+    }, [caseId, formKey, compartment, values, writable, onChanged])
 }
 
 /**
@@ -236,7 +242,9 @@ function seedValue(veld: FormVeldDto, value: unknown): unknown {
         rows.push(
             (Array.isArray(value) ? (value as Record<string, unknown>[]) : []).map((row) => {
                 const entry = new Y.Map<unknown>()
-                veld.kolommen.forEach((kolom) => entry.set(kolom.key, new Y.Text(String(row[kolom.key] ?? ''))))
+                veld.kolommen.forEach((kolom) =>
+                    entry.set(kolom.key, new Y.Text(String(row[kolom.key] ?? ''))),
+                )
                 return entry
             }),
         )

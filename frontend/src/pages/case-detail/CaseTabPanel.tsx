@@ -18,6 +18,7 @@ import type {CaseTabDto} from '@/api/generated/models/caseTabDto'
 import {EmptyState} from '@/components/EmptyState'
 import {DocumentsTab} from '@/pages/case-detail/DocumentsTab'
 import {FormTabPanel} from '@/pages/case-detail/FormTabPanel'
+import {TasksTab} from '@/pages/case-detail/TasksTab'
 import {WidgetsTabPanel} from '@/pages/case-detail/WidgetsTabPanel'
 
 interface CaseTabPanelProps {
@@ -32,8 +33,8 @@ interface CaseTabPanelProps {
  */
 const DOCUMENTS_CONTENT_KEY = 'documents'
 
-// `custom`, because a `formio` tab would need a renderer neither half of this project has.
-const FORM_CONTENT_KEY = 'risicoduiding'
+// A tab the portal adds itself (`tabType: portal`), drawn from the portal's own task API.
+const TASKS_CONTENT_KEY = 'taken'
 
 /**
  * One tab of the case detail screen, dispatched on what Valtimo says it is.
@@ -46,16 +47,19 @@ export function CaseTabPanel({caseId, tab, active}: CaseTabPanelProps) {
     const {t} = useTranslation()
 
     switch (tab.tabType) {
+        // A Valtimo tab carrying a portal form's widget: the backend retypes it and names the form.
+        case 'form':
+            return <FormTabPanel caseId={caseId} formKey={tab.contentKey} />
         case 'widgets':
             return <WidgetsTabPanel caseId={caseId} tabKey={tab.key} active={active} />
+        case 'portal':
+            if (tab.contentKey === TASKS_CONTENT_KEY) {
+                return <TasksTab caseId={caseId} />
+            }
+            return <EmptyState title={t('caseDetail.tabs.unsupported')} />
         case 'standard':
             if (tab.contentKey === DOCUMENTS_CONTENT_KEY) {
                 return <DocumentsTab caseId={caseId} />
-            }
-            return <EmptyState title={t('caseDetail.tabs.unsupported')} />
-        case 'custom':
-            if (tab.contentKey === FORM_CONTENT_KEY) {
-                return <FormTabPanel caseId={caseId} />
             }
             return <EmptyState title={t('caseDetail.tabs.unsupported')} />
         default:

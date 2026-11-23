@@ -2,5 +2,7 @@
   { "key": "farma", "title": "Farma BV", "members": ["j.jansen@farmabv.nl"] },
   { "key": "fms", "title": "Beroepsvereniging Neurologie", "members": ["m.devries@neurologie.nl"] },
   { "key": "zn", "title": "Zorgverzekeraars Nederland", "members": ["s.bakker@zn.nl"] },
-  { "key": "patienten", "title": "Patiëntenvereniging Hoofdpijn", "members": ["p.willems@hoofdpijnvereniging.nl"] }
+  { "key": "patienten", "title": "Patiëntenvereniging Hoofdpijn", "members": ["p.willems@hoofdpijnvereniging.nl"] },
+  { "key": "cbg", "title": "CBG-MEB", "members": ["l.vandijk@cbg-meb.test"] },
+  { "key": "ziekenhuizen", "title": "Ziekenhuizen (NVZ/NFU)", "members": ["h.mulder@ziekenhuizen.test"] }
 ]

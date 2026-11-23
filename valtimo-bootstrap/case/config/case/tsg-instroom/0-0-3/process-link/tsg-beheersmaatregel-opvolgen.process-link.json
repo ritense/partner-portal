@@ -1,0 +1,52 @@
+[
+  {
+    "activityId": "beheersmaatregel-toegevoegd",
+    "activityType": "bpmn:StartEvent:start",
+    "formDefinitionName": "Startformulier - Beheersmaatregel toevoegen",
+    "viewModelEnabled": false,
+    "formDisplayType": "modal",
+    "formSize": "medium",
+    "subtitles": [],
+    "processLinkType": "form"
+  },
+  {
+    "activityId": "besluitvorming-over-maatregel",
+    "activityType": "bpmn:UserTask:create",
+    "formDefinitionName": "Taak - Besluitvorming over maatregel",
+    "viewModelEnabled": false,
+    "formDisplayType": "modal",
+    "formSize": "medium",
+    "subtitles": [],
+    "processLinkType": "form"
+  },
+  {
+    "activityId": "afspraak-met-actiehouder-vastleggen",
+    "activityType": "bpmn:UserTask:create",
+    "formDefinitionName": "Taak - Afspraak met actiehouder vastleggen",
+    "viewModelEnabled": false,
+    "formDisplayType": "modal",
+    "formSize": "medium",
+    "subtitles": [],
+    "processLinkType": "form"
+  },
+  {
+    "activityId": "start-uitvoering-melden",
+    "activityType": "bpmn:UserTask:create",
+    "formDefinitionName": "Taak - Start uitvoering melden",
+    "viewModelEnabled": false,
+    "formDisplayType": "modal",
+    "formSize": "medium",
+    "subtitles": [],
+    "processLinkType": "form"
+  },
+  {
+    "activityId": "afronding-uitvoering-melden",
+    "activityType": "bpmn:UserTask:create",
+    "formDefinitionName": "Taak - Afronding uitvoering melden",
+    "viewModelEnabled": false,
+    "formDisplayType": "modal",
+    "formSize": "medium",
+    "subtitles": [],
+    "processLinkType": "form"
+  }
+]

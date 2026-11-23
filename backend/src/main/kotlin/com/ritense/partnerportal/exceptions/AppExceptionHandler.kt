@@ -20,7 +20,6 @@ import com.ritense.partnerportal.api.generated.model.ErrorResponseDto
 import com.ritense.partnerportal.documents.SeedAlreadyClaimedException
 import com.ritense.partnerportal.documents.VersionAlreadyCommittedException
 import com.ritense.partnerportal.forms.FormFinalisationException
-import com.ritense.partnerportal.tasks.SectionTaskException
 import com.ritense.partnerportal.tasks.TaskAlreadyClaimedException
 import com.ritense.partnerportal.tasks.TaskNotClaimedException
 import com.ritense.partnerportal.tasks.TaskNotFoundException
@@ -114,7 +113,7 @@ class AppExceptionHandler {
             .body(ErrorResponseDto(message = "Someone else committed a version of this document"))
     }
 
-    /** A 409 for both causes: the browser's answer to either is to refetch the form. */
+    /** A 409 for every cause: the browser's answer to each is to refetch the form. */
     @ExceptionHandler(FormFinalisationException::class)
     fun handleFinalisationRefused(exception: FormFinalisationException): ResponseEntity<ErrorResponseDto> {
         logger.info { exception.message }
@@ -122,6 +121,7 @@ class AppExceptionHandler {
             when (exception) {
                 is FormFinalisationException.AlreadyFinalised -> "This form has already been finalised"
                 is FormFinalisationException.NotReady -> "Not every section has been marked ready"
+                is FormFinalisationException.Closed -> "This form has no open task left to complete"
             }
         return ResponseEntity.status(HttpStatus.CONFLICT).body(ErrorResponseDto(message = message))
     }
@@ -213,14 +213,6 @@ class AppExceptionHandler {
     fun handleTaskNotClaimed(exception: TaskNotClaimedException): ResponseEntity<ErrorResponseDto> {
         logger.info { exception.message }
         return ResponseEntity.status(HttpStatus.CONFLICT).body(ErrorResponseDto(message = "Claim the task first"))
-    }
-
-    @ExceptionHandler(SectionTaskException::class)
-    fun handleSectionTask(exception: SectionTaskException): ResponseEntity<ErrorResponseDto> {
-        logger.info { exception.message }
-        return ResponseEntity
-            .status(HttpStatus.CONFLICT)
-            .body(ErrorResponseDto(message = "This task is completed through the Risicoduiding form"))
     }
 
     @ExceptionHandler(TaskSubmissionRefusedException::class)

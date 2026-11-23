@@ -1,0 +1,494 @@
+{
+  "caseDefinitionKey": "tsg-instroom",
+  "key": "risicoduiding",
+  "titel": "Risicoduiding",
+  "widget": {
+    "tab": "risicoduiding",
+    "widget": "waarden"
+  },
+  "taskKey": "sectie-inbreng",
+  "compartments": [
+    {
+      "key": "farma",
+      "titel": "Farma BV",
+      "sectie": "farma",
+      "audience": {
+        "write": [
+          "owner"
+        ],
+        "read": [
+          "role:ROLE_ZIN_COORDINATOR",
+          "role:ROLE_ZIN_TRIAGETAFEL",
+          "role:ROLE_ZIN_MEEKIJKER"
+        ]
+      },
+      "velden": [
+        {
+          "key": "kostenGesignaleerd",
+          "pointer": "/tsg/secties/farma/criteria/kosten/gesignaleerd",
+          "label": "Kosten: risico gesignaleerd?",
+          "type": "keuze",
+          "opties": [
+            {
+              "waarde": "ja",
+              "label": "Ja"
+            },
+            {
+              "waarde": "nee",
+              "label": "Nee"
+            }
+          ]
+        },
+        {
+          "key": "kostenToelichting",
+          "pointer": "/tsg/secties/farma/criteria/kosten/toelichting",
+          "label": "Kosten: toelichting",
+          "type": "textarea"
+        },
+        {
+          "key": "effectiviteitGesignaleerd",
+          "pointer": "/tsg/secties/farma/criteria/effectiviteit/gesignaleerd",
+          "label": "Effectiviteit (farmacotherapeutisch): risico gesignaleerd?",
+          "type": "keuze",
+          "opties": [
+            {
+              "waarde": "ja",
+              "label": "Ja"
+            },
+            {
+              "waarde": "nee",
+              "label": "Nee"
+            }
+          ]
+        },
+        {
+          "key": "effectiviteitToelichting",
+          "pointer": "/tsg/secties/farma/criteria/effectiviteit/toelichting",
+          "label": "Effectiviteit (farmacotherapeutisch): toelichting",
+          "type": "textarea"
+        },
+        {
+          "key": "gepastGebruikGesignaleerd",
+          "pointer": "/tsg/secties/farma/criteria/gepastGebruik/gesignaleerd",
+          "label": "Gepast gebruik: risico gesignaleerd?",
+          "type": "keuze",
+          "opties": [
+            {
+              "waarde": "ja",
+              "label": "Ja"
+            },
+            {
+              "waarde": "nee",
+              "label": "Nee"
+            }
+          ]
+        },
+        {
+          "key": "gepastGebruikToelichting",
+          "pointer": "/tsg/secties/farma/criteria/gepastGebruik/toelichting",
+          "label": "Gepast gebruik: toelichting",
+          "type": "textarea"
+        },
+        {
+          "key": "marktaspectenGesignaleerd",
+          "pointer": "/tsg/secties/farma/criteria/marktaspecten/gesignaleerd",
+          "label": "Marktaspecten: risico gesignaleerd?",
+          "type": "keuze",
+          "opties": [
+            {
+              "waarde": "ja",
+              "label": "Ja"
+            },
+            {
+              "waarde": "nee",
+              "label": "Nee"
+            }
+          ]
+        },
+        {
+          "key": "marktaspectenToelichting",
+          "pointer": "/tsg/secties/farma/criteria/marktaspecten/toelichting",
+          "label": "Marktaspecten: toelichting",
+          "type": "textarea"
+        },
+        {
+          "key": "standpunt",
+          "pointer": "/tsg/secties/farma/standpunt",
+          "label": "Standpunt",
+          "type": "textarea"
+        },
+        {
+          "key": "aanvullendeGegevens",
+          "pointer": "/tsg/secties/farma/aanvullendeGegevens",
+          "label": "Aanvullende gegevens",
+          "type": "textarea"
+        }
+      ]
+    },
+    {
+      "key": "fms",
+      "titel": "Beroepsvereniging Neurologie",
+      "sectie": "fms",
+      "audience": {
+        "write": [
+          "owner"
+        ],
+        "read": [
+          "role:ROLE_ZIN_COORDINATOR",
+          "role:ROLE_ZIN_TRIAGETAFEL",
+          "role:ROLE_ZIN_MEEKIJKER"
+        ]
+      },
+      "velden": [
+        {
+          "key": "effectiviteitGesignaleerd",
+          "pointer": "/tsg/secties/fms/criteria/effectiviteit/gesignaleerd",
+          "label": "Effectiviteit (farmacotherapeutisch): risico gesignaleerd?",
+          "type": "keuze",
+          "opties": [
+            {
+              "waarde": "ja",
+              "label": "Ja"
+            },
+            {
+              "waarde": "nee",
+              "label": "Nee"
+            }
+          ]
+        },
+        {
+          "key": "effectiviteitToelichting",
+          "pointer": "/tsg/secties/fms/criteria/effectiviteit/toelichting",
+          "label": "Effectiviteit (farmacotherapeutisch): toelichting",
+          "type": "textarea"
+        },
+        {
+          "key": "gepastGebruikGesignaleerd",
+          "pointer": "/tsg/secties/fms/criteria/gepastGebruik/gesignaleerd",
+          "label": "Gepast gebruik: risico gesignaleerd?",
+          "type": "keuze",
+          "opties": [
+            {
+              "waarde": "ja",
+              "label": "Ja"
+            },
+            {
+              "waarde": "nee",
+              "label": "Nee"
+            }
+          ]
+        },
+        {
+          "key": "gepastGebruikToelichting",
+          "pointer": "/tsg/secties/fms/criteria/gepastGebruik/toelichting",
+          "label": "Gepast gebruik: toelichting",
+          "type": "textarea"
+        },
+        {
+          "key": "standpunt",
+          "pointer": "/tsg/secties/fms/standpunt",
+          "label": "Standpunt",
+          "type": "textarea"
+        },
+        {
+          "key": "aanvullendeGegevens",
+          "pointer": "/tsg/secties/fms/aanvullendeGegevens",
+          "label": "Aanvullende gegevens",
+          "type": "textarea"
+        }
+      ]
+    },
+    {
+      "key": "zn",
+      "titel": "Zorgverzekeraars Nederland",
+      "sectie": "zn",
+      "audience": {
+        "write": [
+          "owner"
+        ],
+        "read": [
+          "role:ROLE_ZIN_COORDINATOR",
+          "role:ROLE_ZIN_TRIAGETAFEL",
+          "role:ROLE_ZIN_MEEKIJKER"
+        ]
+      },
+      "velden": [
+        {
+          "key": "kostenGesignaleerd",
+          "pointer": "/tsg/secties/zn/criteria/kosten/gesignaleerd",
+          "label": "Kosten: risico gesignaleerd?",
+          "type": "keuze",
+          "opties": [
+            {
+              "waarde": "ja",
+              "label": "Ja"
+            },
+            {
+              "waarde": "nee",
+              "label": "Nee"
+            }
+          ]
+        },
+        {
+          "key": "kostenToelichting",
+          "pointer": "/tsg/secties/zn/criteria/kosten/toelichting",
+          "label": "Kosten: toelichting",
+          "type": "textarea"
+        },
+        {
+          "key": "gepastGebruikGesignaleerd",
+          "pointer": "/tsg/secties/zn/criteria/gepastGebruik/gesignaleerd",
+          "label": "Gepast gebruik: risico gesignaleerd?",
+          "type": "keuze",
+          "opties": [
+            {
+              "waarde": "ja",
+              "label": "Ja"
+            },
+            {
+              "waarde": "nee",
+              "label": "Nee"
+            }
+          ]
+        },
+        {
+          "key": "gepastGebruikToelichting",
+          "pointer": "/tsg/secties/zn/criteria/gepastGebruik/toelichting",
+          "label": "Gepast gebruik: toelichting",
+          "type": "textarea"
+        },
+        {
+          "key": "marktaspectenGesignaleerd",
+          "pointer": "/tsg/secties/zn/criteria/marktaspecten/gesignaleerd",
+          "label": "Marktaspecten: risico gesignaleerd?",
+          "type": "keuze",
+          "opties": [
+            {
+              "waarde": "ja",
+              "label": "Ja"
+            },
+            {
+              "waarde": "nee",
+              "label": "Nee"
+            }
+          ]
+        },
+        {
+          "key": "marktaspectenToelichting",
+          "pointer": "/tsg/secties/zn/criteria/marktaspecten/toelichting",
+          "label": "Marktaspecten: toelichting",
+          "type": "textarea"
+        },
+        {
+          "key": "standpunt",
+          "pointer": "/tsg/secties/zn/standpunt",
+          "label": "Standpunt",
+          "type": "textarea"
+        },
+        {
+          "key": "aanvullendeGegevens",
+          "pointer": "/tsg/secties/zn/aanvullendeGegevens",
+          "label": "Aanvullende gegevens",
+          "type": "textarea"
+        }
+      ]
+    },
+    {
+      "key": "patienten",
+      "titel": "Patiëntenvereniging Hoofdpijn",
+      "sectie": "patienten",
+      "audience": {
+        "write": [
+          "owner"
+        ],
+        "read": [
+          "role:ROLE_ZIN_COORDINATOR",
+          "role:ROLE_ZIN_TRIAGETAFEL",
+          "role:ROLE_ZIN_MEEKIJKER"
+        ]
+      },
+      "velden": [
+        {
+          "key": "effectiviteitGesignaleerd",
+          "pointer": "/tsg/secties/patienten/criteria/effectiviteit/gesignaleerd",
+          "label": "Effectiviteit (farmacotherapeutisch): risico gesignaleerd?",
+          "type": "keuze",
+          "opties": [
+            {
+              "waarde": "ja",
+              "label": "Ja"
+            },
+            {
+              "waarde": "nee",
+              "label": "Nee"
+            }
+          ]
+        },
+        {
+          "key": "effectiviteitToelichting",
+          "pointer": "/tsg/secties/patienten/criteria/effectiviteit/toelichting",
+          "label": "Effectiviteit (farmacotherapeutisch): toelichting",
+          "type": "textarea"
+        },
+        {
+          "key": "standpunt",
+          "pointer": "/tsg/secties/patienten/standpunt",
+          "label": "Standpunt",
+          "type": "textarea"
+        },
+        {
+          "key": "aanvullendeGegevens",
+          "pointer": "/tsg/secties/patienten/aanvullendeGegevens",
+          "label": "Aanvullende gegevens",
+          "type": "textarea"
+        }
+      ]
+    },
+    {
+      "key": "cbg",
+      "titel": "CBG-MEB",
+      "sectie": "cbg",
+      "audience": {
+        "write": [
+          "owner"
+        ],
+        "read": [
+          "role:ROLE_ZIN_COORDINATOR",
+          "role:ROLE_ZIN_TRIAGETAFEL",
+          "role:ROLE_ZIN_MEEKIJKER"
+        ]
+      },
+      "velden": [
+        {
+          "key": "effectiviteitGesignaleerd",
+          "pointer": "/tsg/secties/cbg/criteria/effectiviteit/gesignaleerd",
+          "label": "Effectiviteit (farmacotherapeutisch): risico gesignaleerd?",
+          "type": "keuze",
+          "opties": [
+            {
+              "waarde": "ja",
+              "label": "Ja"
+            },
+            {
+              "waarde": "nee",
+              "label": "Nee"
+            }
+          ]
+        },
+        {
+          "key": "effectiviteitToelichting",
+          "pointer": "/tsg/secties/cbg/criteria/effectiviteit/toelichting",
+          "label": "Effectiviteit (farmacotherapeutisch): toelichting",
+          "type": "textarea"
+        },
+        {
+          "key": "standpunt",
+          "pointer": "/tsg/secties/cbg/standpunt",
+          "label": "Standpunt",
+          "type": "textarea"
+        },
+        {
+          "key": "aanvullendeGegevens",
+          "pointer": "/tsg/secties/cbg/aanvullendeGegevens",
+          "label": "Aanvullende gegevens",
+          "type": "textarea"
+        }
+      ]
+    },
+    {
+      "key": "ziekenhuizen",
+      "titel": "Ziekenhuizen (NVZ/NFU)",
+      "sectie": "ziekenhuizen",
+      "audience": {
+        "write": [
+          "owner"
+        ],
+        "read": [
+          "role:ROLE_ZIN_COORDINATOR",
+          "role:ROLE_ZIN_TRIAGETAFEL",
+          "role:ROLE_ZIN_MEEKIJKER"
+        ]
+      },
+      "velden": [
+        {
+          "key": "kostenGesignaleerd",
+          "pointer": "/tsg/secties/ziekenhuizen/criteria/kosten/gesignaleerd",
+          "label": "Kosten: risico gesignaleerd?",
+          "type": "keuze",
+          "opties": [
+            {
+              "waarde": "ja",
+              "label": "Ja"
+            },
+            {
+              "waarde": "nee",
+              "label": "Nee"
+            }
+          ]
+        },
+        {
+          "key": "kostenToelichting",
+          "pointer": "/tsg/secties/ziekenhuizen/criteria/kosten/toelichting",
+          "label": "Kosten: toelichting",
+          "type": "textarea"
+        },
+        {
+          "key": "gepastGebruikGesignaleerd",
+          "pointer": "/tsg/secties/ziekenhuizen/criteria/gepastGebruik/gesignaleerd",
+          "label": "Gepast gebruik: risico gesignaleerd?",
+          "type": "keuze",
+          "opties": [
+            {
+              "waarde": "ja",
+              "label": "Ja"
+            },
+            {
+              "waarde": "nee",
+              "label": "Nee"
+            }
+          ]
+        },
+        {
+          "key": "gepastGebruikToelichting",
+          "pointer": "/tsg/secties/ziekenhuizen/criteria/gepastGebruik/toelichting",
+          "label": "Gepast gebruik: toelichting",
+          "type": "textarea"
+        },
+        {
+          "key": "marktaspectenGesignaleerd",
+          "pointer": "/tsg/secties/ziekenhuizen/criteria/marktaspecten/gesignaleerd",
+          "label": "Marktaspecten: risico gesignaleerd?",
+          "type": "keuze",
+          "opties": [
+            {
+              "waarde": "ja",
+              "label": "Ja"
+            },
+            {
+              "waarde": "nee",
+              "label": "Nee"
+            }
+          ]
+        },
+        {
+          "key": "marktaspectenToelichting",
+          "pointer": "/tsg/secties/ziekenhuizen/criteria/marktaspecten/toelichting",
+          "label": "Marktaspecten: toelichting",
+          "type": "textarea"
+        },
+        {
+          "key": "standpunt",
+          "pointer": "/tsg/secties/ziekenhuizen/standpunt",
+          "label": "Standpunt",
+          "type": "textarea"
+        },
+        {
+          "key": "aanvullendeGegevens",
+          "pointer": "/tsg/secties/ziekenhuizen/aanvullendeGegevens",
+          "label": "Aanvullende gegevens",
+          "type": "textarea"
+        }
+      ]
+    }
+  ]
+}

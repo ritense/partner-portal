@@ -111,17 +111,38 @@ minutes beforehand and the list of things this build deliberately does not do.
 
 | Login | Organisatie | Team | Dossiers | Open taken |
 |---|---|---|---|---|
-| `j.jansen@farmabv.nl` | Farma BV | `farma` | 3 | 7 (3 secties) |
-| `m.devries@neurologie.nl` | Beroepsvereniging Neurologie | `fms` | 3 | 6 (3 secties) |
-| `s.bakker@zn.nl` | Zorgverzekeraars Nederland | `zn` | 3 | 6 (3 secties) |
-| `p.willems@hoofdpijnvereniging.nl` | Patiëntenvereniging Hoofdpijn | `patienten` | 2 | 4 (2 secties) |
-| `r.dekker@zinl.nl` | Zorginstituut Nederland (coördinator) | — | 4 | 0 |
+| `j.jansen@farmabv.nl` | Farma BV | `farma` | 2 | 1 (Productinformatie aanleveren) |
+| `m.devries@neurologie.nl` | Beroepsvereniging Neurologie | `fms` | 3 | 1 (Plaatsbepaling in de behandelrichtlijn) |
+| `s.bakker@zn.nl` | Zorgverzekeraars Nederland | `zn` | 3 | 0 |
+| `p.willems@hoofdpijnvereniging.nl` | Patiëntenvereniging Hoofdpijn | `patienten` | 1 | 0 |
+| `l.vandijk@cbg-meb.test` | CBG-MEB | `cbg` | 0 | 0 |
+| `h.mulder@ziekenhuizen.test` | Ziekenhuizen (NVZ/NFU) | `ziekenhuizen` | 0 | 0 |
+| `r.dekker@zinl.nl` | Zorginstituut Nederland (coördinator) | — | 4 | 5 (3× Inbreng partijen vaststellen, Reviewronde vaststellen, Check directe toelating) |
 
-Each organisation is a Valtimo team (`valtimo-bootstrap/teams.json`); a task offered to the
-team can be claimed by any of its members. The open-task counts are after a reset; Jansen also
-has one completed task, seeded on Velatrimab. *Secties* are the Risicoduiding section tasks
-(`sectie-*`), assigned to a section's behandelaar and completed by vaststellen of the form; the
-Taken pages list them read-only.
+In Valtimo (http://localhost:4200) `admin` has every right and can see, fill in and complete everything.
+
+Each organisation is a Valtimo team (`valtimo-bootstrap/teams.json`); a task offered to the team can be claimed by any of its members.
+
+The case is `tsg-instroom` from the `tsg-instroom-case` repository: `valtimo-bootstrap/case` is
+generated there by `tools/build.py --zonder-meldingen --zonder-chat --naar <this repo>/valtimo-bootstrap/case`
+(no mail and no Chat tab, because this stack runs a bare Valtimo), and so are the form definitions
+`backend/src/main/resources/forms/tsg-instroom.<formulier>.form.json` (`dist/portaal/`). Do not edit them here.
+
+A party becomes a participant of a case the moment it is involved — in the rapid review, a review
+round, an extra process step, a decision round or as the action holder of a control measure. The
+process then looks it up in the party register, the decision table `tsg-partijen` (contact person
+and e-mail address, which is the login and the behandelaar of its sections), and adds it to
+`participants`. After a reset: Velatrimab and Semaglutide wait for the rapid review input,
+Olaritinib too, and Teprotumumab has a review round running *na elkaar* (first the
+Beroepsvereniging, then Zorgverzekeraars Nederland).
+
+A case can carry several forms of sections, each a tab: **Risicoduiding** (the rapid review input,
+one section per party with only that party's criteria) and **Reviewronde** (one section per
+reviewer; *na elkaar* opens the next section only when the previous one is gereed). Each form has
+one task for the Zorginstituut (*Inbreng partijen vaststellen*, *Reviewronde vaststellen*), which
+vaststellen on the tab completes — or which can be completed in Valtimo or on the portal's task
+page, after which the form is closed. Valtimo shows the same tabs as the values per party. The
+case's **Taken** tab is the portal's own.
 
 Tasks are Valtimo's user tasks, read and acted on through the portal's backend. **Taken** in the
 menu lists the organisation's open tasks and the ones the persona completed; every case has a
@@ -130,7 +151,7 @@ page with its Valtimo FormIO form, read-only until the persona claims it with **
 **Taak afronden** submits the form to Valtimo, which completes the task and writes the answers
 into the case; attachments in the form become ordinary case files, visible on the Documenten tab.
 
-Password for all five: `demo`. The coördinator is on no case's `participants`: they see every case
+Password for all seven: `demo`. The coördinator is on no case's `participants`: they see every case
 of the definition through a second Valtimo role whose permissions carry no condition at all, which
 is why their list is a superset of everyone else's rather than another slice of it.
 

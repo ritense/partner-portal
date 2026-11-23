@@ -99,8 +99,9 @@ class TaskActionService(
 
         val submitted = parseObject(json)
         val data = mapper.createObjectNode()
-        fields.inputs.filter { submitted.has(it) }.forEach { data.set(it, submitted.get(it)) }
-        requireStaged(taskId, fields.files.mapNotNull { data.get(it) })
+        // FormIO nests a dotted key (`tsg.advies.uitkomst`, `pv.stap.bijlagen`), so a key is a path, not a name.
+        fields.inputs.forEach { key -> submitted.atPath(key)?.let { data.putPath(key, it) } }
+        requireStaged(taskId, fields.files.mapNotNull { data.atPath(it) })
 
         val errors =
             try {
@@ -117,7 +118,6 @@ class TaskActionService(
 
     private fun requireMine(taskId: String): ValtimoTask {
         val task = tasks.find(taskId)
-        if (tasks.isSectionTask(task)) throw SectionTaskException(taskId)
         if (task.assignee != CurrentUser.username()) throw TaskNotClaimedException(taskId)
         return task
     }
@@ -160,6 +160,21 @@ class TaskActionService(
     }
 }
 
+private fun JsonNode.atPath(key: String): JsonNode? =
+    key.split('.').fold(this as JsonNode?) { node, segment -> node?.get(segment) }?.takeUnless { it.isMissingNode }
+
+private fun ObjectNode.putPath(
+    key: String,
+    value: JsonNode,
+) {
+    val segments = key.split('.')
+    val parent =
+        segments.dropLast(1).fold(this) { node, segment ->
+            node.get(segment) as? ObjectNode ?: node.putObject(segment)
+        }
+    parent.set(segments.last(), value)
+}
+
 /** The value a FormIO `file` component submits; `data.resourceId` is what Valtimo attaches. */
 data class TaskFileDto(
     val name: String,
@@ -185,6 +200,7 @@ internal data class FormFields(
 ) {
     companion object {
         private const val PREFILL_ONLY = "deadline"
+        private val GRIDS = setOf("editgrid", "datagrid")
 
         fun of(definition: JsonNode?): FormFields {
             val components = mutableListOf<JsonNode>()
@@ -211,6 +227,8 @@ internal data class FormFields(
             }
             if (!node.isObject) return
             if (node.has("key") && node.has("type")) into.add(node)
+            // A grid's rows are one value under the grid's own key; its children's keys are relative to a row.
+            if (node.path("type").asString("") in GRIDS) return
             listOf("components", "columns", "rows").forEach { child -> node.get(child)?.let { collect(it, into) } }
         }
     }

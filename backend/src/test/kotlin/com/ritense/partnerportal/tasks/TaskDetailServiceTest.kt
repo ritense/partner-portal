@@ -16,6 +16,7 @@
 
 package com.ritense.partnerportal.tasks
 
+import com.ritense.partnerportal.cases.testForms
 import com.ritense.partnerportal.cases.testProperties
 import com.ritense.partnerportal.valtimo.ValtimoCaseItem
 import com.ritense.partnerportal.valtimo.ValtimoCaseRow
@@ -41,7 +42,7 @@ import java.time.ZoneId
 class TaskDetailServiceTest {
     private val valtimo: ValtimoClient = mock()
     private val clock = Clock.fixed(Instant.parse("2026-11-17T10:00:00Z"), ZoneId.of("Europe/Amsterdam"))
-    private val service = TaskDetailService(valtimo, testProperties(), clock)
+    private val service = TaskDetailService(valtimo, testProperties(), testForms(), clock)
     private val form = """{"display":"form","components":[{"key":"deadline","defaultValue":"2026-11-10"}]}"""
 
     @BeforeEach
@@ -118,6 +119,21 @@ class TaskDetailServiceTest {
         whenever(valtimo.taskForm("t-open")).thenReturn(null)
 
         service.detail("t-open").formDefinition shouldBe null
+    }
+
+    @Test
+    fun `a form's task carries its Valtimo form and a link to the form's tab`() {
+        val review = ValtimoTask(id = "t-review", caseDocumentId = "case-1", name = "Reviewronde", taskDefinitionKey = "sectie-review")
+        whenever(valtimo.tasks("ALL")).thenReturn(listOf(review))
+        whenever(valtimo.myOpenTasks()).thenReturn(listOf(review))
+        whenever(valtimo.taskForm("t-review")).thenReturn(formLink())
+
+        val detail = service.detail("t-review")
+
+        detail.formDefinition shouldBe form
+        detail.task.canClaim shouldBe true
+        detail.task.formKey shouldBe "reviewronde"
+        detail.task.formTab shouldBe "reviewronde"
     }
 
     private fun formLink() =
