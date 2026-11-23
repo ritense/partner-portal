@@ -2316,13 +2316,7 @@
         "highContrast": false,
         "isCompact": false,
         "actions": [],
-        "displayConditions": [
-          {
-            "path": "doc:tsg.reviewronde.nummer",
-            "operator": ">",
-            "value": ""
-          }
-        ],
+        "displayConditions": [],
         "properties": {
           "columns": [
             [
