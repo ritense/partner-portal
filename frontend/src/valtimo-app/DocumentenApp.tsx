@@ -23,6 +23,7 @@ import {EditorToolbar} from '@/pages/case-detail/EditorToolbar'
 import {documentToHtml} from '@/pages/case-detail/importDocument'
 import type {AppDocument, OpenedDocument} from './api'
 import {AppError, base64ToBytes, get, post} from './api'
+import {PdfView} from './PdfView'
 import {usePolledDoc} from './usePolledDoc'
 
 type Screen = {kind: 'list'} | {kind: 'edit'; document: AppDocument} | {kind: 'preview'; document: AppDocument}
@@ -197,20 +198,13 @@ function EditorScreen({document, onBack}: {document: AppDocument; onBack: () => 
 }
 
 function PreviewScreen({document, onBack}: {document: AppDocument; onBack: () => void}) {
-    const [url, setUrl] = useState<string>()
+    const [pdf, setPdf] = useState<Uint8Array>()
     const [error, setError] = useState<string>()
 
     useEffect(() => {
-        let objectUrl: string | undefined
         get<{pdf: string}>(`/documenten/${document.resourceId}/voorbeeld`)
-            .then((answer) => {
-                objectUrl = URL.createObjectURL(new Blob([base64ToBytes(answer.pdf) as BlobPart], {type: 'application/pdf'}))
-                setUrl(objectUrl)
-            })
+            .then((answer) => setPdf(base64ToBytes(answer.pdf)))
             .catch((e: unknown) => setError(e instanceof Error ? e.message : 'Het voorbeeld kon niet worden gemaakt.'))
-        return () => {
-            if (objectUrl) URL.revokeObjectURL(objectUrl)
-        }
     }, [document.resourceId])
 
     return (
@@ -222,8 +216,8 @@ function PreviewScreen({document, onBack}: {document: AppDocument; onBack: () =>
                 <h2 className="valtimo-app__title">{document.naam}</h2>
             </div>
             {error && <InlineNotification kind="error" title="Voorbeeld" subtitle={error} hideCloseButton lowContrast />}
-            {!error && !url && <SkeletonText paragraph lineCount={6} />}
-            {url && <iframe className="valtimo-app__preview" src={url} title={`Voorbeeld van ${document.naam}`} />}
+            {!error && !pdf && <SkeletonText paragraph lineCount={6} />}
+            {pdf && <PdfView data={pdf} />}
         </div>
     )
 }
