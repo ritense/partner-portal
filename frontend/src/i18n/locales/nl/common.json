@@ -188,7 +188,7 @@
       "presence_one": "{{count}} persoon aan het werk",
       "presence_other": "{{count}} mensen aan het werk",
       "backToDocuments": "Terug naar de documenten van dit dossier",
-      "note": "Wat u typt wordt meteen opgeslagen en is direct zichtbaar voor de andere betrokkenen. Een Word-bestand wordt bij het openen ingelezen met behoud van structuur — koppen, lijsten en vet — maar niet van de opmaak van Word.",
+      "note": "Wat u typt wordt meteen opgeslagen en is direct zichtbaar voor de andere betrokkenen. U kunt Word-bestanden (.docx), webpagina's (.html, .htm) en tekstbestanden (.txt) openen; andere bestandstypen zijn alleen te lezen en te downloaden. Een Word-bestand wordt bij het openen ingelezen met behoud van structuur — koppen, lijsten en vet — maar niet van de opmaak van Word.",
       "importFailed": "Het bestand kon niet worden ingelezen.",
       "errorTitle": "Dit document kon niet worden geopend."
     },

@@ -108,7 +108,10 @@ partnerportal:
         connect-to: ${PP_OBJECT_STORE_CONNECT_TO:127.0.0.1:9000}
     documents:
         # Lowercase, no dot. Anything else is listed as `Alleen lezen` and downloads only.
-        editable-extensions: [docx, doc, odt, html, htm, md, txt, rtf]
+        # Exactly the types the browser can both read into the editor and write back out: a
+        # committed version keeps its document's own file type, so a type we cannot write is
+        # a type we must not let anyone edit.
+        editable-extensions: [docx, html, htm, txt]
     collab:
         # How long a user who has lost access to a case can keep watching people type in one of
         # its documents. An open socket is authorized once, at its handshake; CollabReauthorizer
