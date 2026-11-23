@@ -16,20 +16,18 @@
 
 package com.ritense.partnerportal.documents
 
-import com.ritense.partnerportal.api.generated.endpoint.CommitDocumentVersion
 import com.ritense.partnerportal.api.generated.endpoint.ListDocumentVersions
 import org.springframework.security.access.AccessDeniedException
 import org.springframework.web.bind.annotation.RestController
 import java.util.UUID
 
-interface DocumentVersionApi :
-    ListDocumentVersions.Handler,
-    CommitDocumentVersion.Handler
+interface DocumentVersionApi : ListDocumentVersions.Handler
 
 /**
- * Unlike the upload, both of these fit in the contract: the body is HTML in a JSON field rather
- * than bytes on the wire. A snapshot's bytes are read back through the download endpoint, because
- * a committed version is a file on the case like any other.
+ * Only the list fits in the contract. The commit carries the snapshot's bytes, which Wirespec
+ * cannot express, so it is hand-written in [DocumentVersionBinaryController] on this same path one
+ * method along — Spring resolves the two by method. A snapshot's bytes are read back through the
+ * download endpoint either way, because a committed version is a file on the case like any other.
  */
 @RestController
 class DocumentVersionController(
@@ -37,14 +35,12 @@ class DocumentVersionController(
 ) : DocumentVersionApi {
     override suspend fun listDocumentVersions(request: ListDocumentVersions.Request): ListDocumentVersions.Response<*> =
         ListDocumentVersions.Response200(body = versions.list(documentId(request.path.documentId)))
-
-    override suspend fun commitDocumentVersion(request: CommitDocumentVersion.Request): CommitDocumentVersion.Response<*> =
-        CommitDocumentVersion.Response201(
-            body = versions.commit(documentId(request.path.documentId), request.body.html),
-        )
-
-    /** A document id that is not a UUID names no document, which is the same answer as a refusal. */
-    private fun documentId(raw: String): UUID =
-        runCatching { UUID.fromString(raw) }
-            .getOrElse { throw AccessDeniedException("Document $raw does not exist") }
 }
+
+/**
+ * A document id that is not a UUID names no document, which is the same answer as a refusal.
+ * Shared with the commit, which parses the same path variable out of a hand-written mapping.
+ */
+internal fun documentId(raw: String): UUID =
+    runCatching { UUID.fromString(raw) }
+        .getOrElse { throw AccessDeniedException("Document $raw does not exist") }

@@ -28,7 +28,8 @@ spring:
         multipart:
             # The upload ceiling, matching valtimo-backend's own (docker-compose.yaml) so a file
             # the portal accepts is a file Valtimo will take. Over it is a 413, not a 500 — see
-            # AppExceptionHandler — and the upload modal checks the same number before it sends.
+            # AppExceptionHandler — and the upload and commit modals both check the same number
+            # before they send, the commit against the bytes it has just converted.
             # Spring Boot's defaults are 1MB/10MB, which a scanned PDF passes on its first try.
             max-file-size: ${PP_MAX_UPLOAD_SIZE:25MB}
             max-request-size: ${PP_MAX_UPLOAD_SIZE:25MB}

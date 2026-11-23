@@ -63,17 +63,37 @@ class DocumentVersionServiceTest {
     private val resourceId = "44d42c58-c5e2-47e1-bc20-858b91442571"
     private val documentId = UUID.fromString("2c1e3b8a-1f8a-4f52-9c5f-6e2f0a31bb11")
     private val snapshotId = "5f0a9a1e-1d2b-4c3d-8e4f-7a6b5c4d3e2f"
-    private val html = "<h1>Risicoprofiel</h1><p>Eerste bevinding.</p>"
 
-    private val liveFile =
+    /**
+     * Opaque here on purpose: `PK` is a ZIP's magic, so these stand in for the OOXML the browser
+     * writes for a `.docx`. What the service does with them is store them, unread.
+     */
+    private val bytes = byteArrayOf(0x50, 0x4B, 0x03, 0x04, 0x14, 0x00)
+
+    private fun liveFile(naam: String = "Risicoprofiel medicijn X.docx") =
         CaseDocumentDto(
             resourceId = resourceId,
-            naam = "Risicoprofiel medicijn X.docx",
+            naam = naam,
             editable = true,
             versie = "concept",
             gewijzigdDoor = "j.jansen@farmabv.nl",
             datum = "2026-11-16T15:39:46.840Z",
         )
+
+    /** The name the snapshot was registered under, which is the whole of what this change is about. */
+    private fun committedNameFor(liveName: String): String {
+        whenever(documents.findById(documentId)).thenReturn(Optional.of(document()))
+        whenever(documentList.row(caseId.toString(), resourceId)).thenReturn(liveFile(liveName))
+
+        val committed = service.commit(documentId, bytes)
+
+        val name = argumentCaptor<String>()
+        verify(uploads).store(eq(caseId.toString()), name.capture(), any())
+        // The DTO answers the same string, so the viewer can read a version back without a second
+        // list call.
+        committed.fileName shouldBe name.firstValue
+        return name.firstValue
+    }
 
     private fun snapshot(version: Int = 1) =
         PpDocumentVersion(
@@ -100,7 +120,7 @@ class DocumentVersionServiceTest {
     fun setUp() {
         service = DocumentVersionService(documents, versions, caseDetail, documentList, uploads)
         whenever(caseDetail.requireVisible(caseId.toString())).thenReturn(ValtimoCaseRow(id = caseId.toString()))
-        whenever(documentList.row(caseId.toString(), resourceId)).thenReturn(liveFile)
+        whenever(documentList.row(caseId.toString(), resourceId)).thenReturn(liveFile())
         whenever(uploads.store(eq(caseId.toString()), any(), any())).thenReturn(snapshotId)
         whenever(documents.commitVersion(eq(documentId), any(), any(), any())).thenReturn(1)
         whenever(versions.saveAndFlush(any())).thenAnswer { it.arguments[0] }
@@ -110,26 +130,56 @@ class DocumentVersionServiceTest {
     fun `the first commit is version 1, registered on the case as its own file`() {
         whenever(documents.findById(documentId)).thenReturn(Optional.of(document(committedVersion = 0)))
 
-        val committed = service.commit(documentId, html)
+        val committed = service.commit(documentId, bytes)
 
         committed.version shouldBe 1L
         // A file on the case, which is what makes a committed version visible to an internal user
         // reading the case through Valtimo rather than through the portal.
         committed.resourceId shouldBe snapshotId
         // The name it was just registered under, so the version is readable without a second list.
-        committed.fileName shouldBe "Risicoprofiel medicijn X v1.html"
+        committed.fileName shouldBe "Risicoprofiel medicijn X v1.docx"
+    }
 
-        argumentCaptor<String>().apply {
-            verify(uploads).store(eq(caseId.toString()), capture(), eq(html.toByteArray()))
-            firstValue shouldBe "Risicoprofiel medicijn X v1.html"
-        }
+    @Test
+    fun `a Word document commits as a Word document`() {
+        // The whole point of the change: the dossier's permanent record of a Word document is a
+        // Word document, not the HTML the editor happens to work in.
+        committedNameFor("Risicoprofiel medicijn X.docx") shouldBe "Risicoprofiel medicijn X v1.docx"
+    }
+
+    @Test
+    fun `an HTML document commits as HTML`() {
+        committedNameFor("Toelichting.html") shouldBe "Toelichting v1.html"
+    }
+
+    @Test
+    fun `a text document commits as text`() {
+        committedNameFor("Notitie.txt") shouldBe "Notitie v1.txt"
+    }
+
+    @Test
+    fun `a file with no extension keeps its whole name`() {
+        // Unreachable through the UI — a file with no extension is never editable — but Valtimo
+        // rejects a key with no extension at registration, so the name must not gain a stray dot.
+        committedNameFor("Risicoprofiel") shouldBe "Risicoprofiel v1"
+    }
+
+    @Test
+    fun `the committed bytes are stored unchanged`() {
+        whenever(documents.findById(documentId)).thenReturn(Optional.of(document()))
+
+        service.commit(documentId, bytes)
+
+        // Not a string the service re-encodes: a `.docx` is a ZIP, and any transcoding on this
+        // path would produce a file Word refuses to open.
+        verify(uploads).store(eq(caseId.toString()), any(), eq(bytes))
     }
 
     @Test
     fun `the second commit is version 2`() {
         whenever(documents.findById(documentId)).thenReturn(Optional.of(document(committedVersion = 1)))
 
-        service.commit(documentId, html).version shouldBe 2L
+        service.commit(documentId, bytes).version shouldBe 2L
 
         verify(documents).commitVersion(eq(documentId), eq(2), any(), any())
         argumentCaptor<PpDocumentVersion>().apply {
@@ -154,7 +204,7 @@ class DocumentVersionServiceTest {
             ),
         ).whenever(uploads).store(any(), any(), any())
 
-        val thrown = shouldThrow<RestClientResponseException> { service.commit(documentId, html) }
+        val thrown = shouldThrow<RestClientResponseException> { service.commit(documentId, bytes) }
 
         exceptionHandler.handleValtimoFailure(thrown).statusCode shouldBe HttpStatus.FORBIDDEN
         verify(documents, never()).commitVersion(any(), any(), any(), any())
@@ -166,7 +216,7 @@ class DocumentVersionServiceTest {
         whenever(documents.findById(documentId)).thenReturn(Optional.of(document()))
         whenever(documents.commitVersion(eq(documentId), any(), any(), any())).thenReturn(0)
 
-        val thrown = shouldThrow<VersionAlreadyCommittedException> { service.commit(documentId, html) }
+        val thrown = shouldThrow<VersionAlreadyCommittedException> { service.commit(documentId, bytes) }
 
         exceptionHandler.handleVersionConflict(thrown).statusCode shouldBe HttpStatus.CONFLICT
         verify(versions, never()).saveAndFlush(any())
@@ -177,7 +227,7 @@ class DocumentVersionServiceTest {
         whenever(documents.findById(documentId)).thenReturn(Optional.of(document()))
         whenever(caseDetail.requireVisible(caseId.toString())).thenThrow(AccessDeniedException("denied"))
 
-        shouldThrow<AccessDeniedException> { service.commit(documentId, html) }
+        shouldThrow<AccessDeniedException> { service.commit(documentId, bytes) }
 
         verify(uploads, never()).store(any(), any(), any())
     }

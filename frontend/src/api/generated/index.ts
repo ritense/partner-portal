@@ -28,11 +28,9 @@ import type {
     CaseTasksDto,
     CaseWidgetTabDto,
     CommentReadStateDto,
-    CommitVersionRequestDto,
     CurrentUserDto,
     DocumentSeedClaimDto,
     DocumentSessionDto,
-    DocumentVersionDto,
     DocumentVersionListDto,
     ErrorResponseDto,
     FinaliseFormDto,
@@ -1478,120 +1476,6 @@ export function useListDocumentVersions<
     }
 
     return {...query, queryKey: queryOptions.queryKey}
-}
-
-export type commitDocumentVersionResponse201 = {
-    data: DocumentVersionDto
-    status: 201
-}
-
-export type commitDocumentVersionResponse403 = {
-    data: ErrorResponseDto
-    status: 403
-}
-
-export type commitDocumentVersionResponse409 = {
-    data: ErrorResponseDto
-    status: 409
-}
-
-export type commitDocumentVersionResponse500 = {
-    data: ErrorResponseDto
-    status: 500
-}
-
-export type commitDocumentVersionResponseSuccess = commitDocumentVersionResponse201 & {
-    headers: Headers
-}
-export type commitDocumentVersionResponseError = (
-    | commitDocumentVersionResponse403
-    | commitDocumentVersionResponse409
-    | commitDocumentVersionResponse500
-) & {
-    headers: Headers
-}
-
-export type commitDocumentVersionResponse =
-    | commitDocumentVersionResponseSuccess
-    | commitDocumentVersionResponseError
-
-export const getCommitDocumentVersionUrl = (documentId: string) => {
-    return `/api/v1/documents/${documentId}/versions`
-}
-
-export const commitDocumentVersion = async (
-    documentId: string,
-    commitVersionRequestDto: CommitVersionRequestDto,
-    options?: RequestInit,
-): Promise<commitDocumentVersionResponse> => {
-    return customFetch<commitDocumentVersionResponse>(getCommitDocumentVersionUrl(documentId), {
-        ...options,
-        method: 'POST',
-        headers: {'Content-Type': 'application/json', ...options?.headers},
-        body: JSON.stringify(commitVersionRequestDto),
-    })
-}
-
-export const getCommitDocumentVersionMutationOptions = <
-    TError = ErrorResponseDto,
-    TContext = unknown,
->(options?: {
-    mutation?: UseMutationOptions<
-        Awaited<ReturnType<typeof commitDocumentVersion>>,
-        TError,
-        {documentId: string; data: CommitVersionRequestDto},
-        TContext
-    >
-    request?: SecondParameter<typeof customFetch>
-}): UseMutationOptions<
-    Awaited<ReturnType<typeof commitDocumentVersion>>,
-    TError,
-    {documentId: string; data: CommitVersionRequestDto},
-    TContext
-> => {
-    const mutationKey = ['commitDocumentVersion']
-    const {mutation: mutationOptions, request: requestOptions} = options
-        ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
-            ? options
-            : {...options, mutation: {...options.mutation, mutationKey}}
-        : {mutation: {mutationKey}, request: undefined}
-
-    const mutationFn: MutationFunction<
-        Awaited<ReturnType<typeof commitDocumentVersion>>,
-        {documentId: string; data: CommitVersionRequestDto}
-    > = (props) => {
-        const {documentId, data} = props ?? {}
-
-        return commitDocumentVersion(documentId, data, requestOptions)
-    }
-
-    return {mutationFn, ...mutationOptions}
-}
-
-export type CommitDocumentVersionMutationResult = NonNullable<
-    Awaited<ReturnType<typeof commitDocumentVersion>>
->
-export type CommitDocumentVersionMutationBody = CommitVersionRequestDto
-export type CommitDocumentVersionMutationError = ErrorResponseDto
-
-export const useCommitDocumentVersion = <TError = ErrorResponseDto, TContext = unknown>(
-    options?: {
-        mutation?: UseMutationOptions<
-            Awaited<ReturnType<typeof commitDocumentVersion>>,
-            TError,
-            {documentId: string; data: CommitVersionRequestDto},
-            TContext
-        >
-        request?: SecondParameter<typeof customFetch>
-    },
-    queryClient?: QueryClient,
-): UseMutationResult<
-    Awaited<ReturnType<typeof commitDocumentVersion>>,
-    TError,
-    {documentId: string; data: CommitVersionRequestDto},
-    TContext
-> => {
-    return useMutation(getCommitDocumentVersionMutationOptions(options), queryClient)
 }
 
 export type openDocumentSessionResponse200 = {

@@ -36,9 +36,10 @@ import java.util.UUID
  * snapshot is registered and attached exactly as an upload is, so it appears in `relatedFiles`
  * and to an internal user reading the case through Valtimo's own API.
  *
- * **The HTML comes from the browser**, because the server never parses document content — which
- * is what lets a Kotlin backend relay a CRDT it cannot read. The caller is trusted for the
- * content of a document they can already type into freely, and for nothing else.
+ * **The bytes come from the browser**, because the server never parses document content — which
+ * is what lets a Kotlin backend relay a CRDT it cannot read. The editor serializes itself and
+ * converts the result back out to the document's own file type on the way here. The caller is
+ * trusted for the content of a document they can already type into freely, and for nothing else.
  *
  * **The register and attach run under the committing user's own token**, so a user taken off the
  * case while typing in a not-yet-re-checked room has their commit refused by Valtimo's PBAC.
@@ -79,7 +80,7 @@ class DocumentVersionService(
     @Transactional
     fun commit(
         documentId: UUID,
-        html: String,
+        bytes: ByteArray,
     ): DocumentVersionDto {
         val document = document(documentId)
         val caseId = document.caseId.toString()
@@ -91,7 +92,7 @@ class DocumentVersionService(
         val committedOn = Instant.now()
 
         val name = snapshotName(liveFile.naam, next)
-        val resourceId = uploads.store(caseId, name, html.toByteArray(Charsets.UTF_8))
+        val resourceId = uploads.store(caseId, name, bytes)
 
         if (documents.commitVersion(documentId, next, committedBy, committedOn) == 0) {
             throw VersionAlreadyCommittedException(documentId, next)
@@ -117,13 +118,22 @@ class DocumentVersionService(
     }
 
     /**
-     * `Risicoprofiel medicijn X.docx` → `Risicoprofiel medicijn X v1.html`. HTML because that is
-     * what the bytes are; writing `.docx` back would need an HTML→OOXML converter on the JVM.
+     * `Risicoprofiel medicijn X.docx` → `Risicoprofiel medicijn X v1.docx`. The live file's own
+     * extension, because the browser converted the editor back out to exactly that type: the
+     * dossier's permanent record of a Word document has to be openable as a Word document.
+     *
+     * The extension-less branch is unreachable in practice — a file with no extension is never
+     * editable, so it can never be opened in the editor and never committed — but Valtimo rejects
+     * a key with no extension at registration, so it stays defensive rather than leaning on that.
      */
     private fun snapshotName(
         liveName: String,
         version: Int,
-    ): String = "${liveName.substringBeforeLast('.', liveName)} v$version.html"
+    ): String {
+        val base = liveName.substringBeforeLast('.', liveName)
+        val extension = liveName.substringAfterLast('.', "")
+        return if (extension.isEmpty()) "$base v$version" else "$base v$version.$extension"
+    }
 
     /** A compartment room is refused like an invisible case: telling them apart confirms which ids exist. */
     private fun document(documentId: UUID): PpRoom =
