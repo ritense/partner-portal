@@ -18,6 +18,7 @@ package com.ritense.partnerportal.documents
 
 import com.ritense.partnerportal.api.generated.model.CaseDocumentDto
 import com.ritense.partnerportal.cases.CaseDetailService
+import com.ritense.partnerportal.documents.pdf.GotenbergClient
 import com.ritense.partnerportal.documents.persistence.PpDocumentVersion
 import com.ritense.partnerportal.documents.persistence.PpDocumentVersionRepository
 import com.ritense.partnerportal.documents.persistence.PpRoom
@@ -56,6 +57,7 @@ class DocumentVersionServiceTest {
     private val caseDetail: CaseDetailService = mock()
     private val documentList: DocumentListService = mock()
     private val uploads: DocumentUploadService = mock()
+    private val gotenberg: GotenbergClient = mock()
     private val exceptionHandler = AppExceptionHandler()
     private lateinit var service: DocumentVersionService
 
@@ -88,7 +90,7 @@ class DocumentVersionServiceTest {
 
     @BeforeEach
     fun setUp() {
-        service = DocumentVersionService(documents, versions, caseDetail, documentList, uploads)
+        service = DocumentVersionService(documents, versions, caseDetail, documentList, uploads, gotenberg)
         whenever(caseDetail.requireVisible(caseId.toString())).thenReturn(ValtimoCaseRow(id = caseId.toString()))
         whenever(documentList.row(caseId.toString(), resourceId)).thenReturn(liveFile)
         whenever(uploads.store(eq(caseId.toString()), any(), any())).thenReturn(snapshotId)
@@ -111,6 +113,31 @@ class DocumentVersionServiceTest {
             verify(uploads).store(eq(caseId.toString()), capture(), eq(html.toByteArray()))
             firstValue shouldBe "Risicoprofiel medicijn X v1.html"
         }
+    }
+
+    @Test
+    fun `with Gotenberg, the version is also stored as PDF A beside the HTML`() {
+        whenever(documents.findById(documentId)).thenReturn(Optional.of(document(committedVersion = 0)))
+        whenever(gotenberg.enabled).thenReturn(true)
+        val pdf = "%PDF-1.7".toByteArray()
+        whenever(gotenberg.htmlToPdfA(html)).thenReturn(pdf)
+
+        service.commit(documentId, html).resourceId shouldBe snapshotId
+
+        verify(uploads).store(eq(caseId.toString()), eq("Risicoprofiel medicijn X v1.html"), eq(html.toByteArray()))
+        verify(uploads).store(eq(caseId.toString()), eq("Risicoprofiel medicijn X v1.pdf"), eq(pdf))
+    }
+
+    @Test
+    fun `a failing Gotenberg costs the PDF and not the version`() {
+        whenever(documents.findById(documentId)).thenReturn(Optional.of(document(committedVersion = 0)))
+        whenever(gotenberg.enabled).thenReturn(true)
+        whenever(gotenberg.htmlToPdfA(html)).thenThrow(IllegalStateException("Gotenberg returned no PDF"))
+
+        service.commit(documentId, html).version shouldBe 1L
+
+        verify(versions).saveAndFlush(any())
+        verify(uploads, never()).store(any(), eq("Risicoprofiel medicijn X v1.pdf"), any())
     }
 
     @Test

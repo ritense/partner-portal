@@ -102,7 +102,9 @@
       "errorTitle": "De documenten konden niet worden opgehaald.",
       "download": "{{naam}} downloaden",
       "downloadStored": "Opgeslagen bestand downloaden",
-      "downloadError": "Het bestand kon niet worden gedownload."
+      "downloadError": "Het bestand kon niet worden gedownload.",
+      "preview": "{{naam}} als PDF bekijken",
+      "previewError": "Het voorbeeld kon niet worden gemaakt."
     },
     "risicoduiding": {
       "title": "Risicoduiding",

@@ -20,6 +20,7 @@ import com.ritense.partnerportal.api.generated.model.DocumentVersionDto
 import com.ritense.partnerportal.api.generated.model.DocumentVersionListDto
 import com.ritense.partnerportal.cases.CaseDetailService
 import com.ritense.partnerportal.config.CurrentUser
+import com.ritense.partnerportal.documents.pdf.GotenbergClient
 import com.ritense.partnerportal.documents.persistence.PpDocumentVersion
 import com.ritense.partnerportal.documents.persistence.PpDocumentVersionRepository
 import com.ritense.partnerportal.documents.persistence.PpRoom
@@ -51,6 +52,7 @@ class DocumentVersionService(
     private val caseDetail: CaseDetailService,
     private val documentList: DocumentListService,
     private val uploads: DocumentUploadService,
+    private val gotenberg: GotenbergClient,
 ) {
     @Transactional(readOnly = true)
     fun list(documentId: UUID): DocumentVersionListDto {
@@ -99,7 +101,23 @@ class DocumentVersionService(
             )
 
         logger.info { "Committed version $next of document $documentId as resource $resourceId" }
+        storePdfA(caseId, liveFile.naam, next, html)
         return saved.toDto()
+    }
+
+    /**
+     * The same version as PDF/A, the copy nobody edits (A55). Best effort and after the rows: the
+     * HTML is the version, so a Gotenberg that is down or slow costs the PDF and nothing else.
+     */
+    private fun storePdfA(
+        caseId: String,
+        liveName: String,
+        version: Int,
+        html: String,
+    ) {
+        if (!gotenberg.enabled) return
+        runCatching { uploads.store(caseId, snapshotName(liveName, version, "pdf"), gotenberg.htmlToPdfA(html)) }
+            .onFailure { logger.warn(it) { "No PDF/A for version $version of '$liveName': ${it.message}" } }
     }
 
     /**
@@ -109,7 +127,8 @@ class DocumentVersionService(
     private fun snapshotName(
         liveName: String,
         version: Int,
-    ): String = "${liveName.substringBeforeLast('.', liveName)} v$version.html"
+        extension: String = "html",
+    ): String = "${liveName.substringBeforeLast('.', liveName)} v$version.$extension"
 
     /** A compartment room is refused like an invisible case: telling them apart confirms which ids exist. */
     private fun document(documentId: UUID): PpRoom =

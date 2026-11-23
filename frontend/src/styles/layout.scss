@@ -661,15 +661,17 @@
     padding: 2.5rem 0;
   }
 
-  // Headerless trailing column, sized to its icon button so it never steals width from the name.
+  // Headerless trailing column, sized to its icon buttons so it never steals width from the name.
   // Carbon sets `padding-inline: 1rem` on `.cds--data-table td`, which outranks a bare class and
   // is why this has to name the element it overrides. Dropping that padding is worth 32px, and
   // the column is the table's right edge so the button keeps its breathing room regardless.
   .cds--data-table td.documents-tab__actions,
   .cds--data-table th.documents-tab__actions {
-    width: 3rem;
+    // two icon buttons: preview as PDF, download
+    width: 5rem;
     padding-inline: 0;
     text-align: right;
+    white-space: nowrap;
   }
 
   // The open tooltip must not eat the click that opened it.

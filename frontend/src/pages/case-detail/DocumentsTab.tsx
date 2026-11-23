@@ -31,8 +31,8 @@ import {
     TableRow,
     Tag,
 } from '@carbon/react'
-import {Add, Document, Download} from '@carbon/react/icons'
-import {downloadDocument, useCaseDocuments} from '@/api/documents'
+import {Add, Document, Download, View} from '@carbon/react/icons'
+import {downloadDocument, previewDocument, useCaseDocuments} from '@/api/documents'
 import {getGetCaseDocumentsQueryKey} from '@/api/generated'
 import type {CaseDocumentDto} from '@/api/generated/models/caseDocumentDto'
 import {EmptyState} from '@/components/EmptyState'
@@ -127,6 +127,13 @@ export function DocumentsTab({caseId}: DocumentsTabProps) {
         datum: doc.datum ? formatDate(doc.datum) : '—',
     }))
 
+    const preview = (doc: CaseDocumentDto) => {
+        setDownloadError(null)
+        previewDocument(caseId, doc.resourceId).catch((err: unknown) => {
+            setDownloadError(err instanceof Error ? err.message : t('caseDetail.documenten.previewError'))
+        })
+    }
+
     const download = (doc: CaseDocumentDto) => {
         setDownloadError(null)
         downloadDocument(caseId, doc.resourceId, doc.naam).catch((err: unknown) => {
@@ -214,6 +221,20 @@ export function DocumentsTab({caseId}: DocumentsTabProps) {
                                                     </TableCell>
                                                 ))}
                                                 <TableCell className="documents-tab__actions">
+                                                    {original && (
+                                                        <Button
+                                                            kind="ghost"
+                                                            size="sm"
+                                                            hasIconOnly
+                                                            renderIcon={View}
+                                                            tooltipPosition="left"
+                                                            {...AUTO_ALIGN}
+                                                            iconDescription={t('caseDetail.documenten.preview', {
+                                                                naam: original.naam,
+                                                            })}
+                                                            onClick={() => preview(original)}
+                                                        />
+                                                    )}
                                                     {original && (
                                                         <Button
                                                             kind="ghost"

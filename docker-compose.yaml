@@ -271,6 +271,8 @@ services:
             - OBJECT_STORE_ACCESS_KEY=valtimo
             - OBJECT_STORE_SECRET_KEY=valtimo-local-dev
             - SPRING_PROFILES_ACTIVE=demo # enables the reset endpoint
+            # PDF/A of a committed version and the PDF preview; see GotenbergClient.
+            - GOTENBERG_URL=http://gotenberg:3000
         volumes:
             # The same script that configures Valtimo from scratch is the demo reset; the image
             # carries no copy of its own so the two can never drift.
@@ -283,6 +285,15 @@ services:
                 condition: service_healthy
             valtimo-backend:
                 condition: service_started
+            gotenberg:
+                condition: service_started
+
+    # HTML and Office files to PDF, and PDF to PDF/A. No host port: only pp-backend calls it, and
+    # :3000 on the host is the portal's.
+    gotenberg:
+        image: gotenberg/gotenberg:8.20.1
+        container_name: pp-gotenberg
+        profiles: ["demo"]
 
     pp-frontend:
         build: ./frontend

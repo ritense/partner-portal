@@ -39,6 +39,7 @@ import com.ritense.partnerportal.api.generated.endpoint.SubmitTask
 import com.ritense.partnerportal.api.generated.endpoint.WithdrawSectionReady
 import com.ritense.partnerportal.collab.CollabWebSocketConfig
 import com.ritense.partnerportal.documents.DocumentBinaryController
+import com.ritense.partnerportal.documents.DocumentPreviewController
 import com.ritense.partnerportal.tasks.TaskFileController
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Bean
@@ -139,6 +140,8 @@ class SecurityConfig(
                     // Wirespec cannot express a binary response — so the constant lives on the
                     // controller and is referenced here rather than written twice.
                     .requestMatchers(HttpMethod.GET, DocumentBinaryController.DOWNLOAD_PATH)
+                    .authenticated()
+                    .requestMatchers(HttpMethod.GET, DocumentPreviewController.PREVIEW_PATH)
                     .authenticated()
                     // The first write. Authenticated is all this chain checks; whether this user
                     // may write to *this* case is Valtimo's answer, asked in DocumentUploadService.

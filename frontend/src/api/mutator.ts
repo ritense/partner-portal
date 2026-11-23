@@ -95,9 +95,9 @@ export async function customFetch<T>(
         throw Object.assign(new Error(message), {status: response.status})
     }
 
-    // Handle binary responses (e.g., file exports)
+    // Handle binary responses (e.g., file exports, a PDF preview)
     const contentType = response.headers.get('content-type')
-    if (contentType?.includes('application/octet-stream')) {
+    if (contentType?.includes('application/octet-stream') || contentType?.includes('application/pdf')) {
         const data = await response.blob()
         return {
             data,

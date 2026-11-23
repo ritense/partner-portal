@@ -75,6 +75,29 @@ export async function downloadDocument(
 }
 
 /**
+ * Any file on the case as a PDF in a new tab (Gotenberg, see DocumentPreviewController). The tab
+ * is opened before the fetch, while the click still counts as a user gesture, so a popup blocker
+ * lets it through; on a refusal it is closed again and the caller shows the error.
+ */
+export async function previewDocument(caseId: string, resourceId: string): Promise<void> {
+    const tab = window.open('', '_blank')
+    try {
+        const {data} = await customFetch<{data: Blob}>(
+            `/api/v1/cases/${caseId}/documents/${resourceId}/preview`,
+        )
+        const objectUrl = URL.createObjectURL(data)
+        if (tab) {
+            tab.location.href = objectUrl
+        } else {
+            window.location.href = objectUrl
+        }
+    } catch (err) {
+        tab?.close()
+        throw err
+    }
+}
+
+/**
  * The upload, by hand too: multipart cannot be expressed in the contract. `customFetch`
  * deliberately sets no `Content-Type` for `FormData` — the browser must supply the multipart
  * boundary itself, and naming the type here would omit it.
