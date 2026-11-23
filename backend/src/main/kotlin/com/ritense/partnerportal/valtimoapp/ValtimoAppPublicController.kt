@@ -86,7 +86,8 @@ class ValtimoAppPublicController(
                 return ResponseEntity.notFound().build()
             }
         val html = path.endsWith(".html")
-        return ResponseEntity.ok()
+        return ResponseEntity
+            .ok()
             .contentType(upstream.headers.contentType ?: MediaType.APPLICATION_OCTET_STREAM)
             .header("X-Content-Type-Options", "nosniff")
             .header("Referrer-Policy", "no-referrer")
