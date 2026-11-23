@@ -22,6 +22,9 @@ import org.springframework.core.annotation.Order
 import org.springframework.security.config.annotation.web.builders.HttpSecurity
 import org.springframework.security.config.http.SessionCreationPolicy
 import org.springframework.security.web.SecurityFilterChain
+import org.springframework.web.cors.CorsConfiguration
+import org.springframework.web.cors.CorsConfigurationSource
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource
 
 /**
  * The app's routes sit outside the portal's session login: Valtimo calls the host routes and
@@ -29,6 +32,11 @@ import org.springframework.security.web.SecurityFilterChain
  * plugin routes with a Valtimo user token in the body ([ValtimoAppPublicController]). No session,
  * no CSRF cookie, and no `X-Frame-Options`: the bundle is meant to be framed, and its CSP says by
  * whom.
+ *
+ * CORS is open to every origin and carries no credentials: the tab runs on an opaque origin
+ * (`Origin: null`) and its data calls come from Valtimo's frontend, so the user token in the body,
+ * not the origin, is what is trusted. Here rather than per response, because Spring answers a
+ * preflight before any controller sees it.
  */
 @Configuration
 class ValtimoAppSecurityConfig {
@@ -39,8 +47,21 @@ class ValtimoAppSecurityConfig {
             .securityMatcher("/health", "/api/host/**", "/plugins/${ValtimoAppManifest.PLUGIN_ID}/**")
             .authorizeHttpRequests { it.anyRequest().permitAll() }
             .csrf { it.disable() }
-            .cors { it.disable() }
+            .cors { it.configurationSource(corsSource()) }
             .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
             .headers { it.frameOptions { frame -> frame.disable() } }
             .build()
+
+    private fun corsSource(): CorsConfigurationSource =
+        UrlBasedCorsConfigurationSource().apply {
+            registerCorsConfiguration(
+                "/plugins/${ValtimoAppManifest.PLUGIN_ID}/**",
+                CorsConfiguration().apply {
+                    allowedOrigins = listOf("*")
+                    allowedMethods = listOf("GET", "POST", "OPTIONS")
+                    allowedHeaders = listOf("Content-Type")
+                    allowCredentials = false
+                },
+            )
+        }
 }

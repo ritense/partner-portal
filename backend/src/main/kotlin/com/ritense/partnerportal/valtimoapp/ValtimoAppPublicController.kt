@@ -28,7 +28,6 @@ import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
-import org.springframework.web.bind.annotation.RequestMethod
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.client.RestClient
@@ -42,7 +41,7 @@ import java.util.UUID
  * The browser-facing half of the app contract, under `/plugins/{pluginId}/{version}`: the
  * manifest, the tab's bundle, and `/data`, which Valtimo's frontend posts to on the tab's behalf
  * with a user token in the body. CORS is `*` on all of it, because the tab runs on an opaque
- * origin; the user token, not the origin, is what is trusted.
+ * origin; the user token, not the origin, is what is trusted (see [ValtimoAppSecurityConfig]).
  *
  * The bundle itself is built and served by the portal's frontend ([bundleBaseUrl]); this
  * controller relays it so it comes from the app's own origin, with the CSP the contract asks for.
@@ -60,14 +59,14 @@ class ValtimoAppPublicController(
     private val bundles = builder.build()
 
     @GetMapping("/plugin-manifest")
-    fun manifest(): ResponseEntity<Any> = cors(ResponseEntity.ok()).body(ValtimoAppManifest.manifest)
+    fun manifest(): ResponseEntity<Any> = ResponseEntity.ok().body(ValtimoAppManifest.manifest)
 
     /** Answered so the SDK does not have to treat a missing route as "allowed"; the CSP stays the gate. */
     @GetMapping("/frame-policy")
     fun framePolicy(
         @RequestParam(required = false) origin: String?,
     ): ResponseEntity<Any> =
-        cors(ResponseEntity.ok()).body(
+        ResponseEntity.ok().body(
             mapOf("allowed" to (origin != null && registry.frameAncestorsDirective().split(' ').contains(origin))),
         )
 
@@ -87,7 +86,7 @@ class ValtimoAppPublicController(
                 return ResponseEntity.notFound().build()
             }
         val html = path.endsWith(".html")
-        return cors(ResponseEntity.ok())
+        return ResponseEntity.ok()
             .contentType(upstream.headers.contentType ?: MediaType.APPLICATION_OCTET_STREAM)
             .header("X-Content-Type-Options", "nosniff")
             .header("Referrer-Policy", "no-referrer")
@@ -100,13 +99,6 @@ class ValtimoAppPublicController(
                 }
             }.body(upstream.body ?: ByteArray(0))
     }
-
-    @RequestMapping("/data", method = [RequestMethod.OPTIONS])
-    fun preflight(): ResponseEntity<Void> =
-        cors(ResponseEntity.noContent())
-            .header("Access-Control-Allow-Methods", "POST, OPTIONS")
-            .header("Access-Control-Allow-Headers", "Content-Type")
-            .build()
 
     /**
      * Gated like the plugin host gates it: a configuration Valtimo pushed, a user token Valtimo
@@ -190,12 +182,7 @@ class ValtimoAppPublicController(
     private fun answer(
         status: Int,
         body: Any,
-    ): ResponseEntity<Any> = cors(ResponseEntity.status(status)).contentType(MediaType.APPLICATION_JSON).body(mapper.valueToTree(body))
-
-    private fun cors(builder: ResponseEntity.BodyBuilder): ResponseEntity.BodyBuilder = builder.header("Access-Control-Allow-Origin", "*")
-
-    private fun cors(builder: ResponseEntity.HeadersBuilder<*>): ResponseEntity.HeadersBuilder<*> =
-        builder.header("Access-Control-Allow-Origin", "*")
+    ): ResponseEntity<Any> = ResponseEntity.status(status).contentType(MediaType.APPLICATION_JSON).body(mapper.valueToTree(body))
 
     private companion object {
         val logger = KotlinLogging.logger {}
