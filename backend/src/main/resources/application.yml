@@ -74,14 +74,6 @@ partnerportal:
         page-size: 200
         # TEAM = tasks offered to your organisation's team, claimed or not.
         task-filter: TEAM
-    valtimo-app:
-        # Empty: the Valtimo app routes answer 404 and Valtimo shows the app as unreachable.
-        secret: ${VALTIMO_APP_SECRET:}
-        bundle-base-url: ${VALTIMO_APP_BUNDLE_BASE_URL:http://localhost:3000/valtimo-app}
-    gotenberg:
-        # Empty (the dev loop without the container): no PDF/A beside a committed version, and
-        # the preview answers 503.
-        url: ${GOTENBERG_URL:}
     case:
         definition-key: tsg-instroom
         document-definition-name: tsg-instroom
@@ -117,6 +109,14 @@ partnerportal:
     documents:
         # Lowercase, no dot. Anything else is listed as `Alleen lezen` and downloads only.
         editable-extensions: [docx, doc, odt, html, htm, md, txt, rtf]
+    valtimo-app:
+        # Empty: the Valtimo app routes answer 404 and Valtimo shows the app as unreachable.
+        secret: ${VALTIMO_APP_SECRET:}
+        bundle-base-url: ${VALTIMO_APP_BUNDLE_BASE_URL:http://localhost:3000/valtimo-app}
+    gotenberg:
+        # Empty (the dev loop without the container): no PDF/A beside a committed version, and
+        # the preview answers 503.
+        url: ${GOTENBERG_URL:}
     collab:
         # How long a user who has lost access to a case can keep watching people type in one of
         # its documents. An open socket is authorized once, at its handshake; CollabReauthorizer
