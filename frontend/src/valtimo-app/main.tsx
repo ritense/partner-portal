@@ -22,7 +22,9 @@ import './valtimo-app.scss'
 import {sdk} from './api'
 import {DocumentenApp} from './DocumentenApp'
 
-// Rendered after the parent's `init`: before it, the SDK has no context and so no case.
+// `ready` is what makes Valtimo send `init` (and stop showing its spinner); rendered after that,
+// because before it the SDK has no context and so no case.
+sdk.emit('ready', {})
 void sdk.ready().then(() => {
     ReactDOM.createRoot(document.getElementById('root')!).render(
         <React.StrictMode>
