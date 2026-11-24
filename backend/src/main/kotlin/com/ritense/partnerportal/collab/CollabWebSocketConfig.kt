@@ -30,8 +30,9 @@ import org.springframework.web.socket.server.standard.ServletServerContainerFact
  * Raw WebSocket, not STOMP or SockJS: the protocol on this socket is Yjs's, and any framing of
  * ours is framing `y-websocket` does not speak.
  *
- * The origin check is [CollabHandshakeInterceptor]'s rather than `setAllowedOrigins`, which would
- * reject by closing the socket after the upgrade instead of answering the handshake with a 403.
+ * `setAllowedOrigins` replaces Spring's implicit same-origin check, which compares against the URL
+ * rebuilt from forwarded headers and so breaks behind a proxy chain. [CollabHandshakeInterceptor]
+ * checks the same origin.
  */
 @Configuration
 @EnableWebSocket
@@ -46,6 +47,7 @@ class CollabWebSocketConfig(
     override fun registerWebSocketHandlers(registry: WebSocketHandlerRegistry) {
         registry
             .addHandler(relay, "$DOCUMENTS_PATH/*")
+            .setAllowedOrigins(publicUrl)
             .addInterceptors(CollabHandshakeInterceptor(access, authorizedClients, publicUrl))
     }
 
