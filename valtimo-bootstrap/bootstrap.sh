@@ -9,6 +9,22 @@ KEYCLOAK="${KEYCLOAK_URL:-http://localhost:8081/auth}"
 VALTIMO="${VALTIMO_URL:-http://localhost:8080}"
 KEY=tsg-instroom
 
+# The external plugin host, as Valtimo is told to reach it. One name for both halves, because a
+# host has exactly one baseUrl and Valtimo uses it twice: it polls the host server-side AND builds
+# the browser-facing bundleUrl from it. See the plugin-host service in docker-compose.yaml for why
+# that name is plugin-host.localhost:8091.
+#
+# Nothing here ever calls the host directly — this value is a string handed to Valtimo, and the
+# secret is the host's own ADMIN_TOKEN, which Valtimo stores encrypted and HMAC-signs with.
+PLUGIN_HOST_BASE_URL="${PLUGIN_HOST_BASE_URL:-http://plugin-host.localhost:8091}"
+PLUGIN_HOST_ADMIN_TOKEN="${PLUGIN_HOST_ADMIN_TOKEN:-plugin-host-local-dev-admin-token}"
+PLUGIN_HOST_NAME="Lokale plugin host"
+PLUGIN_HOST_FRONTEND_ORIGINS='["http://localhost:4200", "http://localhost:3000"]'
+RUGGESPRAAK_PACKAGE=plugins/ruggespraak-0.1.1.zip
+RUGGESPRAAK_PLUGIN_ID=ruggespraak
+RUGGESPRAAK_VERSION=0.1.1
+RUGGESPRAAK_TITLE=Ruggespraak
+
 # The object store, addressed exactly as Valtimo addresses it. Every pre-signed URL Valtimo mints
 # names this authority, and SigV4 covers the Host header, so the URL cannot be re-pointed at
 # localhost — it is used verbatim and only the TCP connection is redirected; see store_curl.
@@ -61,14 +77,187 @@ case "$bucket_status" in
      exit 1 ;;
 esac
 
+# 0b. The external plugin host, the Ruggespraak package on it, and the configuration the case tab
+#     points at.
+#
+#     Ahead of the case import rather than after it, and that ordering is forced: an
+#     `external_plugin` case tab's contentKey *is* `{configurationId}[:{bundleKey}]`, so the
+#     configuration has to exist before the zip in step 1 is built. Probed at 13.53.0: POST
+#     /configuration ignores a client-supplied `id` and mints its own, and PUT /configuration/{id}
+#     404s rather than upserting, so the id cannot be pinned to a constant and step 1 has to
+#     substitute it.
+#
+#     Every call has to be idempotent, because this script is also the demo reset. Two of the three
+#     are not idempotent by default:
+#       - POST /host does NOT dedupe. Re-posting the same baseUrl answers 201 with a *second* host,
+#         which then polls the same plugin host alongside the first. So look the host up and reuse.
+#       - POST /upload without `overwrite` answers 409 PLUGIN_VERSION_EXISTS even for byte-identical
+#         content. With `overwrite=true` an identical re-upload is a 201 no-op, and differing bytes
+#         land as a pending hash the admin must re-accept — which is the review step working, not a
+#         failure to swallow.
+EXTERNAL_PLUGIN="$VALTIMO/api/management/v1/external-plugin"
+
+echo "→ ensuring the external plugin host"
+plugin_host_id=$(api "$EXTERNAL_PLUGIN/host" \
+  | python3 -c 'import sys, json
+hosts = json.load(sys.stdin)
+match = [h for h in hosts if h["baseUrl"] == sys.argv[1]]
+print(match[0]["id"] if match else "")' "$PLUGIN_HOST_BASE_URL")
+
+if [ -n "$plugin_host_id" ]; then
+  echo "   reusing $plugin_host_id ($PLUGIN_HOST_BASE_URL)"
+else
+  # gzacCallbackBaseUrl is how the sandbox reaches Valtimo back, so it is container-facing even
+  # when this script runs from a laptop: the caller is the plugin host, never us.
+  plugin_host_id=$(api -X POST -H 'Content-Type: application/json' \
+      -d "$(python3 -c 'import json, sys
+print(json.dumps({
+    "name": sys.argv[1],
+    "kind": "PLUGIN_HOST",
+    "baseUrl": sys.argv[2],
+    "secret": sys.argv[3],
+    "gzacCallbackBaseUrl": "http://valtimo-backend:8080",
+    "frontendOrigins": json.loads(sys.argv[4]),
+}))' "$PLUGIN_HOST_NAME" "$PLUGIN_HOST_BASE_URL" "$PLUGIN_HOST_ADMIN_TOKEN" \
+     "$PLUGIN_HOST_FRONTEND_ORIGINS")" \
+      "$EXTERNAL_PLUGIN/host" \
+    | python3 -c 'import sys, json
+answer = json.load(sys.stdin)
+if "id" not in answer:
+    sys.exit("   could not register the plugin host: %s" % json.dumps(answer)[:400])
+print(answer["id"])')
+  echo "   registered $plugin_host_id ($PLUGIN_HOST_BASE_URL)"
+fi
+
+echo "→ uploading $RUGGESPRAAK_PACKAGE"
+api -X POST -F "file=@$RUGGESPRAAK_PACKAGE" \
+    "$EXTERNAL_PLUGIN/host/$plugin_host_id/upload?overwrite=true" \
+  | python3 -c 'import sys, json
+answer = json.load(sys.stdin)
+if "pluginId" not in answer:
+    sys.exit("   the plugin host rejected the upload: %s" % json.dumps(answer)[:400])
+print("   %s@%s %s" % (answer["pluginId"], answer["version"], answer["contentHash"]))'
+
+# Discovery is a poll on a fixed interval (valtimo.external-plugin.polling.rate, PT60S), so the
+# definition a configuration needs does not exist the instant the upload returns. An upload made
+# through Valtimo's own management API is in practice picked up within seconds rather than at the
+# next full interval, but the wait is real and the echo is so a pause does not read as a hang. The
+# loop gives it 150s — comfortably past one interval — and then fails rather than carrying on with
+# no definitionId, because that is what a host Valtimo cannot reach looks like from here.
+echo "→ waiting for Valtimo to discover $RUGGESPRAAK_PLUGIN_ID@$RUGGESPRAAK_VERSION (polled every 60s)"
+ruggespraak_definition_id=
+for _ in $(seq 1 30); do
+  ruggespraak_definition_id=$(api "$EXTERNAL_PLUGIN/definition" \
+    | python3 -c 'import sys, json
+plugin_id, version = sys.argv[1], sys.argv[2]
+match = [d for d in json.load(sys.stdin)
+         if d["pluginId"] == plugin_id and d["version"] == version and not d["awaitingDiscovery"]]
+print(match[0]["id"] if match else "")' "$RUGGESPRAAK_PLUGIN_ID" "$RUGGESPRAAK_VERSION")
+  [ -z "$ruggespraak_definition_id" ] || break
+  sleep 5
+done
+if [ -z "$ruggespraak_definition_id" ]; then
+  echo "   $RUGGESPRAAK_PLUGIN_ID@$RUGGESPRAAK_VERSION never appeared under $EXTERNAL_PLUGIN/definition." >&2
+  echo "   Check that plugin-host is healthy and that valtimo-backend can reach $PLUGIN_HOST_BASE_URL." >&2
+  exit 1
+fi
+echo "   $ruggespraak_definition_id"
+
+# A package whose bytes changed under an already-accepted version arrives as a pending hash and
+# serves nothing until an admin re-accepts it. Only then — accept-content answers 500 when there is
+# nothing pending, so it is not a call to make unconditionally.
+api "$EXTERNAL_PLUGIN/definition/$ruggespraak_definition_id" > /tmp/$KEY.ruggespraak-definition.json
+if python3 -c 'import sys, json
+sys.exit(0 if json.load(open(sys.argv[1]))["requiresReacceptance"] else 1)' \
+     /tmp/$KEY.ruggespraak-definition.json; then
+  echo "→ re-accepting the changed package content"
+  api -X POST -H 'Content-Type: application/json' \
+      -d "$(python3 -c 'import json, sys
+definition = json.load(open(sys.argv[1]))
+print(json.dumps({"contentHash": definition["pendingContentHash"] or definition["contentHash"]}))' \
+        /tmp/$KEY.ruggespraak-definition.json)" \
+      "$EXTERNAL_PLUGIN/definition/$ruggespraak_definition_id/accept-content" > /dev/null
+fi
+
+# The configuration is the permission grant as much as the settings bag, and this one grants
+# exactly what the discovered manifest asks for — read from the definition rather than restated
+# here, so the grant cannot drift from the package. That makes the content hash above the thing
+# doing the reviewing: a repacked plugin asking for more would be granted more, but only after it
+# arrived as a pending hash this script had to re-accept.
+#
+# Reused by title when it already exists, because its id is what the case tab points at and a
+# second configuration would leave the imported tab naming the first.
+echo "→ ensuring the $RUGGESPRAAK_TITLE configuration"
+RUGGESPRAAK_CONFIGURATION_ID=$(api "$EXTERNAL_PLUGIN/configuration" \
+  | python3 -c 'import sys, json
+definition_id, title = sys.argv[1], sys.argv[2]
+match = [c for c in json.load(sys.stdin)
+         if c["definitionId"] == definition_id and c["title"] == title]
+print(match[0]["id"] if match else "")' "$ruggespraak_definition_id" "$RUGGESPRAAK_TITLE")
+
+if [ -n "$RUGGESPRAAK_CONFIGURATION_ID" ]; then
+  echo "   reusing $RUGGESPRAAK_CONFIGURATION_ID"
+else
+  RUGGESPRAAK_CONFIGURATION_ID=$(api -X POST -H 'Content-Type: application/json' \
+      -d "$(python3 -c 'import json, sys
+definition = json.load(open(sys.argv[1]))
+permissions = definition["manifest"]["permissions"]
+print(json.dumps({
+    "definitionId": definition["id"],
+    "title": sys.argv[2],
+    "properties": {},
+    "grantedCapabilities": permissions["capabilities"],
+    "grantedEndpoints": permissions["endpoints"],
+    "grantedEvents": [{"eventType": e} for e in definition["manifest"].get("eventSubscriptions", [])],
+}))' /tmp/$KEY.ruggespraak-definition.json "$RUGGESPRAAK_TITLE")" \
+      "$EXTERNAL_PLUGIN/configuration" \
+    | python3 -c 'import sys, json
+answer = json.load(sys.stdin)
+if "id" not in answer:
+    sys.exit("   could not create the configuration: %s" % json.dumps(answer)[:400])
+print(answer["id"])')
+  echo "   created $RUGGESPRAAK_CONFIGURATION_ID"
+fi
+
 # 1. Case definition, document definition, statuses, BPMN, links — one multipart upload.
 #    The zip is the classpath layout, zipped; ValtimoImportService reads its entries directly
 #    and needs no manifest.
+#
+#    Staged into a temp directory first, because one entry is templated: the Ruggespraak case tab's
+#    contentKey carries the configuration id minted in step 0b, which is new on every stack and
+#    cannot be committed. The committed JSON holds the literal ${RUGGESPRAAK_CONFIGURATION_ID} and
+#    the substitution happens on the copy, so the working tree never changes and a re-run is clean.
 echo "→ importing case definition"
 rm -f /tmp/$KEY.case.zip
-( cd case && zip -qr /tmp/$KEY.case.zip config )
-api -X POST -F "file=@/tmp/$KEY.case.zip" "$VALTIMO/api/management/v1/case/import"
-echo
+case_stage=$(mktemp -d)
+cp -R case/config "$case_stage/config"
+python3 - "$case_stage/config" "$RUGGESPRAAK_CONFIGURATION_ID" <<'PY'
+import pathlib, sys
+root, configuration_id = sys.argv[1], sys.argv[2]
+token = "${RUGGESPRAAK_CONFIGURATION_ID}"
+substituted = []
+for path in sorted(pathlib.Path(root).rglob("*.json")):
+    text = path.read_text(encoding="utf-8")
+    if token in text:
+        path.write_text(text.replace(token, configuration_id), encoding="utf-8")
+        substituted.append(path.name)
+if not substituted:
+    sys.exit("   %s appears in no staged case file — the Ruggespraak tab would import with a "
+             "literal placeholder as its contentKey" % token)
+print("   %s → %s in %s" % (token, configuration_id, ", ".join(substituted)))
+PY
+( cd "$case_stage" && zip -qr /tmp/$KEY.case.zip config )
+rm -rf "$case_stage"
+#    Checked rather than echoed, now that one of these files is generated: a rejected tab answers
+#    500 with the reason in the body, and an import that carried on regardless would leave every
+#    later step green over a case with no Ruggespraak tab on it. A success answers the imported
+#    definition's id, which is the thing to assert on.
+api -X POST -F "file=@/tmp/$KEY.case.zip" "$VALTIMO/api/management/v1/case/import" \
+  | python3 -c 'import sys, json
+answer = json.load(sys.stdin)
+if "caseDefinitionId" not in answer:
+    sys.exit("   the case import was refused: %s" % json.dumps(answer)[:400])
+print("   %s" % json.dumps(answer["caseDefinitionId"]))'
 
 # 2. The roles. 409 when one already exists, which is fine.
 #

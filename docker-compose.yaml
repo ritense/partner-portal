@@ -102,6 +102,15 @@ services:
             - SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_KEYCLOAKAPI_CLIENTID=valtimo-user-m2m-client
             - SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_KEYCLOAKAPI_CLIENTSECRET=6ef6ca16-6b86-482a-a3d9-0561704c1db9
             - VALTIMO_PLUGIN_ENCRYPTION-SECRET=abcdefghijklmnop
+            # The external plugin host (see the plugin-host service below). Valtimo stores a host's
+            # URL and secret in its own database rather than in a property, so these two are the
+            # whole of the Spring-side configuration:
+            #   - allow-plaintext-host-transport, because this stack is http end to end and Valtimo
+            #     otherwise refuses to register a host whose baseUrl is not https;
+            #   - allowed-host-origins, the allowlist of origins a host may be registered under at
+            #     all. One entry, the one name both a browser and this container resolve.
+            - VALTIMO_EXTERNAL-PLUGIN_ALLOW-PLAINTEXT-HOST-TRANSPORT=true
+            - VALTIMO_EXTERNAL-PLUGIN_ALLOWED-HOST-ORIGINS=http://plugin-host.localhost:8091
             # Valtimo's own Angular frontend is cross-origin to its API; the PP is not and needs none.
             - VALTIMO_WEB_CORS_CORSCONFIGURATION_ALLOWEDORIGINS=http://localhost:4200
             - VALTIMO_WEB_CORS_CORSCONFIGURATION_ALLOWEDMETHODS=*
@@ -270,6 +279,10 @@ services:
             - OBJECT_STORE_REGION=eu-west-1
             - OBJECT_STORE_ACCESS_KEY=valtimo
             - OBJECT_STORE_SECRET_KEY=valtimo-local-dev
+            # Also read by bootstrap.sh and nothing else: the demo reset re-registers the plugin
+            # host, and registering one means handing Valtimo the host's own HMAC secret. Must match
+            # ADMIN_TOKEN on the plugin-host service.
+            - PLUGIN_HOST_ADMIN_TOKEN=plugin-host-local-dev-admin-token
             - SPRING_PROFILES_ACTIVE=demo # enables the reset endpoint
         volumes:
             # The same script that configures Valtimo from scratch is the demo reset; the image
@@ -296,7 +309,117 @@ services:
         depends_on:
             - pp-backend
 
+    plugin-host-database:
+        image: postgres:17.4
+        container_name: pp-plugin-host-database
+        ports: ["54322:5432"]
+        environment:
+            POSTGRES_USER: pluginhost
+            POSTGRES_PASSWORD: pluginhost
+            POSTGRES_DB: pluginhost
+        healthcheck:
+            test: ["CMD-SHELL", "pg_isready -U pluginhost -d pluginhost"]
+            interval: 5s
+            retries: 10
+        volumes:
+            # Plugin packages live on disk in the `plugin-host-plugins` volume, but their accepted
+            # content hashes, the configurations GZAC pushes and the plugin KV store live here —
+            # losing one without the other leaves a host serving a plugin no configuration names.
+            - plugin-host-database-data:/var/lib/postgresql/data
+
+    # Valtimo's out-of-process plugin runtime: a Node/Fastify service that stores uploaded `.zip`
+    # packages and executes their WebAssembly in an Extism/QuickJS sandbox. Pulled, not built — the
+    # reference compose file in Valtimo's monorepo builds from the repo root only because the SDK is
+    # `file:`-linked into that build context, which is not how a release is consumed.
+    #
+    # 1.0.2 rather than the 1.0.0 the compatibility table names for 13.47.0–13.54.0: all three 1.0.x
+    # tags are the same application code (of the 221 monorepo commits between 1.0.0 and 1.0.1 not one
+    # touches plugin-host/, and 1.0.1→1.0.2 is a single PR pinning node-version in four CI
+    # workflows), and 1.0.2 is the one with a working arm64 manifest. The pairing table is advisory
+    # anyway: nothing at runtime checks it.
+    #
+    # The `plugin-host.localhost` alias is the same problem this file already solves twice — one
+    # name that both a container and a browser resolve. A host has exactly one baseUrl, and Valtimo
+    # uses it for both halves: it polls the host server-side AND builds the browser-facing
+    # bundleUrl from it. `plugin-host:8091` is unreachable from a browser and `localhost:8091` is
+    # unreachable from valtimo-backend, so neither can be that one name. Browsers resolve every
+    # *.localhost name to loopback (RFC 6761), Docker's embedded DNS resolves the alias, and PORT is
+    # the published port so the authority reads the same from both sides.
+    #
+    # Safari is the exception: it does not resolve *.localhost automatically and needs one
+    # /etc/hosts line. Documented in docs/demo.md rather than engineered around.
+    plugin-host:
+        image: ritense/valtimo-plugin-host:1.0.2
+        container_name: pp-plugin-host
+        networks:
+            default:
+                aliases:
+                    - plugin-host.localhost
+        environment:
+            # Same inside and out, because the port is part of the one name above.
+            - PORT=8091
+            # The HMAC key behind every GZAC→host call, with a hard 16-character minimum enforced on
+            # both sides: the host refuses to boot below it and Valtimo refuses to save a connection
+            # with a shorter one. Committed deliberately, like every other local-dev secret in this
+            # file — bootstrap.sh presents this same value as the host's `secret`, and pp-backend
+            # gets it as PLUGIN_HOST_ADMIN_TOKEN so the demo reset can re-register the host.
+            - ADMIN_TOKEN=plugin-host-local-dev-admin-token
+            - DB_HOST=plugin-host-database
+            - DB_PORT=5432
+            - DB_NAME=pluginhost
+            - DB_USER=pluginhost
+            - DB_PASSWORD=pluginhost
+            # Deliberately NOT setting HOST_ALLOW_HTTP or HOST_ALLOW_PRIVATE_NETWORK, though both
+            # look necessary on a stack that is plain HTTP on a private Docker network. They gate
+            # the sandbox's `http_request` egress only, and Ruggespraak asks for no egress
+            # capability at all — its calls into Valtimo go through `gzac_api`, which is a different
+            # path and is bounded by the configuration's granted endpoints instead. Measured both
+            # ways: `GET /berichten` and `POST /berichten` both answer 200 with the guards on.
+            #
+            # HOST_ALLOW_PRIVATE_NETWORK=true in particular disables the SSRF guard wholesale — the
+            # host says so at boot ("every plugin granted http_request can reach loopback, the
+            # private network and cloud metadata") — so it is not a thing to set speculatively. A
+            # future plugin on this host that does need egress to a private HTTP service is what
+            # these two are for, ideally narrowed with HOST_ALLOWED_INTERNAL_CIDRS.
+            #
+            # Browser origins allowed to frame a plugin bundle, on top of those a GZAC instance
+            # announces: Valtimo's own Angular UI and the Partnerportaal. The SDK probes
+            # {bundleBase}/frame-policy?origin=… before accepting an `init` from an unknown parent,
+            # and this is the allowlist that answers it.
+            - ALLOWED_FRAME_ANCESTORS=http://localhost:4200,http://localhost:3000
+        ports: ["8091:8091"]
+        volumes:
+            # Uploaded package bytes. bootstrap.sh re-uploads ruggespraak-0.1.1.zip on every run and
+            # an identical re-upload is a no-op, so this is a cache rather than the source of truth.
+            - plugin-host-plugins:/data/plugins
+        tmpfs:
+            # Every package install — uploaded or pre-installed — extracts into a mkdtemp directory
+            # under `<app>/.tmp`, but the image runs as uid 1000 while /app is root-owned 0755, so
+            # the host cannot create it and answers an upload with
+            # `EACCES: permission denied, mkdir '/app/.tmp'`. A tmpfs is the right medium anyway:
+            # the directory is created per install and removed after it.
+            #
+            # mode=1777 explicitly, because without it the mount is 0755 root-owned and the failure
+            # moves one call later to `mkdtemp '/app/.tmp/plugin-upload-XXXXXX'` — and only after a
+            # restart, since a freshly *created* container gets 1777 and a restarted one does not.
+            - "/app/.tmp:mode=1777"
+        healthcheck:
+            # The image ships no curl; wget is in the base image. /health is unauthenticated by
+            # design — it is the liveness probe Valtimo's own discovery poll calls first.
+            #
+            # 127.0.0.1 rather than localhost: the host binds IPv4 only, and wget resolves localhost
+            # to ::1 first, so the name-based form is a permanent "connection refused".
+            test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8091/health"]
+            interval: 5s
+            retries: 20
+            start_period: 10s
+        depends_on:
+            plugin-host-database:
+                condition: service_healthy
+
 volumes:
     valtimo-database-data:
     object-store-data:
     pp-database-data:
+    plugin-host-database-data:
+    plugin-host-plugins:

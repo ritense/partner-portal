@@ -341,6 +341,10 @@
         }
       },
       "additionalProperties": false
+    },
+    "overleg": {
+      "$comment": "Written by the Ruggespraak external plugin (pluginId ruggespraak), which merge-patches content.overleg.berichten through PUT /api/v1/document and owns the shape inside. Typed loosely on purpose: the plugin versions that shape, this schema does not. Without this property additionalProperties:false below rejects every write the plugin makes, and the plugin reports 'GZAC meldde dat het bericht is opgeslagen, maar het staat niet in het dossier' — a confusing symptom for a one-line cause.",
+      "type": "object"
     }
   },
   "additionalProperties": false
