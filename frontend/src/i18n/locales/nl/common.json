@@ -105,9 +105,9 @@
       "downloadError": "Het bestand kon niet worden gedownload."
     },
     "risicoduiding": {
-      "title": "Risicoduiding",
       "empty": "Er is voor dit dossier geen formulier ingericht.",
       "errorTitle": "Het formulier kon niet worden opgehaald.",
+      "gone": "Dit formulier is vastgesteld of staat niet (meer) voor u open.",
       "editing": "{{naam}} werkt in dit veld",
       "readOnly": "Alleen lezen — deze sectie is van een andere partij",
       "locked": "Voorbehouden aan {{eigenaar}}. De inhoud van deze sectie wordt niet naar u verstuurd.",
@@ -126,11 +126,11 @@
         "failed": "De gereedmelding kon niet worden verwerkt."
       },
       "finalise": {
-        "title": "Risicoduiding vaststellen",
+        "title": "{{titel}} vaststellen",
         "action": "Vaststellen",
         "readyToGo": "Alle secties zijn gereed gemeld.",
         "outstanding": "Nog niet gereed gemeld: {{secties}}.",
-        "hint": "Vaststellen zet de resterende waarden op het dossier, rondt de sectietaken af en maakt het formulier alleen-lezen. Dit kan niet ongedaan worden gemaakt.",
+        "hint": "Vaststellen zet de resterende waarden op het dossier en rondt de sectietaken af; daarna verdwijnt dit tabblad. Dit kan niet ongedaan worden gemaakt.",
         "failed": "Het formulier kon niet worden vastgesteld. Mogelijk heeft iemand anders dat zojuist gedaan.",
         "banner": "Vastgesteld door {{door}} op {{datum}}. Het formulier is alleen nog te lezen.",
         "bannerUnknown": "Vastgesteld op {{datum}}. Het formulier is alleen nog te lezen."
@@ -234,9 +234,9 @@
       "error": "De taak kon niet worden geladen.",
       "formError": "Het formulier van deze taak kan niet worden getoond.",
       "section": {
-        "title": "Afronden via Risicoduiding",
-        "body": "Deze taak heeft geen eigen formulier: hij wordt afgerond als het Risicoduiding-formulier van het dossier wordt vastgesteld.",
-        "open": "Naar Risicoduiding"
+        "title": "Afronden via het formulier",
+        "body": "Deze taak wordt samen met andere partijen ingevuld en afgerond als het formulier van het dossier wordt vastgesteld.",
+        "open": "Naar het formulier"
       },
       "readOnly": {
         "title": "Alleen inzien",

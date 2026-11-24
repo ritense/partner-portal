@@ -18,7 +18,7 @@ package com.ritense.partnerportal.forms
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties
 
-/** Portal-side rather than in the case bundle: Valtimo offers no way to read such a file back. */
+/** Read from Valtimo's FormIO form by [FormIoDefinitionMapper]. */
 @JsonIgnoreProperties(ignoreUnknown = true)
 data class FormDefinition(
     val caseDefinitionKey: String,
@@ -121,19 +121,3 @@ data class FormKolom(
         val TYPES = setOf(TYPE_TEKST, TYPE_DATUM)
     }
 }
-
-/** Compartment-prefixed: one widget carries every compartment's fields, and keys repeat. */
-fun columnKey(
-    compartment: FormCompartment,
-    veld: FormVeld,
-): String = "${compartment.key}.${veld.key}"
-
-/** A dash rather than [columnKey]'s dot, because this one is a path segment. */
-fun rowsWidgetKey(
-    compartment: FormCompartment,
-    veld: FormVeld,
-): String = "${compartment.key}-${veld.key}"
-
-const val SECTIONS_COLUMN = "meta.sections"
-
-fun behandelaarColumn(sectie: String): String = "meta.behandelaar.$sectie"

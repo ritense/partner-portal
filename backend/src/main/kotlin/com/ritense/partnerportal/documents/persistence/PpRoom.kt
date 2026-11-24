@@ -40,6 +40,8 @@ class PpRoom(
     val createdOn: Instant,
     @Column(name = "valtimo_resource_id", length = 64)
     val valtimoResourceId: String? = null,
+    @Column(name = "form_key", length = 64)
+    val formKey: String? = null,
     @Column(name = "compartment_key", length = 64)
     val compartmentKey: String? = null,
     // The next two are written only by PpRoomRepository's conditional updates, never by a setter.

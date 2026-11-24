@@ -17,26 +17,21 @@
 package com.ritense.partnerportal.forms
 
 import com.ritense.partnerportal.config.CurrentUser
-import com.ritense.partnerportal.config.PartnerPortalProperties
 import com.ritense.partnerportal.documents.DocumentSessionService
 import com.ritense.partnerportal.documents.persistence.PpRoom
 import com.ritense.partnerportal.documents.persistence.PpRoomRepository
 import com.ritense.partnerportal.valtimo.ValtimoCaseRow
-import com.ritense.partnerportal.valtimo.ValtimoClient
 import io.github.oshai.kotlinlogging.KotlinLogging
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
-import tools.jackson.databind.JsonNode
 import java.util.UUID
 
 @Service
 class RoomAccessService(
     private val rooms: PpRoomRepository,
     private val sessions: DocumentSessionService,
-    private val definitions: FormDefinitionLoader,
+    private val tabs: FormTabService,
     private val access: FormAccessService,
-    private val valtimo: ValtimoClient,
-    private val props: PartnerPortalProperties,
 ) {
     /** Never throws: a WebSocket upgrade has no exception handler behind it, so refusal is a level. */
     @Transactional(readOnly = true)
@@ -46,7 +41,9 @@ class RoomAccessService(
 
         return runCatching {
             val case = access.requireVisible(room.caseId.toString())
-            forCompartment(case, compartmentKey, CurrentUser.username(), CurrentUser.realmRoles(), valtimo.formValues(case.id))
+            val username = CurrentUser.username()
+            val roles = CurrentUser.realmRoles()
+            forCompartment(case, compartmentKey, username, roles, room.formKey?.let { tabs.tab(case.id, it, username, roles) })
         }.onFailure { logger.info { "Refusing a socket on compartment $compartmentKey of room $roomId: ${it.message}" } }
             .getOrDefault(FormAccess.NONE)
     }
@@ -60,7 +57,8 @@ class RoomAccessService(
         accessToken: String,
     ): FormAccess {
         val compartmentKey = room.compartmentKey ?: return FormAccess.WRITE
-        return forCompartment(case, compartmentKey, username, roles, valtimo.formValuesAs(case.id, accessToken))
+        val tab = room.formKey?.let { tabs.tabAs(case.id, it, username, roles, accessToken) }
+        return forCompartment(case, compartmentKey, username, roles, tab)
     }
 
     private fun forCompartment(
@@ -68,11 +66,11 @@ class RoomAccessService(
         compartmentKey: String,
         username: String,
         roles: Set<String>,
-        values: JsonNode,
+        tab: FormTab?,
     ): FormAccess {
-        val definition = definitions.forCaseDefinition(props.case.definitionKey)
-        val compartment = definition.compartment(compartmentKey) ?: return FormAccess.NONE
-        return access.accessFor(compartment, access.contextOf(case, definition, values), username, roles) ?: FormAccess.NONE
+        if (tab == null) return FormAccess.NONE
+        val compartment = tab.definition.compartment(compartmentKey) ?: return FormAccess.NONE
+        return access.accessFor(compartment, access.contextOf(case, tab.key, tab.sections), username, roles) ?: FormAccess.NONE
     }
 
     private companion object {

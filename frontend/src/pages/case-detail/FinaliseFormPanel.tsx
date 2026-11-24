@@ -21,10 +21,11 @@ import type {FormCompartmentDto} from '@/api/generated/models/formCompartmentDto
 
 interface FinaliseFormPanelProps {
     form: CaseFormDto
+    title: string
     onFinalise: () => Promise<void>
 }
 
-export function FinaliseFormPanel({form, onFinalise}: FinaliseFormPanelProps) {
+export function FinaliseFormPanel({form, title, onFinalise}: FinaliseFormPanelProps) {
     const {t} = useTranslation()
     const [busy, setBusy] = useState(false)
     const [failed, setFailed] = useState(false)
@@ -41,7 +42,7 @@ export function FinaliseFormPanel({form, onFinalise}: FinaliseFormPanelProps) {
 
     return (
         <section className="finalise-form">
-            <h3>{t('caseDetail.risicoduiding.finalise.title')}</h3>
+            <h3>{t('caseDetail.risicoduiding.finalise.title', {titel: title})}</h3>
             <p className="finalise-form__state" role="status">
                 {open.length === 0
                     ? t('caseDetail.risicoduiding.finalise.readyToGo')

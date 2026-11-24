@@ -29,10 +29,16 @@ interface PpRoomRepository : JpaRepository<PpRoom, UUID> {
         valtimoResourceId: String,
     ): PpRoom?
 
-    fun findByCaseIdAndCompartmentKey(
+    fun findByCaseIdAndFormKeyAndCompartmentKey(
         caseId: UUID,
+        formKey: String,
         compartmentKey: String,
     ): PpRoom?
+
+    fun findAllByCaseIdAndFormKey(
+        caseId: UUID,
+        formKey: String,
+    ): List<PpRoom>
 
     fun findAllByCaseIdAndKind(
         caseId: UUID,

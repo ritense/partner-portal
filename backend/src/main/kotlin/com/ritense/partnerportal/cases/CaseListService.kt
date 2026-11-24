@@ -25,6 +25,7 @@ import com.ritense.partnerportal.config.CurrentUser
 import com.ritense.partnerportal.config.PartnerPortalProperties
 import com.ritense.partnerportal.domain.CaseRow
 import com.ritense.partnerportal.exceptions.CaseNotFoundException
+import com.ritense.partnerportal.forms.FormTabService
 import com.ritense.partnerportal.tasks.openTasksForMe
 import com.ritense.partnerportal.valtimo.ValtimoCaseTab
 import com.ritense.partnerportal.valtimo.ValtimoClient
@@ -35,6 +36,7 @@ import org.springframework.stereotype.Service
 class CaseListService(
     private val valtimo: ValtimoClient,
     private val props: PartnerPortalProperties,
+    private val formTabs: FormTabService,
 ) {
     fun list(filter: CaseListFilter): CaseListDto {
         val documents = valtimo.searchCases()
@@ -92,7 +94,11 @@ class CaseListService(
         val row =
             valtimo.searchCases().firstOrNull { it.id == id }
                 ?: throw CaseNotFoundException(id)
-        return caseDetailDto(row, valtimo, props)
+        val forms =
+            formTabs.tabs(id, CurrentUser.username(), CurrentUser.realmRoles()).map {
+                CaseTabDto(key = it.key, name = it.title, tabType = FORM_TAB_TYPE, contentKey = it.key, showTasks = false)
+            }
+        return caseDetailDto(row, valtimo, props, forms)
     }
 }
 
@@ -111,3 +117,6 @@ internal fun ValtimoCaseTab.toDto(): CaseTabDto =
     CaseTabDto(key = key, name = name, tabType = type, contentKey = contentKey, showTasks = showTasks)
 
 internal fun ValtimoInternalStatus.toDto(): CaseStatusDto = CaseStatusDto(key = key, title = title, color = color)
+
+/** Not a Valtimo tab type: the portal's own, for a tab made of form tasks. */
+const val FORM_TAB_TYPE = "form"

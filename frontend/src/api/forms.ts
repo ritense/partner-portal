@@ -35,8 +35,8 @@ export interface CaseFormResult {
 }
 
 /** A refetch is harmless: the only live-`Y.Doc` dependency here is `roomId`, which never changes. */
-export function useCaseForm(caseId: string): CaseFormResult {
-    const query = useGetCaseForm(caseId, {
+export function useCaseForm(caseId: string, formKey: string): CaseFormResult {
+    const query = useGetCaseForm(caseId, formKey, {
         query: {
             retry: (failureCount, error) =>
                 (error as unknown as {status?: number} | null)?.status !== 404 && failureCount < 1,
@@ -54,36 +54,39 @@ export function useCaseForm(caseId: string): CaseFormResult {
     }, [query.data, query.isLoading, query.error])
 }
 
-export function useRefreshCaseForm(caseId: string): () => void {
+export function useRefreshCaseForm(caseId: string, formKey: string): () => void {
     const queryClient = useQueryClient()
     return useCallback(
-        () => void queryClient.invalidateQueries({queryKey: getGetCaseFormQueryKey(caseId)}),
-        [queryClient, caseId],
+        () => void queryClient.invalidateQueries({queryKey: getGetCaseFormQueryKey(caseId, formKey)}),
+        [queryClient, caseId, formKey],
     )
 }
 
 /** The values travel with the call because the backend holds only opaque CRDT bytes. */
 export async function markReady(
     caseId: string,
+    formKey: string,
     sectionKey: string,
     waarden: string,
     baseline: string,
 ): Promise<FormCompartmentDto> {
-    return unwrap(await markSectionReady(caseId, sectionKey, {waarden, baseline}))
+    return unwrap(await markSectionReady(caseId, formKey, sectionKey, {waarden, baseline}))
 }
 
 export async function withdrawReady(
     caseId: string,
+    formKey: string,
     sectionKey: string,
 ): Promise<FormCompartmentDto> {
-    return unwrap(await withdrawSectionReady(caseId, sectionKey))
+    return unwrap(await withdrawSectionReady(caseId, formKey, sectionKey))
 }
 
 export async function finaliseCaseForm(
     caseId: string,
+    formKey: string,
     compartments: CompartmentStateDto[],
 ): Promise<CaseFormDto> {
-    return unwrap(await finaliseForm(caseId, {compartments}))
+    return unwrap(await finaliseForm(caseId, formKey, {compartments}))
 }
 
 function unwrap<T>(

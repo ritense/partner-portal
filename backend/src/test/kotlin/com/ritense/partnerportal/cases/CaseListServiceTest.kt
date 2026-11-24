@@ -18,6 +18,7 @@ package com.ritense.partnerportal.cases
 
 import com.ritense.partnerportal.config.PartnerPortalProperties
 import com.ritense.partnerportal.exceptions.CaseNotFoundException
+import com.ritense.partnerportal.forms.FormTabService
 import com.ritense.partnerportal.valtimo.ValtimoCaseItem
 import com.ritense.partnerportal.valtimo.ValtimoCaseRow
 import com.ritense.partnerportal.valtimo.ValtimoCaseTab
@@ -40,7 +41,7 @@ class CaseListServiceTest {
 
     @BeforeEach
     fun setUp() {
-        service = CaseListService(valtimo, props)
+        service = CaseListService(valtimo, props, FormTabService(valtimo, props))
         whenever(valtimo.internalStatuses()).thenReturn(
             listOf(
                 ValtimoInternalStatus(key = "intake", title = "Intake", color = "COOLGRAY", order = 0),

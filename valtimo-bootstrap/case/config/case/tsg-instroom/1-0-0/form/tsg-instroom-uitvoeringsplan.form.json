@@ -1,0 +1,107 @@
+{
+  "display": "form",
+  "components": [
+    {
+      "type": "panel",
+      "key": "plan",
+      "title": "Plan van aanpak",
+      "input": false,
+      "properties": {
+        "tabTitle": "Uitvoeringsplan",
+        "write": "role:ROLE_ZIN_COORDINATOR",
+        "read": "participants"
+      },
+      "components": [
+        {
+          "type": "textarea",
+          "key": "plan_doel",
+          "label": "Doel",
+          "input": true,
+          "properties": {
+            "sourceKey": "doc:/uitvoeringsplan/plan/doel"
+          }
+        },
+        {
+          "type": "textarea",
+          "key": "plan_mijlpalen",
+          "label": "Mijlpalen",
+          "input": true,
+          "properties": {
+            "sourceKey": "doc:/uitvoeringsplan/plan/mijlpalen"
+          }
+        },
+        {
+          "type": "textarea",
+          "key": "plan_risicos",
+          "label": "Risico's",
+          "input": true,
+          "properties": {
+            "sourceKey": "doc:/uitvoeringsplan/plan/risicos"
+          }
+        }
+      ]
+    },
+    {
+      "type": "panel",
+      "key": "zn",
+      "title": "Afspraken zorgverzekeraar",
+      "input": false,
+      "properties": {
+        "sectie": "zn",
+        "write": "owner",
+        "read": "role:ROLE_ZIN_COORDINATOR"
+      },
+      "components": [
+        {
+          "type": "textarea",
+          "key": "zn_afspraken",
+          "label": "Afspraken",
+          "input": true,
+          "properties": {
+            "sourceKey": "doc:/uitvoeringsplan/zn/afspraken"
+          }
+        },
+        {
+          "type": "textarea",
+          "key": "zn_randvoorwaarden",
+          "label": "Randvoorwaarden",
+          "input": true,
+          "properties": {
+            "sourceKey": "doc:/uitvoeringsplan/zn/randvoorwaarden"
+          }
+        }
+      ]
+    },
+    {
+      "type": "panel",
+      "key": "farma",
+      "title": "Afspraken farmaceut",
+      "input": false,
+      "properties": {
+        "sectie": "farma",
+        "write": "owner",
+        "read": "role:ROLE_ZIN_COORDINATOR"
+      },
+      "components": [
+        {
+          "type": "textarea",
+          "key": "farma_afspraken",
+          "label": "Afspraken",
+          "input": true,
+          "properties": {
+            "sourceKey": "doc:/uitvoeringsplan/farma/afspraken"
+          }
+        },
+        {
+          "type": "textarea",
+          "key": "farma_levering",
+          "label": "Levering en voorraad",
+          "input": true,
+          "properties": {
+            "sourceKey": "doc:/uitvoeringsplan/farma/levering"
+          }
+        }
+      ]
+    }
+  ]
+}
