@@ -938,22 +938,23 @@ export type getCaseFormResponseError = (
 
 export type getCaseFormResponse = getCaseFormResponseSuccess | getCaseFormResponseError
 
-export const getGetCaseFormUrl = (caseId: string) => {
-    return `/api/v1/cases/${caseId}/form`
+export const getGetCaseFormUrl = (caseId: string, formKey: string) => {
+    return `/api/v1/cases/${caseId}/forms/${formKey}`
 }
 
 export const getCaseForm = async (
     caseId: string,
+    formKey: string,
     options?: RequestInit,
 ): Promise<getCaseFormResponse> => {
-    return customFetch<getCaseFormResponse>(getGetCaseFormUrl(caseId), {
+    return customFetch<getCaseFormResponse>(getGetCaseFormUrl(caseId, formKey), {
         ...options,
         method: 'GET',
     })
 }
 
-export const getGetCaseFormQueryKey = (caseId: string) => {
-    return [`/api/v1/cases/${caseId}/form`] as const
+export const getGetCaseFormQueryKey = (caseId: string, formKey: string) => {
+    return [`/api/v1/cases/${caseId}/forms/${formKey}`] as const
 }
 
 export const getGetCaseFormQueryOptions = <
@@ -961,6 +962,7 @@ export const getGetCaseFormQueryOptions = <
     TError = ErrorResponseDto,
 >(
     caseId: string,
+    formKey: string,
     options?: {
         query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getCaseForm>>, TError, TData>>
         request?: SecondParameter<typeof customFetch>
@@ -968,12 +970,12 @@ export const getGetCaseFormQueryOptions = <
 ) => {
     const {query: queryOptions, request: requestOptions} = options ?? {}
 
-    const queryKey = queryOptions?.queryKey ?? getGetCaseFormQueryKey(caseId)
+    const queryKey = queryOptions?.queryKey ?? getGetCaseFormQueryKey(caseId, formKey)
 
     const queryFn: QueryFunction<Awaited<ReturnType<typeof getCaseForm>>> = ({signal}) =>
-        getCaseForm(caseId, {signal, ...requestOptions})
+        getCaseForm(caseId, formKey, {signal, ...requestOptions})
 
-    return {queryKey, queryFn, enabled: !!caseId, ...queryOptions} as UseQueryOptions<
+    return {queryKey, queryFn, enabled: !!(caseId && formKey), ...queryOptions} as UseQueryOptions<
         Awaited<ReturnType<typeof getCaseForm>>,
         TError,
         TData
@@ -988,6 +990,7 @@ export function useGetCaseForm<
     TError = ErrorResponseDto,
 >(
     caseId: string,
+    formKey: string,
     options: {
         query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getCaseForm>>, TError, TData>> &
             Pick<
@@ -1007,6 +1010,7 @@ export function useGetCaseForm<
     TError = ErrorResponseDto,
 >(
     caseId: string,
+    formKey: string,
     options?: {
         query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getCaseForm>>, TError, TData>> &
             Pick<
@@ -1026,6 +1030,7 @@ export function useGetCaseForm<
     TError = ErrorResponseDto,
 >(
     caseId: string,
+    formKey: string,
     options?: {
         query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getCaseForm>>, TError, TData>>
         request?: SecondParameter<typeof customFetch>
@@ -1038,13 +1043,14 @@ export function useGetCaseForm<
     TError = ErrorResponseDto,
 >(
     caseId: string,
+    formKey: string,
     options?: {
         query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getCaseForm>>, TError, TData>>
         request?: SecondParameter<typeof customFetch>
     },
     queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & {queryKey: DataTag<QueryKey, TData, TError>} {
-    const queryOptions = getGetCaseFormQueryOptions(caseId, options)
+    const queryOptions = getGetCaseFormQueryOptions(caseId, formKey, options)
 
     const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
         queryKey: DataTag<QueryKey, TData, TError>
@@ -1097,22 +1103,26 @@ export type markSectionReadyResponse =
     | markSectionReadyResponseSuccess
     | markSectionReadyResponseError
 
-export const getMarkSectionReadyUrl = (caseId: string, sectionKey: string) => {
-    return `/api/v1/cases/${caseId}/form/sections/${sectionKey}/ready`
+export const getMarkSectionReadyUrl = (caseId: string, formKey: string, sectionKey: string) => {
+    return `/api/v1/cases/${caseId}/forms/${formKey}/sections/${sectionKey}/ready`
 }
 
 export const markSectionReady = async (
     caseId: string,
+    formKey: string,
     sectionKey: string,
     sectionValuesDto: SectionValuesDto,
     options?: RequestInit,
 ): Promise<markSectionReadyResponse> => {
-    return customFetch<markSectionReadyResponse>(getMarkSectionReadyUrl(caseId, sectionKey), {
-        ...options,
-        method: 'POST',
-        headers: {'Content-Type': 'application/json', ...options?.headers},
-        body: JSON.stringify(sectionValuesDto),
-    })
+    return customFetch<markSectionReadyResponse>(
+        getMarkSectionReadyUrl(caseId, formKey, sectionKey),
+        {
+            ...options,
+            method: 'POST',
+            headers: {'Content-Type': 'application/json', ...options?.headers},
+            body: JSON.stringify(sectionValuesDto),
+        },
+    )
 }
 
 export const getMarkSectionReadyMutationOptions = <
@@ -1122,14 +1132,14 @@ export const getMarkSectionReadyMutationOptions = <
     mutation?: UseMutationOptions<
         Awaited<ReturnType<typeof markSectionReady>>,
         TError,
-        {caseId: string; sectionKey: string; data: SectionValuesDto},
+        {caseId: string; formKey: string; sectionKey: string; data: SectionValuesDto},
         TContext
     >
     request?: SecondParameter<typeof customFetch>
 }): UseMutationOptions<
     Awaited<ReturnType<typeof markSectionReady>>,
     TError,
-    {caseId: string; sectionKey: string; data: SectionValuesDto},
+    {caseId: string; formKey: string; sectionKey: string; data: SectionValuesDto},
     TContext
 > => {
     const mutationKey = ['markSectionReady']
@@ -1141,11 +1151,11 @@ export const getMarkSectionReadyMutationOptions = <
 
     const mutationFn: MutationFunction<
         Awaited<ReturnType<typeof markSectionReady>>,
-        {caseId: string; sectionKey: string; data: SectionValuesDto}
+        {caseId: string; formKey: string; sectionKey: string; data: SectionValuesDto}
     > = (props) => {
-        const {caseId, sectionKey, data} = props ?? {}
+        const {caseId, formKey, sectionKey, data} = props ?? {}
 
-        return markSectionReady(caseId, sectionKey, data, requestOptions)
+        return markSectionReady(caseId, formKey, sectionKey, data, requestOptions)
     }
 
     return {mutationFn, ...mutationOptions}
@@ -1162,7 +1172,7 @@ export const useMarkSectionReady = <TError = ErrorResponseDto, TContext = unknow
         mutation?: UseMutationOptions<
             Awaited<ReturnType<typeof markSectionReady>>,
             TError,
-            {caseId: string; sectionKey: string; data: SectionValuesDto},
+            {caseId: string; formKey: string; sectionKey: string; data: SectionValuesDto},
             TContext
         >
         request?: SecondParameter<typeof customFetch>
@@ -1171,7 +1181,7 @@ export const useMarkSectionReady = <TError = ErrorResponseDto, TContext = unknow
 ): UseMutationResult<
     Awaited<ReturnType<typeof markSectionReady>>,
     TError,
-    {caseId: string; sectionKey: string; data: SectionValuesDto},
+    {caseId: string; formKey: string; sectionKey: string; data: SectionValuesDto},
     TContext
 > => {
     return useMutation(getMarkSectionReadyMutationOptions(options), queryClient)
@@ -1212,17 +1222,18 @@ export type withdrawSectionReadyResponse =
     | withdrawSectionReadyResponseSuccess
     | withdrawSectionReadyResponseError
 
-export const getWithdrawSectionReadyUrl = (caseId: string, sectionKey: string) => {
-    return `/api/v1/cases/${caseId}/form/sections/${sectionKey}/ready`
+export const getWithdrawSectionReadyUrl = (caseId: string, formKey: string, sectionKey: string) => {
+    return `/api/v1/cases/${caseId}/forms/${formKey}/sections/${sectionKey}/ready`
 }
 
 export const withdrawSectionReady = async (
     caseId: string,
+    formKey: string,
     sectionKey: string,
     options?: RequestInit,
 ): Promise<withdrawSectionReadyResponse> => {
     return customFetch<withdrawSectionReadyResponse>(
-        getWithdrawSectionReadyUrl(caseId, sectionKey),
+        getWithdrawSectionReadyUrl(caseId, formKey, sectionKey),
         {
             ...options,
             method: 'DELETE',
@@ -1237,14 +1248,14 @@ export const getWithdrawSectionReadyMutationOptions = <
     mutation?: UseMutationOptions<
         Awaited<ReturnType<typeof withdrawSectionReady>>,
         TError,
-        {caseId: string; sectionKey: string},
+        {caseId: string; formKey: string; sectionKey: string},
         TContext
     >
     request?: SecondParameter<typeof customFetch>
 }): UseMutationOptions<
     Awaited<ReturnType<typeof withdrawSectionReady>>,
     TError,
-    {caseId: string; sectionKey: string},
+    {caseId: string; formKey: string; sectionKey: string},
     TContext
 > => {
     const mutationKey = ['withdrawSectionReady']
@@ -1256,11 +1267,11 @@ export const getWithdrawSectionReadyMutationOptions = <
 
     const mutationFn: MutationFunction<
         Awaited<ReturnType<typeof withdrawSectionReady>>,
-        {caseId: string; sectionKey: string}
+        {caseId: string; formKey: string; sectionKey: string}
     > = (props) => {
-        const {caseId, sectionKey} = props ?? {}
+        const {caseId, formKey, sectionKey} = props ?? {}
 
-        return withdrawSectionReady(caseId, sectionKey, requestOptions)
+        return withdrawSectionReady(caseId, formKey, sectionKey, requestOptions)
     }
 
     return {mutationFn, ...mutationOptions}
@@ -1277,7 +1288,7 @@ export const useWithdrawSectionReady = <TError = ErrorResponseDto, TContext = un
         mutation?: UseMutationOptions<
             Awaited<ReturnType<typeof withdrawSectionReady>>,
             TError,
-            {caseId: string; sectionKey: string},
+            {caseId: string; formKey: string; sectionKey: string},
             TContext
         >
         request?: SecondParameter<typeof customFetch>
@@ -1286,7 +1297,7 @@ export const useWithdrawSectionReady = <TError = ErrorResponseDto, TContext = un
 ): UseMutationResult<
     Awaited<ReturnType<typeof withdrawSectionReady>>,
     TError,
-    {caseId: string; sectionKey: string},
+    {caseId: string; formKey: string; sectionKey: string},
     TContext
 > => {
     return useMutation(getWithdrawSectionReadyMutationOptions(options), queryClient)
@@ -1341,16 +1352,17 @@ export type finaliseFormResponseError = (
 
 export type finaliseFormResponse = finaliseFormResponseSuccess | finaliseFormResponseError
 
-export const getFinaliseFormUrl = (caseId: string) => {
-    return `/api/v1/cases/${caseId}/form/finalise`
+export const getFinaliseFormUrl = (caseId: string, formKey: string) => {
+    return `/api/v1/cases/${caseId}/forms/${formKey}/finalise`
 }
 
 export const finaliseForm = async (
     caseId: string,
+    formKey: string,
     finaliseFormDto: FinaliseFormDto,
     options?: RequestInit,
 ): Promise<finaliseFormResponse> => {
-    return customFetch<finaliseFormResponse>(getFinaliseFormUrl(caseId), {
+    return customFetch<finaliseFormResponse>(getFinaliseFormUrl(caseId, formKey), {
         ...options,
         method: 'POST',
         headers: {'Content-Type': 'application/json', ...options?.headers},
@@ -1365,14 +1377,14 @@ export const getFinaliseFormMutationOptions = <
     mutation?: UseMutationOptions<
         Awaited<ReturnType<typeof finaliseForm>>,
         TError,
-        {caseId: string; data: FinaliseFormDto},
+        {caseId: string; formKey: string; data: FinaliseFormDto},
         TContext
     >
     request?: SecondParameter<typeof customFetch>
 }): UseMutationOptions<
     Awaited<ReturnType<typeof finaliseForm>>,
     TError,
-    {caseId: string; data: FinaliseFormDto},
+    {caseId: string; formKey: string; data: FinaliseFormDto},
     TContext
 > => {
     const mutationKey = ['finaliseForm']
@@ -1384,11 +1396,11 @@ export const getFinaliseFormMutationOptions = <
 
     const mutationFn: MutationFunction<
         Awaited<ReturnType<typeof finaliseForm>>,
-        {caseId: string; data: FinaliseFormDto}
+        {caseId: string; formKey: string; data: FinaliseFormDto}
     > = (props) => {
-        const {caseId, data} = props ?? {}
+        const {caseId, formKey, data} = props ?? {}
 
-        return finaliseForm(caseId, data, requestOptions)
+        return finaliseForm(caseId, formKey, data, requestOptions)
     }
 
     return {mutationFn, ...mutationOptions}
@@ -1403,7 +1415,7 @@ export const useFinaliseForm = <TError = ErrorResponseDto, TContext = unknown>(
         mutation?: UseMutationOptions<
             Awaited<ReturnType<typeof finaliseForm>>,
             TError,
-            {caseId: string; data: FinaliseFormDto},
+            {caseId: string; formKey: string; data: FinaliseFormDto},
             TContext
         >
         request?: SecondParameter<typeof customFetch>
@@ -1412,7 +1424,7 @@ export const useFinaliseForm = <TError = ErrorResponseDto, TContext = unknown>(
 ): UseMutationResult<
     Awaited<ReturnType<typeof finaliseForm>>,
     TError,
-    {caseId: string; data: FinaliseFormDto},
+    {caseId: string; formKey: string; data: FinaliseFormDto},
     TContext
 > => {
     return useMutation(getFinaliseFormMutationOptions(options), queryClient)

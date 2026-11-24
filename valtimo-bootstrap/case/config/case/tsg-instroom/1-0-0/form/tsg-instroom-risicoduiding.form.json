@@ -1,0 +1,317 @@
+{
+  "display": "form",
+  "components": [
+    {
+      "type": "panel",
+      "key": "profiel",
+      "title": "Productprofiel",
+      "input": false,
+      "properties": {
+        "tabTitle": "Risicoduiding",
+        "write": "role:ROLE_ZIN_COORDINATOR",
+        "read": "participants"
+      },
+      "components": [
+        {
+          "type": "textarea",
+          "key": "profiel_risicoprofiel",
+          "label": "Risicoprofiel",
+          "input": true,
+          "properties": {
+            "sourceKey": "doc:/rapidReview/risicoprofiel"
+          }
+        },
+        {
+          "type": "textfield",
+          "key": "profiel_planning",
+          "label": "Planning",
+          "input": true,
+          "properties": {
+            "sourceKey": "doc:/rapidReview/planning"
+          }
+        },
+        {
+          "type": "textfield",
+          "key": "profiel_adviesRoute",
+          "label": "Adviesroute",
+          "input": true,
+          "properties": {
+            "sourceKey": "doc:/rapidReview/adviesRoute"
+          }
+        },
+        {
+          "type": "textarea",
+          "key": "profiel_doelgroep",
+          "label": "Doelgroep",
+          "input": true,
+          "properties": {
+            "sourceKey": "doc:/doelgroep"
+          }
+        },
+        {
+          "type": "textfield",
+          "key": "profiel_instroomroute",
+          "label": "Instroomroute",
+          "input": true,
+          "properties": {
+            "sourceKey": "doc:/instroomroute"
+          }
+        }
+      ]
+    },
+    {
+      "type": "panel",
+      "key": "fms",
+      "title": "Sectie beroepsvereniging",
+      "input": false,
+      "properties": {
+        "sectie": "fms",
+        "write": "owner",
+        "read": "role:ROLE_ZIN_COORDINATOR"
+      },
+      "components": [
+        {
+          "type": "textarea",
+          "key": "fms_plaatsbepaling",
+          "label": "Plaatsbepaling in de behandelrichtlijn",
+          "input": true,
+          "properties": {
+            "sourceKey": "doc:/secties/fms/plaatsbepaling"
+          }
+        },
+        {
+          "type": "textarea",
+          "key": "fms_ervaring",
+          "label": "Ervaring in de praktijk",
+          "input": true,
+          "properties": {
+            "sourceKey": "doc:/secties/fms/ervaring"
+          }
+        },
+        {
+          "type": "textarea",
+          "key": "fms_aandachtspunten",
+          "label": "Aandachtspunten",
+          "input": true,
+          "properties": {
+            "sourceKey": "doc:/secties/fms/aandachtspunten"
+          }
+        }
+      ]
+    },
+    {
+      "type": "panel",
+      "key": "zn",
+      "title": "Sectie zorgverzekeraar",
+      "input": false,
+      "properties": {
+        "sectie": "zn",
+        "write": "owner",
+        "read": "role:ROLE_ZIN_COORDINATOR"
+      },
+      "components": [
+        {
+          "type": "textarea",
+          "key": "zn_plaatsbepaling",
+          "label": "Plaatsbepaling in de inkoop",
+          "input": true,
+          "properties": {
+            "sourceKey": "doc:/secties/zn/plaatsbepaling"
+          }
+        },
+        {
+          "type": "textarea",
+          "key": "zn_uitvoerbaarheid",
+          "label": "Uitvoerbaarheid",
+          "input": true,
+          "properties": {
+            "sourceKey": "doc:/secties/zn/uitvoerbaarheid"
+          }
+        },
+        {
+          "type": "textarea",
+          "key": "zn_aandachtspunten",
+          "label": "Aandachtspunten",
+          "input": true,
+          "properties": {
+            "sourceKey": "doc:/secties/zn/aandachtspunten"
+          }
+        }
+      ]
+    },
+    {
+      "type": "panel",
+      "key": "farma",
+      "title": "Sectie farmaceut",
+      "input": false,
+      "properties": {
+        "sectie": "farma",
+        "write": "owner",
+        "read": "role:ROLE_ZIN_COORDINATOR"
+      },
+      "components": [
+        {
+          "type": "textarea",
+          "key": "farma_plaatsbepaling",
+          "label": "Plaatsbepaling van het product",
+          "input": true,
+          "properties": {
+            "sourceKey": "doc:/secties/farma/plaatsbepaling"
+          }
+        },
+        {
+          "type": "textarea",
+          "key": "farma_levering",
+          "label": "Beschikbaarheid en levering",
+          "input": true,
+          "properties": {
+            "sourceKey": "doc:/secties/farma/levering"
+          }
+        },
+        {
+          "type": "textarea",
+          "key": "farma_aandachtspunten",
+          "label": "Aandachtspunten",
+          "input": true,
+          "properties": {
+            "sourceKey": "doc:/secties/farma/aandachtspunten"
+          }
+        }
+      ]
+    },
+    {
+      "type": "panel",
+      "key": "patienten",
+      "title": "Sectie patiëntenorganisatie",
+      "input": false,
+      "properties": {
+        "sectie": "patienten",
+        "write": "owner",
+        "read": "role:ROLE_ZIN_COORDINATOR"
+      },
+      "components": [
+        {
+          "type": "textarea",
+          "key": "patienten_plaatsbepaling",
+          "label": "Plaatsbepaling voor patiënten",
+          "input": true,
+          "properties": {
+            "sourceKey": "doc:/secties/patienten/plaatsbepaling"
+          }
+        },
+        {
+          "type": "textarea",
+          "key": "patienten_ervaring",
+          "label": "Ervaring van patiënten",
+          "input": true,
+          "properties": {
+            "sourceKey": "doc:/secties/patienten/ervaring"
+          }
+        },
+        {
+          "type": "textarea",
+          "key": "patienten_aandachtspunten",
+          "label": "Aandachtspunten",
+          "input": true,
+          "properties": {
+            "sourceKey": "doc:/secties/patienten/aandachtspunten"
+          }
+        }
+      ]
+    },
+    {
+      "type": "panel",
+      "key": "acties",
+      "title": "Beheersacties",
+      "input": false,
+      "properties": {
+        "write": "participants,role:ROLE_ZIN_COORDINATOR",
+        "read": ""
+      },
+      "components": [
+        {
+          "type": "datagrid",
+          "key": "acties_controlActions",
+          "label": "Beheersacties",
+          "input": true,
+          "properties": {
+            "sourceKey": "doc:/controlActions"
+          },
+          "components": [
+            {
+              "type": "textfield",
+              "key": "actie",
+              "label": "Actie",
+              "input": true
+            },
+            {
+              "type": "textfield",
+              "key": "eigenaar",
+              "label": "Eigenaar",
+              "input": true
+            },
+            {
+              "type": "textfield",
+              "key": "status",
+              "label": "Status",
+              "input": true
+            },
+            {
+              "type": "day",
+              "key": "deadline",
+              "label": "Deadline",
+              "input": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "panel",
+      "key": "intern",
+      "title": "Beheersacties intern",
+      "input": false,
+      "properties": {
+        "write": "role:ROLE_ZIN_COORDINATOR",
+        "read": ""
+      },
+      "components": [
+        {
+          "type": "datagrid",
+          "key": "intern_controlActionsIntern",
+          "label": "Beheersacties intern",
+          "input": true,
+          "properties": {
+            "sourceKey": "doc:/controlActionsIntern"
+          },
+          "components": [
+            {
+              "type": "textfield",
+              "key": "actie",
+              "label": "Actie",
+              "input": true
+            },
+            {
+              "type": "textfield",
+              "key": "eigenaar",
+              "label": "Eigenaar",
+              "input": true
+            },
+            {
+              "type": "textfield",
+              "key": "status",
+              "label": "Status",
+              "input": true
+            },
+            {
+              "type": "day",
+              "key": "deadline",
+              "label": "Deadline",
+              "input": true
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

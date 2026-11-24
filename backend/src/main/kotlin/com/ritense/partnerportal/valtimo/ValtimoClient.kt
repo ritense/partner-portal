@@ -71,8 +71,19 @@ class ValtimoClient(
     fun myOpenTasks(): List<ValtimoTask> = tasks(props.valtimo.taskFilter)
 
     /** `TEAM` = offered to my teams; `ALL` = every open task Valtimo lets me see (case-scoped). */
-    fun tasks(filter: String): List<ValtimoTask> =
-        rest
+    fun tasks(filter: String): List<ValtimoTask> = tasks(rest, filter, bearer = null)
+
+    fun tasksAs(
+        filter: String,
+        accessToken: String,
+    ): List<ValtimoTask> = tasks(background, filter, bearer = accessToken)
+
+    private fun tasks(
+        client: RestClient,
+        filter: String,
+        bearer: String?,
+    ): List<ValtimoTask> =
+        client
             .get()
             .uri {
                 it
@@ -81,16 +92,29 @@ class ValtimoClient(
                     .queryParam("page", 0)
                     .queryParam("size", props.valtimo.pageSize)
                     .build()
-            }.retrieve()
+            }.apply { bearer?.let { token -> headers { headers -> headers.setBearerAuth(token) } } }
+            .retrieve()
             .body(object : ParameterizedTypeReference<RestPage<ValtimoTask>>() {})!!
             .content
 
     /** A task's linked form, prefilled from the case; null when the task has none or is out of reach. */
-    fun taskForm(taskId: String): ValtimoTaskForm? =
+    fun taskForm(taskId: String): ValtimoTaskForm? = taskForm(rest, taskId, bearer = null)
+
+    fun taskFormAs(
+        taskId: String,
+        accessToken: String,
+    ): ValtimoTaskForm? = taskForm(background, taskId, bearer = accessToken)
+
+    private fun taskForm(
+        client: RestClient,
+        taskId: String,
+        bearer: String?,
+    ): ValtimoTaskForm? =
         try {
-            rest
+            client
                 .get()
                 .uri("/api/v2/process-link/task/{id}", taskId)
+                .apply { bearer?.let { token -> headers { headers -> headers.setBearerAuth(token) } } }
                 .retrieve()
                 .body(ValtimoTaskForm::class.java)
         } catch (_: HttpClientErrorException.NotFound) {
@@ -153,21 +177,6 @@ class ValtimoClient(
             .map { it.auditEvent }
             .filter { it.className.endsWith(".TaskCompletedEvent") }
 
-    /** `filter=ALL` drops only the assignee predicate; PBAC's `VIEW_LIST` still applies (13.53.0). */
-    fun openTasks(): List<ValtimoTask> =
-        rest
-            .get()
-            .uri {
-                it
-                    .path("/api/v2/task")
-                    .queryParam("filter", "ALL")
-                    .queryParam("page", 0)
-                    .queryParam("size", props.valtimo.pageSize)
-                    .build()
-            }.retrieve()
-            .body(object : ParameterizedTypeReference<RestPage<ValtimoTask>>() {})!!
-            .content
-
     /** The `{}` body is required: bodyless is a 400 and `{}` a 200, the same quirk [attachToCase] has. */
     fun completeTask(taskId: String) {
         rest
@@ -198,48 +207,6 @@ class ValtimoClient(
             .body(ValtimoCaseDocument::class.java)
             ?.relatedFiles
             .orEmpty()
-
-    /** A widget, because `GET /api/v1/document/{id}` does **not** carry the document's `content`. */
-    fun formValues(caseId: String): JsonNode = formValues(rest, caseId, bearer = null)
-
-    fun formValuesAs(
-        caseId: String,
-        accessToken: String,
-    ): JsonNode = formValues(background, caseId, bearer = accessToken)
-
-    private fun formValues(
-        client: RestClient,
-        caseId: String,
-        bearer: String?,
-    ): JsonNode =
-        client
-            .get()
-            .uri(
-                "/api/v1/document/{id}/widget-tab/{tab}/widget/{widget}",
-                caseId,
-                props.case.formWidget.tabKey,
-                props.case.formWidget.widgetKey,
-            ).apply { bearer?.let { token -> headers { headers -> headers.setBearerAuth(token) } } }
-            .retrieve()
-            .body(JsonNode::class.java)!!
-
-    /** A `table` widget of its own, and `size` is explicit because the endpoint defaults to five rows. */
-    fun formRows(
-        caseId: String,
-        widgetKey: String,
-    ): JsonNode =
-        rest
-            .get()
-            .uri {
-                it
-                    .path("/api/v1/document/{id}/widget-tab/{tab}/widget/{widget}")
-                    .queryParam("page", 0)
-                    .queryParam("size", props.valtimo.pageSize)
-                    .build(caseId, props.case.formWidget.tabKey, widgetKey)
-            }.retrieve()
-            .body(JsonNode::class.java)
-            ?.path("content")
-            ?: error("Valtimo returned no rows for widget $widgetKey on case $caseId")
 
     /** The 400 is read, not thrown: this endpoint reports business failures in the body. */
     fun modifyDocument(

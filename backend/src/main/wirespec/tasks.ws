@@ -26,6 +26,7 @@ type TaskRowDto {
     canClaim: Boolean,
     canSubmit: Boolean,
     sectionTask: Boolean,
+    formTab: String?,
     afgerondOp: String?,
     afgerondDoor: String?
 }

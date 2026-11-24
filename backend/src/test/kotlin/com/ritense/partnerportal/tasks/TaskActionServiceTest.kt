@@ -233,7 +233,7 @@ class TaskActionServiceTest {
 
     @Test
     fun `a section task is never submitted or given files through the task API`() {
-        val sectie = ValtimoTask(id = "t-1", caseDocumentId = "case-1", assignee = ME, taskDefinitionKey = "sectie-farma")
+        val sectie = ValtimoTask(id = "t-1", caseDocumentId = "case-1", assignee = ME, taskDefinitionKey = "form-risicoduiding-farma")
         whenever(tasks.find("t-1")).thenReturn(sectie)
         whenever(tasks.isSectionTask(sectie)).thenReturn(true)
 

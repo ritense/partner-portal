@@ -97,18 +97,11 @@ partnerportal:
             # only way to get at it: a document's content is absent from every other Valtimo
             # REST representation, and the column really does come back as a JSON array.
             participants: participants
-        # The Risicoduiding form's values, which need that same workaround at a size a list
-        # column cannot carry. `tab-key` must name a real case tab — case_widget_tab has a
-        # foreign key to case_tab — so it names the `custom` tab the portal draws the form on:
-        # Valtimo has no renderer for that contentKey, so the widgets stay API-only.
-        form-widget:
-            tab-key: risicoduiding
-            widget-key: waarden
-        # Who may vaststellen a Risicoduiding form, and so complete the sectie-* tasks. A realm
+        # Who sees every form tab and may vaststellen it, completing its form tasks. A realm
         # role rather than a username: the Zorginstituut is on no case's participants at all.
         coordinator-role: ROLE_ZIN_COORDINATOR
     tasks:
-        section-task-prefix: "sectie-"
+        form-task-prefix: "form-"
     object-store:
         # Where file transfers to the object store connect; empty = straight to the URL's host.
         connect-to: ${PP_OBJECT_STORE_CONNECT_TO:127.0.0.1:9000}

@@ -33,11 +33,12 @@
       ],
       "startStatus": "intake",
       "participants": [
-        "m.devries@neurologie.nl", "s.bakker@zn.nl"
+        "m.devries@neurologie.nl", "s.bakker@zn.nl", "p.willems@hoofdpijnvereniging.nl"
       ],
       "betrokkenPartijen": [
         { "naam": "Beroepsvereniging Neurologie", "rol": "beroepsgroep" },
-        { "naam": "Zorgverzekeraars Nederland", "rol": "zorgverzekeraar" }
+        { "naam": "Zorgverzekeraars Nederland", "rol": "zorgverzekeraar" },
+        { "naam": "Patiëntenvereniging Hoofdpijn", "rol": "patiëntenorganisatie" }
       ],
       "formConfig": { "sections": ["fms", "zn"], "taken": ["startStopcriteria", "budgetimpact"] },
       "deadlines": {

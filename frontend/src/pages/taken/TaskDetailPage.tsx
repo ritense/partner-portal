@@ -164,7 +164,7 @@ export function TaskDetailPage() {
                     className="taken-detail__notification"
                 />
             )}
-            {task.sectionTask && (
+            {task.sectionTask && task.formTab && (
                 <ActionableNotification
                     kind="info"
                     inline
@@ -175,7 +175,7 @@ export function TaskDetailPage() {
                     subtitle={t('taken.detail.section.body')}
                     actionButtonLabel={t('taken.detail.section.open')}
                     onActionButtonClick={() =>
-                        navigate(`/dossiers/${task.dossier.id}?tab=risicoduiding`)
+                        navigate(`/dossiers/${task.dossier.id}?tab=${task.formTab}`)
                     }
                     className="taken-detail__notification"
                 />
