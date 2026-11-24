@@ -1804,3 +1804,41 @@
     }
   }
 }
+
+// ---------------------------------------------------------------------------
+// External plugin tab — a frame the portal only positions. Everything inside it
+// is the plugin's own markup at the plugin host's origin, with its own CSS; the
+// visual seam around it is accepted rather than papered over (see docs/demo.md).
+// ---------------------------------------------------------------------------
+.plugin-frame {
+  position: relative;
+  @include pp-card;
+  padding: 0;
+  overflow: hidden;
+
+  &__iframe {
+    display: block;
+    width: 100%;
+    // The height is set inline from the plugin's own `resize` message — it measures its
+    // content and the portal believes it, up to a cap.
+    border: none;
+  }
+
+  // Covers the frame until the plugin answers `ready`, so a half-drawn bundle does not
+  // flash. Absolute rather than instead-of, because unmounting the frame would stop it
+  // loading and it is the load that produces `ready`.
+  &__loading {
+    position: absolute;
+    inset: 0;
+    background-color: var(--pp-card-bg);
+    padding: 1.5rem;
+  }
+}
+
+// The same skeleton before there is a frame at all — while the BFF is still being asked
+// where this tab's bundle lives.
+.plugin-frame-skeleton {
+  @include pp-card;
+  padding: 1.5rem;
+  min-height: 12rem;
+}

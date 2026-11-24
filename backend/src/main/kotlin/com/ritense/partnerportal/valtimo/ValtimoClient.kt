@@ -413,4 +413,25 @@ class ValtimoClient(
             .uri("/api/v1/document/{id}/widget-tab/{tab}/widget/{widget}", documentId, tabKey, widgetKey)
             .retrieve()
             .body(JsonNode::class.java)!!
+
+    /**
+     * Where an `external_plugin` tab's iframe points, resolved by Valtimo from the tab's
+     * `contentKey` (`{configurationId}[:{bundleKey}]`). Returned raw: `bundleUrl`,
+     * `configurationId`, `bundleKey` and a `context` object the portal forwards into the frame
+     * unchanged rather than modelling.
+     *
+     * Unlike `caseTabs`, this one *is* case-scoped — probed against the running 13.53.0, a partner
+     * who is not on the case gets `403 error.accessDenied`, the same answer `GET /api/v1/document/{id}`
+     * gives. The caller collapses that into the portal's neutral 404 all the same, because the
+     * visibility check it runs first has already decided the question.
+     */
+    fun externalPluginTab(
+        documentId: String,
+        tabKey: String,
+    ): JsonNode =
+        rest
+            .get()
+            .uri("/api/v1/document/{id}/external-plugin-tab/{tab}", documentId, tabKey)
+            .retrieve()
+            .body(JsonNode::class.java)!!
 }

@@ -18,6 +18,11 @@ set -euo pipefail
 
 PP="${PP_URL:-http://localhost:3000}"
 
+# The plugin host as the *browser* reaches it, which is also the authority Valtimo stamps into
+# every bundleUrl it hands out. One name resolving to the container from inside compose and to
+# loopback from a browser — see the plugin-host service in docker-compose.yaml.
+PLUGIN_HOST_BASE_URL="${PLUGIN_HOST_BASE_URL:-http://plugin-host.localhost:8091}"
+
 # persona:expected-row-count
 PERSONAS=(
     "j.jansen@farmabv.nl:3"
@@ -325,6 +330,48 @@ sys.exit(0 if any(x["widgetType"] == "custom" and json.loads(x["properties"]).ge
         echo "✓ an unknown tab is a neutral 404"
     else
         echo "✗ an unknown tab returned $unknown_tab_status, expected 404"
+        failures=$((failures + 1))
+    fi
+
+    # The Ruggespraak tab, which Valtimo serves out of the plugin host rather than out of itself.
+    # The type is `external_plugin` with an underscore — CaseTabType is a plain enum at 13.53.0,
+    # and an import naming the hyphen is refused — so the frontend's switch arm matches this
+    # string exactly.
+    fetch_case_status "$detail_owner" "$foreign_id" >/dev/null
+    if python3 -c 'import sys, json
+tabs = {t["key"]: t for t in json.load(open(sys.argv[1]))["tabs"]}
+tab = tabs.get("gesprek")
+sys.exit(0 if tab and tab["tabType"] == "external_plugin" and ":ruggespraak" in tab["contentKey"] else 1)' \
+        "$jar_dir/last.json"; then
+        echo "✓ case detail lists the gesprek tab, as an external_plugin tab on the ruggespraak bundle"
+    else
+        echo "✗ case detail does not list gesprek as an external_plugin ruggespraak tab"
+        failures=$((failures + 1))
+    fi
+
+    # And where that tab's iframe points. The portal never composes this URL — a tab's contentKey
+    # is `{configurationId}[:{bundleKey}]` and only Valtimo can resolve it into a bundle — so this
+    # asserts the BFF asked and forwarded, context and all.
+    plugin_tab_path="/api/v1/cases/$foreign_id/plugin-tabs/gesprek"
+    owner_plugin_status=$(fetch_status "$detail_owner" "$plugin_tab_path")
+    if [ "$owner_plugin_status" = "200" ] &&
+        python3 -c 'import sys, json
+tab = json.load(open(sys.argv[1]))
+base = sys.argv[2]
+sys.exit(0 if tab["bundleUrl"].startswith(base + "/") and tab["configurationId"]
+         and json.loads(tab["context"]).get("documentId") == sys.argv[3] else 1)' \
+            "$jar_dir/last.json" "$PLUGIN_HOST_BASE_URL" "$foreign_id"; then
+        echo "✓ $detail_owner gets the gesprek bundle URL on $PLUGIN_HOST_BASE_URL — 200"
+    else
+        echo "✗ $detail_owner got $owner_plugin_status (or an unusable bundle URL) on the gesprek tab"
+        failures=$((failures + 1))
+    fi
+
+    other_plugin_status=$(fetch_status "$detail_other" "$plugin_tab_path")
+    if [ "$other_plugin_status" = "404" ]; then
+        echo "✓ $detail_other gets 404 on the same plugin tab — never 403, never the bundle URL"
+    else
+        echo "✗ $detail_other got $other_plugin_status on a foreign plugin tab, expected 404"
         failures=$((failures + 1))
     fi
 fi
@@ -1483,10 +1530,11 @@ print(sum(1 for r in json.load(sys.stdin)["open"] if r["sectionTask"]))')
         failures=$((failures + 1))
     fi
 
-    for path in "/api/v1/cases/$CASE_ID/documents" "/api/v1/cases/$CASE_ID/widget-tabs/gegevens"; do
+    for path in "/api/v1/cases/$CASE_ID/documents" "/api/v1/cases/$CASE_ID/widget-tabs/gegevens" \
+        "/api/v1/cases/$CASE_ID/plugin-tabs/gesprek"; do
         denied=$(status "$OUTSIDER" "$path")
         case "$path:$denied" in
-            */documents:403 | */widget-tabs/gegevens:404)
+            */documents:403 | */widget-tabs/gegevens:404 | */plugin-tabs/gesprek:404)
                 echo "✓ $OUTSIDER — denied on $path ($denied)"
                 ;;
             *)

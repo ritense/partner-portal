@@ -23,6 +23,7 @@ import com.ritense.partnerportal.api.generated.endpoint.FinaliseForm
 import com.ritense.partnerportal.api.generated.endpoint.GetCase
 import com.ritense.partnerportal.api.generated.endpoint.GetCaseDocuments
 import com.ritense.partnerportal.api.generated.endpoint.GetCaseForm
+import com.ritense.partnerportal.api.generated.endpoint.GetCasePluginTab
 import com.ritense.partnerportal.api.generated.endpoint.GetCaseTasks
 import com.ritense.partnerportal.api.generated.endpoint.GetCaseWidgetTab
 import com.ritense.partnerportal.api.generated.endpoint.GetCases
@@ -109,6 +110,11 @@ class SecurityConfig(
                     // The tabs' own payload. Its case-scoped refusal is Valtimo's, asked in
                     // CaseWidgetService; this chain only establishes there is a session.
                     .requestMatchers(HttpMethod.GET, GetCaseWidgetTab.Handler.pathTemplate)
+                    .authenticated()
+                    // Where an external-plugin tab's iframe points. Same posture: this chain
+                    // establishes a session, and PluginTabService asks whether this user may see
+                    // this case — answering a refusal with the neutral 404 the widgets tab gives.
+                    .requestMatchers(HttpMethod.GET, GetCasePluginTab.Handler.pathTemplate)
                     .authenticated()
                     .requestMatchers(HttpMethod.GET, GetCaseDocuments.Handler.pathTemplate)
                     .authenticated()
