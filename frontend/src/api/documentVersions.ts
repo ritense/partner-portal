@@ -14,8 +14,9 @@
  * limitations under the License.
  */
 import {useMemo} from 'react'
-import {commitDocumentVersion, useListDocumentVersions} from '@/api/generated'
+import {useListDocumentVersions} from '@/api/generated'
 import type {DocumentVersionDto} from '@/api/generated/models/documentVersionDto'
+import {customFetch} from '@/api/mutator'
 
 export interface DocumentVersionsResult {
     versions: DocumentVersionDto[]
@@ -38,13 +39,22 @@ export function useDocumentVersions(documentId: string | undefined): DocumentVer
 }
 
 /**
- * `Versie vastleggen`. The browser sends the HTML because the server cannot produce it: the relay
- * stores Yjs updates it never parses, so the document exists as text only here.
+ * `Versie vastleggen`, by hand like the upload: the snapshot is a file, so the request is
+ * multipart and the contract cannot express it. The browser sends the bytes because the server
+ * cannot produce them — the relay stores Yjs updates it never parses, so the document exists as
+ * something readable only here, and only here can it be written back out to its own file type.
+ *
+ * A `Blob` rather than a `File`, so the browser names the part `blob` — enough of a filename for
+ * Spring to bind it as a file part at all, and no more, because the snapshot is named after the
+ * live file, which the backend re-reads from Valtimo rather than taking from this request.
  */
-export async function commitVersion(documentId: string, html: string): Promise<DocumentVersionDto> {
-    const response = await commitDocumentVersion(documentId, {html})
-    if (response.status !== 201) {
-        throw Object.assign(new Error(response.data.message), {status: response.status})
-    }
-    return response.data
+export async function commitVersion(documentId: string, file: Blob): Promise<DocumentVersionDto> {
+    const body = new FormData()
+    body.append('file', file)
+
+    const {data} = await customFetch<{data: DocumentVersionDto}>(
+        `/api/v1/documents/${documentId}/versions`,
+        {method: 'POST', body},
+    )
+    return data
 }

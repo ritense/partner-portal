@@ -26,13 +26,19 @@ export async function documentToHtml(file: Blob, fileName: string): Promise<stri
     const extension = fileName.split('.').pop()?.toLowerCase() ?? ''
 
     if (extension === 'docx') {
-        const {value} = await mammoth.convertToHtml({arrayBuffer: await file.arrayBuffer()})
+        // Word writes underline as a run property rather than a style, and mammoth drops it by
+        // default because underlining means too many different things. The editor's toolbar has
+        // an underline button, so a document that carries one must arrive with it.
+        const {value} = await mammoth.convertToHtml(
+            {arrayBuffer: await file.arrayBuffer()},
+            {styleMap: ['u => u']},
+        )
         return value
     }
 
     const text = await file.text()
-    // Anything else editable here is plain text, whose only structure is the paragraph break.
     if (extension === 'html' || extension === 'htm') return text
+    // The only other editable type is `txt`, whose only structure is the paragraph break.
     return text
         .split(/\r?\n\s*\r?\n/)
         .map((paragraph) => `<p>${escapeHtml(paragraph.trim())}</p>`)

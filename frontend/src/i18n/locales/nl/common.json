@@ -157,11 +157,12 @@
         "itemLatest": "Versie {{versie}}, vastgelegd (huidig)",
         "commit": "Versie vastleggen",
         "commitTitle": "Versie vastleggen",
-        "commitIntro": "Hiermee legt u de huidige tekst vast als versie {{versie}}. De vastgelegde versie wordt als bestand aan dit dossier toegevoegd, is zichtbaar voor alle betrokkenen en verandert daarna niet meer. U kunt daarna gewoon verder werken aan het document.",
+        "commitIntro": "Hiermee legt u de huidige tekst vast als versie {{versie}}. De vastgelegde versie wordt als bestand aan dit dossier toegevoegd, is zichtbaar voor alle betrokkenen en verandert daarna niet meer. De versie krijgt hetzelfde bestandstype als dit document: een Word-bestand wordt als Word-bestand vastgelegd, met de koppen, lijsten en opmaak die u hier ziet. U kunt daarna gewoon verder werken aan het document.",
         "commitSubmit": "Vastleggen",
         "cancel": "Annuleren",
         "committed": "Versie {{versie}} is vastgelegd.",
         "failed": "De versie kon niet worden vastgelegd.",
+        "convertFailed": "De versie kon niet in het bestandstype van dit document worden omgezet en is niet vastgelegd.",
         "loadFailed": "Deze versie kon niet worden geladen.",
         "viewing": "U bekijkt versie {{versie}}, vastgelegd door {{naam}}. Deze tekst verandert niet meer.",
         "backToCurrent": "Terug naar huidige versie"
@@ -192,7 +193,7 @@
       "presence_one": "{{count}} persoon aan het werk",
       "presence_other": "{{count}} mensen aan het werk",
       "backToDocuments": "Terug naar de documenten van dit dossier",
-      "note": "Wat u typt wordt meteen opgeslagen en is direct zichtbaar voor de andere betrokkenen. Een Word-bestand wordt bij het openen ingelezen met behoud van structuur — koppen, lijsten en vet — maar niet van de opmaak van Word.",
+      "note": "Wat u typt wordt meteen opgeslagen en is direct zichtbaar voor de andere betrokkenen. U kunt Word-bestanden (.docx), webpagina's (.html, .htm) en tekstbestanden (.txt) openen; andere bestandstypen zijn alleen te lezen en te downloaden. Een Word-bestand wordt bij het openen ingelezen met behoud van structuur — koppen, lijsten en vet — maar niet van de opmaak van Word.",
       "importFailed": "Het bestand kon niet worden ingelezen.",
       "errorTitle": "Dit document kon niet worden geopend."
     },

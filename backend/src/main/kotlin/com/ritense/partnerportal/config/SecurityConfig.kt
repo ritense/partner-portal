@@ -18,7 +18,6 @@ package com.ritense.partnerportal.config
 
 import com.ritense.partnerportal.api.generated.endpoint.ClaimDocumentSeed
 import com.ritense.partnerportal.api.generated.endpoint.ClaimTask
-import com.ritense.partnerportal.api.generated.endpoint.CommitDocumentVersion
 import com.ritense.partnerportal.api.generated.endpoint.FinaliseForm
 import com.ritense.partnerportal.api.generated.endpoint.GetCase
 import com.ritense.partnerportal.api.generated.endpoint.GetCaseDocuments
@@ -41,6 +40,7 @@ import com.ritense.partnerportal.api.generated.endpoint.SubmitTask
 import com.ritense.partnerportal.api.generated.endpoint.WithdrawSectionReady
 import com.ritense.partnerportal.collab.CollabWebSocketConfig
 import com.ritense.partnerportal.documents.DocumentBinaryController
+import com.ritense.partnerportal.documents.DocumentVersionBinaryController
 import com.ritense.partnerportal.tasks.TaskFileController
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Bean
@@ -165,10 +165,12 @@ class SecurityConfig(
                     // Versions. The commit is the only write in the app that reaches Valtimo with
                     // content the browser composed — and the only one whose refusal there is the
                     // point: a user taken off the case types into a room that has not been
-                    // re-checked yet, and their commit dies at Valtimo's PBAC.
+                    // re-checked yet, and their commit dies at Valtimo's PBAC. It is multipart,
+                    // so it has no generated handler to take a path template from and the
+                    // constant lives on its hand-written controller, like the two document ones.
                     .requestMatchers(HttpMethod.GET, ListDocumentVersions.Handler.pathTemplate)
                     .authenticated()
-                    .requestMatchers(HttpMethod.POST, CommitDocumentVersion.Handler.pathTemplate)
+                    .requestMatchers(HttpMethod.POST, DocumentVersionBinaryController.COMMIT_PATH)
                     .authenticated()
                     // Opmerkingen. Three calls against one room's thread, and `authenticated()`
                     // is again all this chain decides — whether this user may be in *this* room is

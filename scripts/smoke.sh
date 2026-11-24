@@ -696,19 +696,28 @@ print(next((d["resourceId"] for d in docs if d["naam"].lower().endswith(".docx")
         # The live document is the portal's and Valtimo knows nothing about it — which is the
         # price of having collaborative editing at all. A committed version is how the agreed
         # text leaves that private space: the browser serializes the editor (the server has no
-        # CRDT and cannot), the portal registers that HTML with Valtimo under the committing
-        # partner's own token, and the case gets another file. So the proof is not the 201 but
-        # the snapshot turning up in `relatedFiles` — and the live row's `Versie` column no
-        # longer saying `concept`.
+        # CRDT and cannot), converts it back out to the document's own file type, and posts the
+        # bytes; the portal registers them with Valtimo under the committing partner's own token,
+        # and the case gets another file. So the proof is not the 201 but the snapshot turning up
+        # in `relatedFiles` — under a name that still ends in `.docx`, because the document it was
+        # taken from does — and the live row's `Versie` column no longer saying `concept`.
+        #
+        # The bytes below are plain text: the shell cannot author a real `.docx`, and what this
+        # script is for is the transport and the naming. That the conversion itself produces a
+        # Word file Word and mammoth both read is Vitest's round trip, in exportDocument.test.ts.
         #
         # Written to be re-runnable: a second run of this script commits the next number, so
         # every assertion below is relative to what the commit returned.
         # -------------------------------------------------------------------------------------
 
+        printf '<h1>Risicoprofiel</h1><p>Vastgelegd door de smoke test.</p>' > "$jar_dir/version.bin"
+
+        # Multipart, like the upload: a version is a file now, so the contract cannot express the
+        # request and the part's own filename is ignored — the portal names the snapshot after the
+        # live document, which it re-reads from Valtimo.
         committed=$(curl -sS -o "$jar_dir/version.json" -w '%{http_code}' -X POST \
             -b "$jar_dir/$MEMBER.jar" -H "X-XSRF-TOKEN: $(csrf "$MEMBER")" \
-            -H 'Content-Type: application/json' \
-            --data-binary '{"html":"<h1>Risicoprofiel</h1><p>Vastgelegd door de smoke test.</p>"}' \
+            -F "file=@$jar_dir/version.bin" \
             "$PP/api/v1/documents/$first/versions")
 
         if [ "$committed" = "201" ]; then
@@ -726,14 +735,16 @@ print(d["version"], d["resourceId"], d["createdBy"])' "$jar_dir/version.json")"
             fi
 
             # The two halves of "it reached Valtimo": the snapshot is a file on the case, and the
-            # live document now reports the version it has reached.
-            read -r snapshot_versie snapshot_editable live_versie <<<"$(
+            # live document now reports the version it has reached. The name's spaces come back as
+            # underscores because `read` would otherwise split it into fields.
+            read -r snapshot_versie snapshot_editable live_versie snapshot_naam <<<"$(
                 as "$MEMBER" "$PP/api/v1/cases/$CASE_ID/documents" | python3 -c '
 import sys, json
 docs = {d["resourceId"]: d for d in json.load(sys.stdin)["documents"]}
 snap = docs.get(sys.argv[1], {})
 live = docs.get(sys.argv[2], {})
-print(snap.get("versie", "-"), snap.get("editable", "-"), live.get("versie", "-"))' \
+print(snap.get("versie", "-"), snap.get("editable", "-"), live.get("versie", "-"),
+      snap.get("naam", "-").replace(" ", "_"))' \
                     "$snapshot_id" "$EDITABLE_ID")"
 
             if [ "$snapshot_versie" = "$version.0" ] && [ "$snapshot_editable" = "False" ]; then
@@ -743,6 +754,20 @@ print(snap.get("versie", "-"), snap.get("editable", "-"), live.get("versie", "-"
                      "expected '$version.0' and read-only"
                 failures=$((failures + 1))
             fi
+
+            # The whole point of the version keeping its document's type: the document this was
+            # taken from is a `.docx`, so the permanent record of it is one too, and an internal
+            # user reading the case through Valtimo sees a Word file beside the original.
+            case "$snapshot_naam" in
+                *"_v$version.docx")
+                    echo "✓ the snapshot is named ${snapshot_naam//_/ }, keeping the document's own type"
+                    ;;
+                *)
+                    echo "✗ the snapshot is named '${snapshot_naam//_/ }', expected it to end in" \
+                         "'v$version.docx'"
+                    failures=$((failures + 1))
+                    ;;
+            esac
 
             if [ "$live_versie" = "$version.0" ]; then
                 echo "✓ the document's Versie column is $live_versie rather than concept"
@@ -770,7 +795,7 @@ print(snap.get("versie", "-"), snap.get("editable", "-"), live.get("versie", "-"
         # leans on: whatever a lapsed user typed, it dies here.
         outsider_commit=$(curl -sS -o /dev/null -w '%{http_code}' -X POST \
             -b "$jar_dir/$OUTSIDER.jar" -H "X-XSRF-TOKEN: $(csrf "$OUTSIDER")" \
-            -H 'Content-Type: application/json' --data-binary '{"html":"<p>nee</p>"}' \
+            -F "file=@$jar_dir/version.bin" \
             "$PP/api/v1/documents/$first/versions")
         if [ "$outsider_commit" = "403" ]; then
             echo "✓ $OUTSIDER — cannot commit a version of a document they may not see ($outsider_commit)"

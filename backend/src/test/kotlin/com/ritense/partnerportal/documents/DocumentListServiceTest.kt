@@ -128,6 +128,36 @@ class DocumentListServiceTest {
         service.list(caseId).documents.map { it.editable } shouldContainExactly listOf(true, false, false)
     }
 
+    /**
+     * The types that came off the editable list. `doc`, `odt` and `rtf` were never readable — a
+     * binary file was UTF-8-decoded into paragraphs of mojibake — and `md` reads fine but cannot
+     * be written back. A committed version keeps its document's own file type, so a type the
+     * browser cannot write is a type nobody may edit.
+     */
+    @Test
+    fun `a type the portal cannot write back is read-only`() {
+        whenever(valtimo.caseFiles(caseId)).thenReturn(
+            listOf(
+                docx,
+                pdf.copy(fileId = "text", fileName = "Notitie.txt"),
+                pdf.copy(fileId = "markdown", fileName = "Leesmij.md"),
+                pdf.copy(fileId = "word97", fileName = "Oud.doc"),
+                pdf.copy(fileId = "opendocument", fileName = "Rapport.odt"),
+                pdf.copy(fileId = "richtext", fileName = "Brief.rtf"),
+            ),
+        )
+
+        service.list(caseId).documents.associate { it.naam to it.editable } shouldBe
+            mapOf(
+                "Risicoprofiel medicijn X.docx" to true,
+                "Notitie.txt" to true,
+                "Leesmij.md" to false,
+                "Oud.doc" to false,
+                "Rapport.odt" to false,
+                "Brief.rtf" to false,
+            )
+    }
+
     @Test
     fun `a case the user cannot see never reaches Valtimo's file list`() {
         whenever(caseDetail.requireVisible(caseId)).thenThrow(AccessDeniedException("denied"))

@@ -117,6 +117,16 @@ class DocumentListService(
     }
 
     /**
+     * The case's file names by resource id, for a caller that holds ids and needs names — the
+     * same `relatedFiles` call [rows] makes, without the portal's annotations, because a snapshot
+     * needs only its own name. A resource that has left the case is simply absent: its download
+     * already refuses, so an answer for it would be a promise nothing else keeps.
+     *
+     * Visibility is the caller's to assert, as with [row]; this is not reachable from a controller.
+     */
+    internal fun names(caseId: String): Map<String, String> = valtimo.caseFiles(caseId).associate { it.fileId to it.fileName }
+
+    /**
      * One row, re-read from the registry after a write rather than assembled from what was sent:
      * `createdOn` and `createdBy` are Valtimo's to decide. The only caller has already checked
      * visibility, and this is not reachable from a controller.

@@ -373,7 +373,14 @@ export function DocumentEditorPage() {
                     )}
 
                     {showingSnapshot ? (
-                        <VersionSnapshotView caseId={caseId} resourceId={viewed.resourceId} />
+                        <VersionSnapshotView
+                            caseId={caseId}
+                            resourceId={viewed.resourceId}
+                            // The snapshot's own name, which the version list carries: the live
+                            // document's would mislabel every version committed before a version
+                            // kept its document's type.
+                            fileName={viewed.fileName}
+                        />
                     ) : (
                         <div className="document-editor__page">
                             <EditorContent editor={editor} />
@@ -412,7 +419,15 @@ export function DocumentEditorPage() {
                     documentId={session.data.documentId}
                     nextVersion={latestVersion + 1}
                     // Serialized at submit, not now: the document is still being typed into.
-                    getHtml={() => editor?.getHTML() ?? ''}
+                    // Both serializers, because which one is read depends on the file's type —
+                    // plain text cannot carry the marks `getHTML` would.
+                    content={{
+                        html: () => editor?.getHTML() ?? '',
+                        text: () => editor?.getText({blockSeparator: '\n\n'}) ?? '',
+                    }}
+                    // The live file's own name decides the type the version is written back out
+                    // to, which is the whole of keeping a Word document a Word document.
+                    fileName={file?.naam ?? ''}
                     onClose={() => setCommitOpen(false)}
                     onCommitted={committed}
                 />
