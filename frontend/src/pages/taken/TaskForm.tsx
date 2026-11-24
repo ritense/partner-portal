@@ -15,11 +15,13 @@
  */
 import {useMemo} from 'react'
 import {Form} from '@formio/react'
-import type {Webform} from '@formio/js'
+import {Utils, type Webform} from '@formio/js'
 import {formioNl} from '@/pages/taken/formioNl'
 import {parseTaskForm} from '@/pages/taken/taskFormDefinition'
 import type {TaskFileService} from '@/pages/taken/taskFileService'
 import '@/styles/formio.scss'
+
+Utils.Evaluator.noeval = true;
 
 interface TaskFormProps {
     /** The prefilled FormIO definition as the backend forwards it: a JSON string. */
