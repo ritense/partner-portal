@@ -68,6 +68,10 @@
       "noResults": "Geen gegevens om te tonen.",
       "partial": "{{shown}} van {{total}} getoond"
     },
+    "plugin": {
+      "loading": "Dit onderdeel wordt geladen.",
+      "failed": "Dit onderdeel kon niet worden geladen."
+    },
     "documenten": {
       "title": "Documenten",
       "add": "Document toevoegen",

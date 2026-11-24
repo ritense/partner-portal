@@ -1,7 +1,9 @@
 # Partnerportaal (POC)
 
-> No `/etc/hosts` entry is needed, for the demo or the dev loop. Keycloak runs in dynamic-hostname mode throughout: containers
-> reach it at `http://keycloak:8081/auth`, your browser and anything on the host at
+> No `/etc/hosts` entry is needed, for the demo or the dev loop — in Chrome or Firefox. (Safari
+> needs exactly one, and only for the plugin host; see *Where the conversation on a case comes
+> from*.) Keycloak runs in dynamic-hostname mode throughout: containers reach it at
+> `http://keycloak:8081/auth`, your browser and anything on the host at
 > `http://localhost:8081/auth`. It mints every token's `iss` from the host of the request it is
 > answering, and then refuses any token whose `iss` is not the issuer it resolves for the request
 > presenting it — so a client that knows it by two names loses that argument the moment a token
@@ -32,8 +34,8 @@ all four.
 Use pnpm 10 even if a newer pnpm is installed globally (`corepack pnpm@10.30.0 …`): pnpm 12 ignores
 the `pnpm.overrides` in `package.json` and silently drops the security pins from the lockfile.
 
-Give Docker at least 8 GB of memory: Valtimo, Keycloak, three Postgres instances and an object
-store share it.
+Give Docker at least 8 GB of memory: Valtimo, Keycloak, four Postgres instances, an object store
+and a plugin host share it.
 
 ## Where a case's files live
 
@@ -55,6 +57,30 @@ an append-only log of opaque Yjs updates in `pp_document` / `pp_doc_update`, bec
 no collaborative editing at any version. `Versie vastleggen` serialises that text in the browser
 and registers it back with Valtimo as an ordinary file on the case, which is how the agreed text
 leaves the portal's private space.
+
+## Where the conversation on a case comes from
+
+The **Ruggespraak** tab is not this repository's code. It is a Valtimo external plugin —
+TypeScript compiled to WebAssembly, packed as `valtimo-bootstrap/plugins/ruggespraak-0.1.1.zip`
+and uploaded by `bootstrap.sh` to the `plugin-host` service, which executes it in an
+Extism/QuickJS sandbox. The portal renders the bundle that host serves in a sandboxed `<iframe>`
+and relays its data calls; Valtimo renders the same bundle in its own case screen. The messages
+live in the case document, under `content.overleg`, which is why `tsg-instroom`'s definition
+carries an `overleg` property and why the conversation survives a case export.
+
+Two names for one service, deliberately. Valtimo knows the host as
+`http://plugin-host.localhost:8091`, because a host has exactly one `baseUrl` and Valtimo uses it
+twice: it polls the host server-side *and* builds the browser-facing bundle URL from it — so the
+name has to resolve inside compose (a network alias) and in a browser (every `*.localhost` is
+loopback). The BFF has no such constraint and reaches it at `http://plugin-host:8091`
+(`PP_PLUGIN_HOST_BASE_URL`, `http://localhost:8091` in the dev loop); it reuses only the *path* of
+a bundle URL, never its authority.
+
+The frame holds no credential. It is sandboxed without `allow-same-origin`, so it sits at an
+opaque origin and cannot reach the portal's session; every call it makes is `postMessage`d to the
+parent, posted to the BFF, and relayed with a short-lived user token the BFF mints through Valtimo
+under the caller's own session. Inside the sandbox the plugin reads and writes the case as that
+user, so Valtimo's PBAC is still the only thing deciding access.
 
 ## Form tabs: tasks that share one form
 
@@ -117,7 +143,7 @@ for themselves. The demo profile sets it empty.
 Either way, run the bootstrap once the world is up:
 
 ```bash
-./valtimo-bootstrap/bootstrap.sh   # bucket, case definition, permissions, seed cases and their files
+./valtimo-bootstrap/bootstrap.sh   # bucket, plugin host, case definition, permissions, seed cases
 ./scripts/smoke.sh                 # the acceptance test — see below
 ./scripts/check-files.sh           # the Valtimo file round trip, on its own
 ```
@@ -136,6 +162,7 @@ personas and then asserts, end to end against the running stack:
 | versions | committing writes a read-only snapshot onto the case and moves the live row off `concept` onto the number it just committed; a non-participant cannot commit |
 | comments | one partner's comment reaches another's thread, attributed to the username rather than to Keycloak's `sub`, with an unread count that is a fact about one reader; a non-participant can neither read nor write |
 | tasks | each persona's Mijn taken holds only their own organisation's tasks and matches the Dossiers badge, two partners share no task, a case's Taken tab spans organisations, a non-participant gets a neutral 404; claiming another organisation's task or without `X-XSRF-TOKEN` is refused, a file not uploaded for the task cannot be attached, and claim → upload → submit completes the task: one fewer open, one more afgerond, one more document |
+| the plugin tab | the case detail carries `gesprek` as an `external_plugin` tab on the ruggespraak bundle, a participant gets a bundle URL on the plugin host and a non-participant a neutral 404; and the conversation round-trips through the relay — one partner posts, a *second* partner reads the same message back, a non-participant is 404 and a call without `X-XSRF-TOKEN` is 403 |
 
 `check-files.sh` is the narrower one: it proves `pre-signed URL → PUT → register → attach →
 relatedFiles` round-trips through Valtimo against the object store, in both directions and for a
@@ -150,6 +177,12 @@ minutes beforehand and the list of things this build deliberately does not do.
 | Partnerportaal | http://localhost:3000 | see Personas below |
 | Valtimo (ZIN) | http://localhost:4200 | `admin` / `admin` |
 | Keycloak | http://localhost:8081/auth | `admin` / `admin` |
+| Plugin host | http://localhost:8091/health | none — no UI of its own |
+
+Chrome and Firefox resolve `plugin-host.localhost` to loopback by themselves, which is what makes
+the Ruggespraak tab draw. Safari does not: it needs `127.0.0.1 plugin-host.localhost` in
+`/etc/hosts`. That is the one `/etc/hosts` line this repository has not engineered away, and only
+for one browser.
 
 ## Personas
 
@@ -200,10 +233,12 @@ the route does not exist outside the demo image. Every other non-GET in the app 
 Every secret here is a throwaway fixture, committed on purpose so that one `docker compose up`
 reproduces the demo with no out-of-band setup: the Keycloak realm export
 (`imports/keycloak/realm.json`) carries the `partner-portal` client secret and all five persona
-passwords, `docker-compose.yaml` carries Valtimo's m2m client secret, the plugin encryption key
-and the object store's access and secret keys, and `backend/src/main/resources/application.yml`
-repeats the client secret as a default. None of them is a credential for anything that exists
-outside this repository, and none of them is reachable from outside a developer's laptop.
+passwords, `docker-compose.yaml` carries Valtimo's m2m client secret, the plugin encryption key,
+the plugin host's `ADMIN_TOKEN` (the HMAC secret behind every Valtimo→host call, handed to Valtimo
+by `bootstrap.sh` when it registers the host) and the object store's access and secret keys, and
+`backend/src/main/resources/application.yml` repeats the client secret as a default. None of them
+is a credential for anything that exists outside this repository, and none of them is reachable
+from outside a developer's laptop.
 
 They are also the reason this is not a template for anything real. A deployment would take all
 of them from the environment (every one is already `${VAR:-default}`-shaped), and the five

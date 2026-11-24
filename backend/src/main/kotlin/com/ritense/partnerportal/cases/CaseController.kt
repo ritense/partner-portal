@@ -17,9 +17,11 @@
 package com.ritense.partnerportal.cases
 
 import com.ritense.partnerportal.api.generated.endpoint.GetCase
+import com.ritense.partnerportal.api.generated.endpoint.GetCasePluginTab
 import com.ritense.partnerportal.api.generated.endpoint.GetCaseWidgetTab
 import com.ritense.partnerportal.api.generated.endpoint.GetCases
 import com.ritense.partnerportal.api.generated.endpoint.GetCurrentUser
+import com.ritense.partnerportal.api.generated.endpoint.PostCasePluginTabData
 import com.ritense.partnerportal.api.generated.model.CurrentUserDto
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.security.oauth2.core.oidc.user.OidcUser
@@ -29,12 +31,15 @@ interface CaseApi :
     GetCases.Handler,
     GetCase.Handler,
     GetCaseWidgetTab.Handler,
+    GetCasePluginTab.Handler,
+    PostCasePluginTabData.Handler,
     GetCurrentUser.Handler
 
 @RestController
 class CaseController(
     private val caseListService: CaseListService,
     private val caseWidgetService: CaseWidgetService,
+    private val pluginTabService: PluginTabService,
 ) : CaseApi {
     override suspend fun getCases(request: GetCases.Request): GetCases.Response<*> =
         GetCases.Response200(
@@ -56,6 +61,18 @@ class CaseController(
 
     override suspend fun getCaseWidgetTab(request: GetCaseWidgetTab.Request): GetCaseWidgetTab.Response<*> =
         GetCaseWidgetTab.Response200(body = caseWidgetService.widgetTab(request.path.caseId, request.path.tabKey))
+
+    // Where an external-plugin tab's iframe points. The portal never composes that URL itself —
+    // Valtimo resolves the tab's contentKey into a bundle and answers with it.
+    override suspend fun getCasePluginTab(request: GetCasePluginTab.Request): GetCasePluginTab.Response<*> =
+        GetCasePluginTab.Response200(body = pluginTabService.pluginTab(request.path.caseId, request.path.tabKey))
+
+    // The frame's own calls, relayed. A 200 here means the relay worked; what the plugin itself
+    // answered is the `status` inside the body — see PluginDataResponseDto.
+    override suspend fun postCasePluginTabData(request: PostCasePluginTabData.Request): PostCasePluginTabData.Response<*> =
+        PostCasePluginTabData.Response200(
+            body = pluginTabService.data(request.path.caseId, request.path.tabKey, request.body),
+        )
 
     override suspend fun getCurrentUser(request: GetCurrentUser.Request): GetCurrentUser.Response<*> {
         val principal = SecurityContextHolder.getContext().authentication!!.principal as OidcUser

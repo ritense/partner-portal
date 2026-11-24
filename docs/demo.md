@@ -3,7 +3,7 @@
 Everything factual here is verified against the running system; the *ordering* and the emphasis
 are a proposal — correct them to suit the room.
 
-The demo makes two claims. The first one is the architecture:
+The demo makes three claims. The first one is the architecture:
 
 > The Partnerportaal holds no case data and makes no access decision. A partner sees exactly the
 > cases they participate in because Valtimo's authorisation rules filtered them in the database —
@@ -15,9 +15,17 @@ The second is what that architecture turns out to allow:
 > in through. Only the live, half-finished text is the portal's, because that is the one thing
 > Valtimo has no word for. Several partners type into it at once and nobody presses save.
 
+The third is what it costs to add a feature neither side wrote:
+
+> The conversation on a case is a plugin — TypeScript compiled to WebAssembly, running in a
+> sandbox beside Valtimo, drawn inside the portal's own case page. ZIN installs it the way they
+> configure anything else, and its messages land in the case document like any other field.
+> Neither application was rebuilt to make the tab appear.
+
 Sections 1–3 prove the first. Sections 4–9 prove the second. Section 10 puts both to work: a
-partner completes Valtimo's task on Valtimo's form, and the attachment lands on the case.
-Sections 11–12 are the configuration story and are the easiest to cut if the room is short.
+partner completes Valtimo's task on Valtimo's form, and the attachment lands on the case. Section
+11 is the third. Sections 12–13 are the configuration story and are the easiest to cut if the room
+is short.
 
 ---
 
@@ -43,15 +51,31 @@ docker compose --profile demo up -d
 empties the portal's own database, so the seeded `.docx` opens as a fresh document rather than
 with the previous rehearsal's typing still in it.
 
+The bootstrap does one thing that looks like a hang and is not. Before it imports the case it
+registers the plugin host with Valtimo, uploads `ruggespraak-0.1.1.zip` and then prints
+
+```text
+→ waiting for Valtimo to discover ruggespraak@0.1.1 (polled every 60s)
+```
+
+Discovery is a poll, and a case tab cannot be configured until it produces a plugin definition —
+the tab's `contentKey` *is* the configuration's id, minted here and different on every stack. In
+practice an upload through Valtimo's own API is discovered within a second or two of it; the loop
+waits up to 150 seconds and then fails loudly, which is what it does when `valtimo-backend` cannot
+reach the host at all.
+
 `smoke.sh` is not decoration: it logs all five personas in, opens a case, lists its files, uploads
-one, opens an editing session, commits a version and posts a comment — and on the task side checks
+one, opens an editing session, commits a version and posts a comment; on the task side it checks
 that every persona is offered only their own organisation's tasks, that nobody can claim, complete
 or upload to a task that is not theirs, and then claims and completes one Farma task with an
-attachment. If it passes, everything in sections 1–10 works on *this* machine right now.
+attachment; and on the plugin side it posts a message into Velatrimab's Ruggespraak conversation as
+one partner, reads it back as another, and confirms a third is refused with the same neutral `404`
+the case itself gives. If it passes, everything in sections 1–11 works on *this* machine right now.
 
 That last part is why the stack is reset once more after it: the smoke test really completes a
 Farma task on Velatrimab and claims one for De Vries, so without the reset Jansen would walk into
-section 10 one task short. It has to be the full `down -v`, not `/api/demo/reset`: the demo reset
+section 10 one task short — and it leaves a `smoke …` message in the Ruggespraak tab section 11
+wants empty. It has to be the full `down -v`, not `/api/demo/reset`: the demo reset
 re-seeds the cases, which would number them from `ZAAK-2026-0005`. The second bootstrap is the same
 script the smoke test just passed against, so the stack you present is the one that was checked.
 
@@ -64,14 +88,23 @@ Then:
   Nederland). Not two tabs — two profiles, so both sessions are live at once and the two people in
   the document are genuinely two people.
 - Have a third window on Valtimo at `http://localhost:4200`, logged in as `admin`.
-- Have a terminal open. Section 10 uses it to show a task's answers in Valtimo's database, and
-  section 6 has an optional API call for the files.
+- **Use Chrome or Firefox, not Safari.** Section 11's plugin bundle is served by the plugin host
+  under `plugin-host.localhost:8091` — one name that resolves to the container from inside Docker
+  and to loopback from a browser, which is what lets Valtimo hand the same URL to both. Chrome and
+  Firefox resolve every `*.localhost` name to loopback on their own (RFC 6761); Safari does not,
+  and needs one line in `/etc/hosts`:
+  ```text
+  127.0.0.1 plugin-host.localhost
+  ```
+- Have a terminal open. Section 10 uses it to show a task's answers in Valtimo's database, section
+  11 does the same for the conversation, and section 6 has an optional API call for the files.
 
 | | URL | Login |
 |---|---|---|
 | Partnerportaal | http://localhost:3000 | personas below, password `demo` |
 | Valtimo (ZIN's side) | http://localhost:4200 | `admin` / `admin` |
 | Keycloak | http://localhost:8081/auth | `admin` / `admin` |
+| Plugin host | http://localhost:8091/health | none — `{"status":"UP"}`, and no UI of its own |
 
 | Persona | Organisatie | Rol | Dossiers |
 |---|---|---|---|
@@ -171,11 +204,12 @@ Above the tabs: breadcrumb, title, zaaknummer, status tag, and the `Betrokken:` 
 organisation with its role.
 
 Worth one sentence, because it is the join between the two halves of this demo: **Documenten is
-Valtimo's own Documents tab**, configured next to *Gegevens*, *Samenvatting* and *Taken* and
-filtered by the same permission model section 4 just showed. Valtimo draws its file list for it; the
-portal draws the collaborative Documenten over the same files. *Taken* is a widgets tab holding one
-custom widget the portal draws as the task cards. The portal does not decide that these tabs exist —
-it only knows how to draw them.
+Valtimo's own Documents tab**, configured next to *Gegevens*, *Samenvatting*, *Taken* and
+*Ruggespraak* and filtered by the same permission model section 4 just showed. Valtimo draws its
+file list for it; the portal draws the collaborative Documenten over the same files. *Taken* is a
+widgets tab holding one custom widget the portal draws as the task cards, and *Ruggespraak* is a
+plugin's own surface (section 11). The portal does not decide that these tabs exist — it only
+knows how to draw them.
 
 The table is the files on this case **in Valtimo** — `Naam`, `Status`, `Versie`,
 `Laatst gewijzigd door`, `Datum`:
@@ -384,7 +418,117 @@ Reset after the demo (see *If something breaks*): the field stays in the form un
 
 ---
 
-## 11. Runtime configuration — no rebuild, no redeploy
+## 11. Ruggespraak — a tab neither application implements
+
+Jansen's window, **Velatrimab**, the **Ruggespraak** tab.
+
+Type a message — the hint under the box reads *Enter om te versturen · Shift+Enter nieuwe regel* —
+and send it. Then the Valtimo window: open the same case, click its own **Ruggespraak** tab, and
+the message is there, signed *J Jansen*. Reply from Valtimo. Back in Jansen's window it appears
+within ten seconds and without a reload: the tab re-reads the conversation on a ten-second timer
+whenever it is the visible tab, so nothing in the portal has to tell it that something changed.
+
+One wrinkle worth deciding before the room: the Valtimo window is logged in as `admin`, so a reply
+sent from it is signed *Admin* rather than by a person at ZIN. Either say so — it is Valtimo's
+administrator account, not a persona — or send the reply from a private window logged in as
+`r.dekker@zinl.nl` / `demo`, which signs it *R Dekker*. Do not switch the main Valtimo window to
+Dekker: the coordinator has no admin rights, and sections 12 and 13 need them.
+
+Let that sit before explaining it, the way section 1 does.
+
+> "Neither of those two screens is something we wrote. The conversation is a plugin — a `.zip`
+> holding a manifest, a 2.4 MB `plugin.wasm` and two frontend bundles, one megabyte in total. ZIN
+> uploads it, grants it what it may call, and points a case tab at it. Valtimo draws it in an
+> iframe; the portal draws the same bundle from the same host over the same conversation. Two
+> products, one implementation, and no release on either side."
+
+### What is actually running
+
+A tenth and eleventh service came up with the rest of the stack: `plugin-host` and its database.
+The host is Valtimo's out-of-process plugin runtime — Node and Fastify — and it executes the
+plugin's WebAssembly in an Extism/QuickJS sandbox: no event loop, no `fetch`, no filesystem, a
+30-second kill timeout, and only the capabilities and API endpoints the package's manifest asks
+for and the configuration actually granted. Ruggespraak asks for six endpoints, and the two that
+matter are `GET /api/v1/document/*` and `PUT /api/v1/document`.
+
+The iframe holds no credential, which is the part worth saying out loud:
+
+> "That frame is sandboxed without `allow-same-origin`, so it sits at an opaque origin: it cannot
+> read the portal's session, its cookies or its page. Every call it wants to make is a
+> `postMessage` to the portal, which posts it to the BFF. The BFF re-checks that this partner may
+> see this case, asks Valtimo for a user token that lives fifteen minutes, and hands that to the
+> plugin host. Inside the sandbox the plugin reads and writes the case **as Jansen** — so the rule
+> from section 4 is still the only thing deciding anything. The portal never re-decides it, and no
+> token ever reaches the browser."
+
+The same consequence as section 3, and the smoke test asserts it: a partner who is not on the case
+asks for this tab and gets `Dit dossier is niet gevonden.` — not a 403, not the bundle URL.
+
+### Where the messages live
+
+Not in the portal. Not in the plugin host either:
+
+```bash
+docker exec pp-valtimo-database psql -U valtimo -d valtimo -Atc \
+  "select jsonb_pretty(json_document_content::jsonb->'overleg')
+     from json_schema_document
+    where json_document_content::jsonb->>'naam' like 'Velatrimab%'"
+```
+
+```json
+{
+    "berichten": {
+        "m20261124084443682bxoi": {
+            "id": "m20261124084443682bxoi",
+            "tijd": "2026-11-24T08:44:43.682Z",
+            "tekst": "Kun je hier even naar kijken?",
+            "auteur": {"id": "j.jansen@farmabv.nl", "naam": "J Jansen"},
+            "vermeld": {}, "reacties": {}, "antwoordOp": null
+        }
+    }
+}
+```
+
+> "A message is a property of the case, in the same JSON document as the ATC-code and the budget
+> impact. It exports with the case, it is governed by the case's permissions, and when the case
+> goes the conversation goes with it. The one thing ZIN had to change to allow that was a single
+> property in the case's schema — `overleg`, typed as an object, because the plugin owns the shape
+> inside it."
+
+### The rest of the feature set, if there is time
+
+All of it works from inside the portal, because the portal is running the plugin rather than a
+copy of it: **Reageren in draadje** (threads are one level deep), reactions from a row of 👍 ✅ 👀
+with 🙏 🎉 ❓ behind the picker, **Bewerken** and **Verwijderen** on your own messages — a deleted
+one leaves *Dit bericht is verwijderd.* rather than a hole — and **Vastleggen als notitie**, which
+writes the thread into the case as a Valtimo note under your own name.
+
+### Two things to say before anyone notices them
+
+1. **It looks like a different product, and that is the honest cost of embedding one.** The bundle
+   brings its own 15 KB of CSS and is drawn for Valtimo's shell: its own spacing, its own card
+   treatment, none of the portal's navy. It self-hosts IBM Plex, which the portal does too, so the
+   seam is chrome rather than type. Styling it from outside is not merely unimplemented — the
+   frame is at an opaque origin, so the portal cannot reach in to set a single custom property.
+   The alternative was rebuilding threads, mentions, reactions and read markers natively against
+   a merge-patch write protocol two writers share, which is a poor trade for a seam.
+2. **The `@` picker finds nobody, for partners and coordinators alike.** Type `@` and two letters
+   and it says *Geen collega's gevonden*. Valtimo answers `GET /api/v1/users` with an empty page
+   for anyone who is not an administrator, so the plugin's own fallback never fires either — it
+   retries with a service token only when the call is *refused*, and an empty `200` is not a
+   refusal. The practical effect is that mentions are a production concern rather than a demo
+   beat: making the picker work means widening what a non-admin role may list in Valtimo, which
+   is a decision about the staff directory and not about this plugin. Messages, threads,
+   reactions, edit, delete and notes are unaffected.
+
+The package also ships a second surface — a cross-case *Mijn vermeldingen* inbox, which Valtimo
+already offers under its own menu because the configuration exists. The portal's **Gesprekken**
+nav entry is still a placeholder: with the mention picker empty there would be nothing in the
+inbox to show, and wiring it up is the same component with a different bundle key once there is.
+
+---
+
+## 12. Runtime configuration — no rebuild, no redeploy
 
 **Instellingen → Dossiers → TSG-instroom.**
 
@@ -399,10 +543,10 @@ Pick one and do it live:
   field — say *Betrokkenen* on `doc:participants`. Reload the case in the portal: the field is
   there, in the position you gave it.
 - **Rename or reorder a tab.** Under **Tabs**, rename *Gegevens* or move *Samenvatting* first.
-  Reload: the tab bar follows, and the first tab becomes the one a case opens on. **Documenten and
-  Taken are two of those tabs** — Valtimo's own Documents tab and a widgets tab — configured in
-  exactly the same place: hide one for a role and it is gone from the portal, because the portal
-  never decided it was there.
+  Reload: the tab bar follows, and the first tab becomes the one a case opens on. **Documenten,
+  Taken and Ruggespraak are three of those tabs** — Valtimo's own Documents tab, a widgets tab and
+  a plugin tab pointed at a configuration — configured in exactly the same place: hide one for a
+  role and it is gone from the portal, because the portal never decided it was there.
 
 - **Rename a Risicoduiding field.** Under **Formulieren**, open `tsg-instroom-risicoduiding` and
   change a label — say *Doelgroep* to *Beoogde doelgroep*. Reload the case's Risicoduiding tab: the
@@ -414,7 +558,7 @@ Pick one and do it live:
 > "Nothing was rebuilt and nothing was redeployed. A functional administrator at ZIN does this,
 > not a developer, and not in a release."
 
-## 12. The process
+## 13. The process
 
 **Instellingen → Processen → tsg-instroom**, in the BPMN modeler.
 
@@ -469,12 +613,26 @@ Word documents come *in* — structure, not Word's layout. They do not go back o
 this build. See the absences below.
 
 **"How quickly can you change a form or a field?"**
-Section 11, done live — a list column, a field on the case page, or a whole tab — and section 10
+Section 12, done live — a list column, a field on the case page, or a whole tab — and section 10
 adds a field to a task form. Configuration, by
 an administrator, without a release.
 
 **"What if ZIN's process changes?"**
-Section 12, with the versioning caveat stated before they find it.
+Section 13, with the versioning caveat stated before they find it.
+
+**"Could we add our own thing to this — not a field, a whole feature?"**
+Section 11 is exactly that, and the honest answer has two halves. Somebody wrote Ruggespraak in
+TypeScript against Valtimo's plugin SDK, which is real work. Installing it on both products was
+an upload, a permission grant and a tab — no release of Valtimo, no release of the portal. The
+portal's side of it is some eight hundred lines across the BFF and the frontend, comments
+included: an iframe, a `postMessage` bridge, and two BFF endpoints that re-check the case and mint
+a scoped token. It is deliberately not a general-purpose plugin platform — it is the smallest
+bridge that renders one bundle.
+
+**"That conversation panel doesn't look like the rest of the portal."**
+Correct, and section 11 says so before they do. The plugin brings its own CSS and is drawn for
+Valtimo's shell. The portal cannot restyle it — the frame is sandboxed at an opaque origin — so
+the choice was a visible seam or two implementations of one feature.
 
 ---
 
@@ -504,7 +662,9 @@ only disappears from a stack that was reset.
 **A case looks wrong after someone edited it, or a document is full of rehearsal typing.**
 `curl -X POST http://localhost:8090/api/demo/reset`, or `./valtimo-bootstrap/bootstrap.sh` from the
 host. Both re-run the same bootstrap; the endpoint additionally clears the portal's own documents,
-versions and comments, so a seeded `.docx` opens as a first open again. **Close any open editors
+versions and comments, so a seeded `.docx` opens as a first open again. The Ruggespraak
+conversation needs no clearing step of its own — it is part of the case document, so re-seeding
+the cases takes it with them. **Close any open editors
 first** — the reset closes their sockets, and an editor left open across it will show
 *"U heeft geen toegang meer tot dit document"* until it is reopened from the Documenten tab. The
 document it was showing genuinely no longer exists; the sentence is the closest one the page has.
@@ -516,9 +676,25 @@ the task is not for your organisation. If a rehearsal left it claimed or complet
 MB at most), a type that is not allowed (office documents, PDF, images), or the task is no longer
 claimed by you. The rest of the form keeps what was typed.
 
-**Nothing responds at all.** `docker compose --profile demo ps` — all nine services should be
-running. `./scripts/smoke.sh` tells you in under a minute whether the stack is sound, and names the
-persona or the assertion that failed.
+**The Ruggespraak tab is empty, or draws its own error.** Work outwards, cheapest first.
+`curl -fsS http://localhost:8091/health` should answer `{"status":"UP"}`. If the panel never
+appears at all and the browser is Safari, it is the `*.localhost` name — see *Before the room*. If
+it draws but every action fails, the browser console usually names it: a
+`[valtimo-plugin] Ignoring init from …` warning means the host does not list this origin, which is
+`ALLOWED_FRAME_ANCESTORS` on the `plugin-host` service and `frontendOrigins` on the registered host
+(`./valtimo-bootstrap/bootstrap.sh` re-asserts the second). `docker compose logs --tail=50
+plugin-host` shows each sandbox call and what it answered.
+
+**The Ruggespraak tab says the message was saved but it is not in the case.** One cause, and it is
+the case schema: the plugin writes into `content.overleg`, and `tsg-instroom`'s definition has
+`additionalProperties: false`, so without its `overleg` property every write fails validation and
+the plugin reports *"GZAC meldde dat het bericht is opgeslagen, maar het staat niet in het
+dossier"*. A schema change needs the full `down -v` reset — re-importing the same case version
+does not pick one up.
+
+**Nothing responds at all.** `docker compose --profile demo ps` — all eleven services should be
+running (the plugin host and its database are the newest two). `./scripts/smoke.sh` tells you in
+under a minute whether the stack is sound, and names the persona or the assertion that failed.
 
 ---
 
@@ -554,16 +730,17 @@ Say these before you're caught by them. Each was a decision, not an omission.
 - **No global search box and no number on the bell.** Both are drawn in the prototype and both are
   left out for the same stated reason: a control that does nothing is a question asked in the demo
   room for no benefit.
-- **No `Iets melden` button.** Same rule. The one implementation behind it would belong to the
-  `Gesprek` tab, which is not in this slice.
+- **No `Iets melden` button.** Same rule. What it was reaching for now exists as the Ruggespraak
+  tab (section 11), which is a conversation on the case rather than a button that files something.
 - **No virus-scan claim.** The prototype's footer promised that every new file is scanned and then
   visible only to you and Zorginstituut. Neither half is true here: sharing follows the case, and
   scanning belongs to whoever owns the store — which is Valtimo, not the portal. The copy now says
   what is true: *"U ziet de documenten die bij dit dossier horen."*
-- **Only two kinds of tab render.** The tab bar is Valtimo's case-tab configuration, so the portal
-  shows whatever a role is permitted to see — but it can only *draw* a `widgets` tab and the
-  portal's own `custom` Documenten tab. Anything else (*Samenvatting*, a `formio` tab) says "niet
-  beschikbaar in het Partnerportaal" rather than pretending.
+- **Only four kinds of tab render.** The tab bar is Valtimo's case-tab configuration, so the portal
+  shows whatever a role is permitted to see — but it can only *draw* a `widgets` tab, Valtimo's
+  `standard` Documenten tab, the portal's own `custom` Risicoduiding tab and an `external_plugin`
+  tab. Anything else (*Samenvatting*, a `formio` tab) says "niet beschikbaar in het
+  Partnerportaal" rather than pretending.
 - **Case detail itself stays read-only.** A case is acted on through its documents and its tasks;
   there is no "Iets melden" and no editing the case's data directly.
 - **No document deletion, renaming, folders, or per-file sharing.** Visibility follows the case.
@@ -579,6 +756,36 @@ Say these before you're caught by them. Each was a decision, not an omission.
 - **Removed attachments are not deleted.** A file removed from the form before *Taak afronden* — or
   left behind by *Annuleren* — stays in Valtimo's registry, attached to nothing.
 - **File sizes in the form read in English** ("25.00 kB"): that label is the form renderer's own.
+
+**On Ruggespraak**
+
+- **The panel is styled by the plugin, not by the portal.** Said twice on purpose — section 11 and
+  the questions list. The frame is at an opaque origin, so there is no mechanism to restyle it
+  from outside, and the alternative was two implementations of one conversation.
+- **The `@` picker finds nobody below administrator.** Valtimo answers `GET /api/v1/users` with an
+  empty page for a partner *and* for a coordinator, and the plugin's service-token fallback only
+  fires on a refusal, which an empty `200` is not. Mentions render where they already exist —
+  names are denormalised into the message when it is written — but no new one can be completed
+  from the picker. Making it work is a decision about who may list the staff directory, which is
+  a wider change than this slice.
+- **No private channel for ZIN on a case.** There is one conversation and its audience is the
+  case's audience: whoever can open the case can read and write every message in it. Internal
+  deliberation belongs in a case note or outside the dossier. There is no per-message
+  addressing, no read-only participant and no invite.
+- **No notification that a message arrived.** No badge, no socket nudge, no email. The tab
+  re-reads every ten seconds while it is open and that is the whole of it — the portal's own
+  one-byte socket signal does not reach inside a sandboxed frame.
+- **Gesprekken in the nav is still a placeholder.** The package ships a second surface, a
+  cross-case *Mijn vermeldingen* inbox, and Valtimo already offers it from the same configuration.
+  It is a follow-on rather than a feature: it is the same iframe with a different bundle key and
+  no `documentId`, and with the picker empty it would have nothing to list. Whether its rows can
+  navigate back into a portal case page is the unknown that kept it out of this slice.
+- **A direct `gzac` call from a plugin is refused, not proxied.** The bridge answers such a
+  request with `501` rather than leaving it unanswered. Ruggespraak never makes one; a future
+  bundle that did would need a deliberate decision about what the portal is willing to forward on
+  a plugin's say-so.
+- **Nothing cleans up the plugin host.** Uploaded packages stay in its volume and its database
+  keeps the accepted content hashes; `down -v` is the broom here too.
 
 **Around it**
 

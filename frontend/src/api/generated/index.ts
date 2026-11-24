@@ -37,6 +37,9 @@ import type {
     FormCompartmentDto,
     GetCasesParams,
     GetTasksParams,
+    PluginDataRequestDto,
+    PluginDataResponseDto,
+    PluginTabDto,
     PostCommentRequestDto,
     RoomCommentDto,
     RoomCommentListDto,
@@ -2735,4 +2738,290 @@ export const useSubmitTask = <TError = ErrorResponseDto, TContext = unknown>(
     TContext
 > => {
     return useMutation(getSubmitTaskMutationOptions(options), queryClient)
+}
+
+/**
+ * 404, not 403, for a case or tab the caller may not see — the neutral answer `GetCaseWidgetTab`
+ beside it gives, so a refusal cannot confirm a case exists. 403 stays in the arms because a
+ refusal raised by Spring Security itself is passed through by AppExceptionHandler.
+ */
+export type getCasePluginTabResponse200 = {
+    data: PluginTabDto
+    status: 200
+}
+
+export type getCasePluginTabResponse403 = {
+    data: ErrorResponseDto
+    status: 403
+}
+
+export type getCasePluginTabResponse404 = {
+    data: ErrorResponseDto
+    status: 404
+}
+
+export type getCasePluginTabResponse500 = {
+    data: ErrorResponseDto
+    status: 500
+}
+
+export type getCasePluginTabResponseSuccess = getCasePluginTabResponse200 & {
+    headers: Headers
+}
+export type getCasePluginTabResponseError = (
+    | getCasePluginTabResponse403
+    | getCasePluginTabResponse404
+    | getCasePluginTabResponse500
+) & {
+    headers: Headers
+}
+
+export type getCasePluginTabResponse =
+    | getCasePluginTabResponseSuccess
+    | getCasePluginTabResponseError
+
+export const getGetCasePluginTabUrl = (caseId: string, tabKey: string) => {
+    return `/api/v1/cases/${caseId}/plugin-tabs/${tabKey}`
+}
+
+export const getCasePluginTab = async (
+    caseId: string,
+    tabKey: string,
+    options?: RequestInit,
+): Promise<getCasePluginTabResponse> => {
+    return customFetch<getCasePluginTabResponse>(getGetCasePluginTabUrl(caseId, tabKey), {
+        ...options,
+        method: 'GET',
+    })
+}
+
+export const getGetCasePluginTabQueryKey = (caseId: string, tabKey: string) => {
+    return [`/api/v1/cases/${caseId}/plugin-tabs/${tabKey}`] as const
+}
+
+export const getGetCasePluginTabQueryOptions = <
+    TData = Awaited<ReturnType<typeof getCasePluginTab>>,
+    TError = ErrorResponseDto,
+>(
+    caseId: string,
+    tabKey: string,
+    options?: {
+        query?: Partial<
+            UseQueryOptions<Awaited<ReturnType<typeof getCasePluginTab>>, TError, TData>
+        >
+        request?: SecondParameter<typeof customFetch>
+    },
+) => {
+    const {query: queryOptions, request: requestOptions} = options ?? {}
+
+    const queryKey = queryOptions?.queryKey ?? getGetCasePluginTabQueryKey(caseId, tabKey)
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCasePluginTab>>> = ({signal}) =>
+        getCasePluginTab(caseId, tabKey, {signal, ...requestOptions})
+
+    return {queryKey, queryFn, enabled: !!(caseId && tabKey), ...queryOptions} as UseQueryOptions<
+        Awaited<ReturnType<typeof getCasePluginTab>>,
+        TError,
+        TData
+    > & {queryKey: DataTag<QueryKey, TData, TError>}
+}
+
+export type GetCasePluginTabQueryResult = NonNullable<Awaited<ReturnType<typeof getCasePluginTab>>>
+export type GetCasePluginTabQueryError = ErrorResponseDto
+
+export function useGetCasePluginTab<
+    TData = Awaited<ReturnType<typeof getCasePluginTab>>,
+    TError = ErrorResponseDto,
+>(
+    caseId: string,
+    tabKey: string,
+    options: {
+        query: Partial<
+            UseQueryOptions<Awaited<ReturnType<typeof getCasePluginTab>>, TError, TData>
+        > &
+            Pick<
+                DefinedInitialDataOptions<
+                    Awaited<ReturnType<typeof getCasePluginTab>>,
+                    TError,
+                    Awaited<ReturnType<typeof getCasePluginTab>>
+                >,
+                'initialData'
+            >
+        request?: SecondParameter<typeof customFetch>
+    },
+    queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {queryKey: DataTag<QueryKey, TData, TError>}
+export function useGetCasePluginTab<
+    TData = Awaited<ReturnType<typeof getCasePluginTab>>,
+    TError = ErrorResponseDto,
+>(
+    caseId: string,
+    tabKey: string,
+    options?: {
+        query?: Partial<
+            UseQueryOptions<Awaited<ReturnType<typeof getCasePluginTab>>, TError, TData>
+        > &
+            Pick<
+                UndefinedInitialDataOptions<
+                    Awaited<ReturnType<typeof getCasePluginTab>>,
+                    TError,
+                    Awaited<ReturnType<typeof getCasePluginTab>>
+                >,
+                'initialData'
+            >
+        request?: SecondParameter<typeof customFetch>
+    },
+    queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {queryKey: DataTag<QueryKey, TData, TError>}
+export function useGetCasePluginTab<
+    TData = Awaited<ReturnType<typeof getCasePluginTab>>,
+    TError = ErrorResponseDto,
+>(
+    caseId: string,
+    tabKey: string,
+    options?: {
+        query?: Partial<
+            UseQueryOptions<Awaited<ReturnType<typeof getCasePluginTab>>, TError, TData>
+        >
+        request?: SecondParameter<typeof customFetch>
+    },
+    queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {queryKey: DataTag<QueryKey, TData, TError>}
+
+export function useGetCasePluginTab<
+    TData = Awaited<ReturnType<typeof getCasePluginTab>>,
+    TError = ErrorResponseDto,
+>(
+    caseId: string,
+    tabKey: string,
+    options?: {
+        query?: Partial<
+            UseQueryOptions<Awaited<ReturnType<typeof getCasePluginTab>>, TError, TData>
+        >
+        request?: SecondParameter<typeof customFetch>
+    },
+    queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {queryKey: DataTag<QueryKey, TData, TError>} {
+    const queryOptions = getGetCasePluginTabQueryOptions(caseId, tabKey, options)
+
+    const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+        queryKey: DataTag<QueryKey, TData, TError>
+    }
+
+    return {...query, queryKey: queryOptions.queryKey}
+}
+
+export type postCasePluginTabDataResponse200 = {
+    data: PluginDataResponseDto
+    status: 200
+}
+
+export type postCasePluginTabDataResponse403 = {
+    data: ErrorResponseDto
+    status: 403
+}
+
+export type postCasePluginTabDataResponse404 = {
+    data: ErrorResponseDto
+    status: 404
+}
+
+export type postCasePluginTabDataResponse500 = {
+    data: ErrorResponseDto
+    status: 500
+}
+
+export type postCasePluginTabDataResponseSuccess = postCasePluginTabDataResponse200 & {
+    headers: Headers
+}
+export type postCasePluginTabDataResponseError = (
+    | postCasePluginTabDataResponse403
+    | postCasePluginTabDataResponse404
+    | postCasePluginTabDataResponse500
+) & {
+    headers: Headers
+}
+
+export type postCasePluginTabDataResponse =
+    | postCasePluginTabDataResponseSuccess
+    | postCasePluginTabDataResponseError
+
+export const getPostCasePluginTabDataUrl = (caseId: string, tabKey: string) => {
+    return `/api/v1/cases/${caseId}/plugin-tabs/${tabKey}/data`
+}
+
+export const postCasePluginTabData = async (
+    caseId: string,
+    tabKey: string,
+    pluginDataRequestDto: PluginDataRequestDto,
+    options?: RequestInit,
+): Promise<postCasePluginTabDataResponse> => {
+    return customFetch<postCasePluginTabDataResponse>(getPostCasePluginTabDataUrl(caseId, tabKey), {
+        ...options,
+        method: 'POST',
+        headers: {'Content-Type': 'application/json', ...options?.headers},
+        body: JSON.stringify(pluginDataRequestDto),
+    })
+}
+
+export const getPostCasePluginTabDataMutationOptions = <
+    TError = ErrorResponseDto,
+    TContext = unknown,
+>(options?: {
+    mutation?: UseMutationOptions<
+        Awaited<ReturnType<typeof postCasePluginTabData>>,
+        TError,
+        {caseId: string; tabKey: string; data: PluginDataRequestDto},
+        TContext
+    >
+    request?: SecondParameter<typeof customFetch>
+}): UseMutationOptions<
+    Awaited<ReturnType<typeof postCasePluginTabData>>,
+    TError,
+    {caseId: string; tabKey: string; data: PluginDataRequestDto},
+    TContext
+> => {
+    const mutationKey = ['postCasePluginTabData']
+    const {mutation: mutationOptions, request: requestOptions} = options
+        ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+            ? options
+            : {...options, mutation: {...options.mutation, mutationKey}}
+        : {mutation: {mutationKey}, request: undefined}
+
+    const mutationFn: MutationFunction<
+        Awaited<ReturnType<typeof postCasePluginTabData>>,
+        {caseId: string; tabKey: string; data: PluginDataRequestDto}
+    > = (props) => {
+        const {caseId, tabKey, data} = props ?? {}
+
+        return postCasePluginTabData(caseId, tabKey, data, requestOptions)
+    }
+
+    return {mutationFn, ...mutationOptions}
+}
+
+export type PostCasePluginTabDataMutationResult = NonNullable<
+    Awaited<ReturnType<typeof postCasePluginTabData>>
+>
+export type PostCasePluginTabDataMutationBody = PluginDataRequestDto
+export type PostCasePluginTabDataMutationError = ErrorResponseDto
+
+export const usePostCasePluginTabData = <TError = ErrorResponseDto, TContext = unknown>(
+    options?: {
+        mutation?: UseMutationOptions<
+            Awaited<ReturnType<typeof postCasePluginTabData>>,
+            TError,
+            {caseId: string; tabKey: string; data: PluginDataRequestDto},
+            TContext
+        >
+        request?: SecondParameter<typeof customFetch>
+    },
+    queryClient?: QueryClient,
+): UseMutationResult<
+    Awaited<ReturnType<typeof postCasePluginTabData>>,
+    TError,
+    {caseId: string; tabKey: string; data: PluginDataRequestDto},
+    TContext
+> => {
+    return useMutation(getPostCasePluginTabDataMutationOptions(options), queryClient)
 }
