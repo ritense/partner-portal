@@ -92,6 +92,12 @@
             "type": "string"
           }
         },
+        "uitvoeringsplan": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
         "taken": {
           "type": "array",
           "items": {
@@ -178,6 +184,47 @@
         }
       },
       "additionalProperties": false
+    },
+    "uitvoeringsplan": {
+      "type": "object",
+      "properties": {
+        "plan": {
+          "type": "object",
+          "properties": {
+            "doel": {
+              "type": "string"
+            },
+            "mijlpalen": {
+              "type": "string"
+            },
+            "risicos": {
+              "type": "string"
+            }
+          }
+        },
+        "zn": {
+          "type": "object",
+          "properties": {
+            "afspraken": {
+              "type": "string"
+            },
+            "randvoorwaarden": {
+              "type": "string"
+            }
+          }
+        },
+        "farma": {
+          "type": "object",
+          "properties": {
+            "afspraken": {
+              "type": "string"
+            },
+            "levering": {
+              "type": "string"
+            }
+          }
+        }
+      }
     },
     "secties": {
       "type": "object",

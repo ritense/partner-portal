@@ -16,211 +16,105 @@
 
 package com.ritense.partnerportal.forms
 
-import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
-import io.kotest.matchers.shouldNotBe
 import org.junit.jupiter.api.Test
 import tools.jackson.databind.JsonNode
+import tools.jackson.databind.node.ObjectNode
 import tools.jackson.module.kotlin.jacksonObjectMapper
-import java.nio.file.Files
-import java.nio.file.Path
 
 class FormDefinitionTest {
     private val mapper = jacksonObjectMapper()
-
-    // Read off disk rather than copied here: a copy would stop agreeing with what bootstrap deploys.
-    private val schema: JsonNode =
-        mapper.readTree(
-            Files.readString(
-                Path.of(
-                    "..",
-                    "valtimo-bootstrap/case/config/case/tsg-instroom/1-0-0",
-                    "document/definition/tsg-instroom.schema.document-definition.json",
-                ),
-            ),
-        )
-
-    private val widgetTabs: JsonNode =
-        mapper.readTree(
-            Files.readString(
-                Path.of(
-                    "..",
-                    "valtimo-bootstrap/case/config/case/tsg-instroom/1-0-0",
-                    "case/widget-tab/tsg-instroom.case-widget-tab.json",
-                ),
-            ),
-        )
-
-    private val shipped: FormDefinition =
-        FormDefinitionLoader.parse(
-            mapper,
-            "tsg-instroom.form.json",
-            checkNotNull(javaClass.getResourceAsStream("/forms/tsg-instroom.form.json")).readAllBytes(),
-        )
+    private val shipped = FormBundle.shipped()
 
     @Test
-    fun `every pointer in the shipped definition resolves against the deployed schema`() {
-        shipped.compartments.forEach { compartment ->
-            compartment.velden.forEach { veld ->
-                withClue("${compartment.key}.${veld.key} points at ${veld.pointer}") {
-                    declares(veld.pointer) shouldBe true
-                }
-            }
+    fun `the shipped bundle's form tabs are all consistent`() {
+        withClue(FormBundleCheck.problems(shipped).joinToString("\n")) {
+            FormBundleCheck.problems(shipped).shouldBeEmpty()
         }
     }
 
     @Test
-    fun `every scalar field has a column in the deployed widget tab, pointing at the same path`() {
-        val columns = scalarColumns()
+    fun `the shipped bundle has the two form tabs the demo relies on`() {
+        val tabs =
+            shipped.formTaskIds
+                .mapNotNull { FormTaskKey.parse(it, "form-") }
+                .map { it.tab }
+                .toSet()
 
-        shipped.compartments.forEach { compartment ->
-            compartment.velden.filterNot { it.rijen }.forEach { veld ->
-                val column = columnKey(compartment, veld)
-                withClue("$column is missing from the $FORM_WIDGET_TAB widget tab") {
-                    columns.containsKey(column) shouldBe true
-                }
-                withClue("$column resolves the wrong path") {
-                    columns[column] shouldBe "doc:${veld.pointer}"
-                }
-            }
-        }
-    }
-
-    // Without these columns every audience resolves against an empty context, which is silent.
-    @Test
-    fun `the widget tab carries the sections and behandelaar columns the audiences resolve against`() {
-        val columns = scalarColumns()
-
-        columns[SECTIONS_COLUMN] shouldBe "doc:/formConfig/sections"
-        shipped.compartments.mapNotNull { it.sectie }.forEach { sectie ->
-            withClue("${behandelaarColumn(sectie)} is missing from the $FORM_WIDGET_TAB widget tab") {
-                columns[behandelaarColumn(sectie)] shouldBe "doc:/secties/$sectie/behandelaar"
-            }
-        }
+        tabs shouldBe setOf("risicoduiding", "uitvoeringsplan")
+        FormIoDefinitionMapper.tabTitle(shipped.forms.getValue("tsg-instroom-risicoduiding")) shouldBe "Risicoduiding"
+        FormIoDefinitionMapper.tabTitle(shipped.forms.getValue("tsg-instroom-uitvoeringsplan")) shouldBe "Uitvoeringsplan"
     }
 
     @Test
-    fun `every rijen field has a table widget over the same collection, with its columns`() {
-        shipped.compartments.forEach { compartment ->
-            compartment.velden.filter { it.rijen }.forEach { veld ->
-                val widget = tableWidget(rowsWidgetKey(compartment, veld))
-                withClue("${rowsWidgetKey(compartment, veld)} is missing from the $FORM_WIDGET_TAB widget tab") {
-                    widget shouldNotBe null
-                }
-                val properties = checkNotNull(widget).path("properties")
-                // `toList()` first: Jackson 3's `JsonNode.map(Function)` silently wins over the stdlib one.
-                val columns = properties.path("columns").toList().map { it.path("key").asString() }
+    fun `a tab whose tasks link to different forms is caught`() {
+        val bundle = shipped.copy(links = shipped.links + ("form-uitvoeringsplan-zn" to "tsg-instroom-risicoduiding"))
 
-                properties.path("collection").asString() shouldBe "doc:${veld.pointer}"
-                columns shouldBe veld.kolommen.map { it.key }
-            }
-        }
+        FormBundleCheck.problems(bundle) shouldContain
+            "Tab uitvoeringsplan links its tasks to different forms: [tsg-instroom-risicoduiding, tsg-instroom-uitvoeringsplan]"
     }
 
     @Test
-    fun `a datum column is exactly a column the schema formats as a date`() {
-        shipped.compartments.forEach { compartment ->
-            compartment.velden.filter { it.rijen }.forEach { veld ->
-                val items = itemsOf(veld.pointer)
-                veld.kolommen.forEach { kolom ->
-                    val isDate =
-                        items
-                            .path("properties")
-                            .path(kolom.key)
-                            .path("format")
-                            .asString() == "date"
-                    withClue("${compartment.key}.${veld.key}.${kolom.key} is '${kolom.type}' but the schema says format=$isDate") {
-                        (kolom.type == FormKolom.TYPE_DATUM) shouldBe isDate
-                    }
-                }
-            }
-        }
+    fun `a form task without a process link is caught`() {
+        val bundle = shipped.copy(links = shipped.links - "form-uitvoeringsplan-zn")
+
+        FormBundleCheck.problems(bundle) shouldContain "form-uitvoeringsplan-zn has no process link to a form"
     }
 
     @Test
-    fun `a duplicate compartment key fails loading`() {
-        val json =
-            """
-            {"caseDefinitionKey": "tsg-instroom", "compartments": [
-              {"key": "profiel", "titel": "Een", "audience": {"read": ["participants"]}, "velden": []},
-              {"key": "profiel", "titel": "Twee", "audience": {"read": ["participants"]}, "velden": []}
-            ]}
-            """.trimIndent()
+    fun `two forms writing the same path are caught, nested paths too`() {
+        val same = withSourceKey("tsg-instroom-uitvoeringsplan", "plan", 0, "doc:/doelgroep")
+        val nested = withSourceKey("tsg-instroom-uitvoeringsplan", "plan", 0, "doc:/rapidReview")
 
-        shouldThrow<IllegalStateException> {
-            FormDefinitionLoader.parse(mapper, "duplicate.form.json", json.toByteArray())
-        }
+        FormBundleCheck.problems(same).any { it.startsWith("Forms ") && it.contains("/doelgroep") } shouldBe true
+        FormBundleCheck.problems(nested).any { it.startsWith("Forms ") && it.contains("/rapidReview") } shouldBe true
     }
 
     @Test
-    fun `an audience clause nobody could ever resolve fails loading`() {
-        val json =
-            """
-            {"caseDefinitionKey": "tsg-instroom", "compartments": [
-              {"key": "profiel", "titel": "Een", "audience": {"write": ["iedereen"]}, "velden": []}
-            ]}
-            """.trimIndent()
+    fun `a section panel without its task, and a task without its panel, are caught`() {
+        val bundle = shipped.copy(formTaskIds = shipped.formTaskIds - "form-uitvoeringsplan-farma" + "form-uitvoeringsplan-fms")
 
-        shouldThrow<IllegalStateException> {
-            FormDefinitionLoader.parse(mapper, "unknown-clause.form.json", json.toByteArray())
-        }
+        FormBundleCheck.problems(bundle) shouldContain
+            "Form tsg-instroom-uitvoeringsplan has a panel for section farma but there is no task form-uitvoeringsplan-farma"
+        FormBundleCheck.problems(
+            bundle.copy(links = bundle.links + ("form-uitvoeringsplan-fms" to "tsg-instroom-uitvoeringsplan")),
+        ) shouldContain
+            "Task form-uitvoeringsplan-fms has no panel in form tsg-instroom-uitvoeringsplan"
     }
 
     @Test
-    fun `an owner clause without a sectie to read a behandelaar from fails loading`() {
-        val json =
-            """
-            {"caseDefinitionKey": "tsg-instroom", "compartments": [
-              {"key": "profiel", "titel": "Een", "audience": {"write": ["owner"]}, "velden": []}
-            ]}
-            """.trimIndent()
+    fun `a pointer the schema does not declare is caught`() {
+        val bundle = withSourceKey("tsg-instroom-uitvoeringsplan", "plan", 0, "doc:/uitvoeringsplan/plan/bestaatNiet")
 
-        shouldThrow<IllegalStateException> {
-            FormDefinitionLoader.parse(mapper, "ownerless.form.json", json.toByteArray())
-        }
+        FormBundleCheck
+            .problems(
+                bundle,
+            ).any { it.contains("/uitvoeringsplan/plan/bestaatNiet, which the schema does not declare") } shouldBe
+            true
     }
 
     @Test
-    fun `a pointer that addresses nothing in the schema is detectable`() {
-        // The guard the first test leans on: a wrong pointer has to fail it, or it proves nothing.
-        declares("/rapidReview/ditBestaatNiet") shouldBe false
+    fun `a form that does not map, such as one without tabTitle, is caught`() {
+        val form = shipped.forms.getValue("tsg-instroom-uitvoeringsplan").deepCopy() as ObjectNode
+        (form.path("components").path(0).path("properties") as ObjectNode).remove("tabTitle")
+        val bundle = shipped.copy(forms = shipped.forms + ("tsg-instroom-uitvoeringsplan" to form))
+
+        FormBundleCheck.problems(bundle).any { it.startsWith("Form tsg-instroom-uitvoeringsplan does not map") } shouldBe true
     }
 
-    // No segment ever indexes into an array: by rule, no array may span two compartments.
-    private fun itemsOf(pointer: String): JsonNode {
-        var node: JsonNode = schema
-        pointer.trim('/').split('/').forEach { node = node.path("properties").path(it) }
-        return node.path("items")
-    }
-
-    private fun declares(pointer: String): Boolean {
-        var node: JsonNode = schema
-        pointer.trim('/').split('/').forEach { segment ->
-            node = node.path("properties").path(segment)
-            if (node.isMissingNode) return false
-        }
-        return true
-    }
-
-    private fun scalarColumns(): Map<String, String> =
-        formWidgets()
-            .filter { it.path("type").asString() == "fields" }
-            .flatMap { it.path("properties").path("columns") }
-            .flatten()
-            .associate { it.path("key").asString() to it.path("value").asString() }
-
-    private fun tableWidget(key: String): JsonNode? =
-        formWidgets().firstOrNull { it.path("type").asString() == "table" && it.path("key").asString() == key }
-
-    private fun formWidgets(): List<JsonNode> =
-        widgetTabs
-            .first { it.path("key").asString() == FORM_WIDGET_TAB }
-            .path("widgets")
-            .toList()
-
-    private companion object {
-        // The `custom` case tab itself: `case_widget_tab` has a foreign key to `case_tab`.
-        const val FORM_WIDGET_TAB = "risicoduiding"
+    private fun withSourceKey(
+        formName: String,
+        panel: String,
+        field: Int,
+        sourceKey: String,
+    ): FormBundle {
+        val form = shipped.forms.getValue(formName).deepCopy() as ObjectNode
+        val components = form.path("components")
+        val target = (0 until components.size()).map { components.get(it) }.first { it.path("key").asString() == panel }
+        (target.path("components").path(field).path("properties") as ObjectNode).put("sourceKey", sourceKey)
+        return shipped.copy(forms = shipped.forms + (formName to form as JsonNode))
     }
 }

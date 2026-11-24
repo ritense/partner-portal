@@ -78,7 +78,7 @@ Then:
 | `j.jansen@farmabv.nl` | Farma BV | farmaceut | 3 |
 | `m.devries@neurologie.nl` | Beroepsvereniging Neurologie | beroepsgroep | 3 |
 | `s.bakker@zn.nl` | Zorgverzekeraars Nederland | zorgverzekeraars | 3 |
-| `p.willems@hoofdpijnvereniging.nl` | Patiëntenvereniging Hoofdpijn | patiëntenorganisatie | 2 |
+| `p.willems@hoofdpijnvereniging.nl` | Patiëntenvereniging Hoofdpijn | patiëntenorganisatie | 3 |
 | `r.dekker@zinl.nl` | Zorginstituut Nederland | coördinator | 4 |
 
 The case everything below happens on is **Velatrimab – niet-kleincellig longcarcinoom**. Jansen,
@@ -404,6 +404,13 @@ Pick one and do it live:
   exactly the same place: hide one for a role and it is gone from the portal, because the portal
   never decided it was there.
 
+- **Rename a Risicoduiding field.** Under **Formulieren**, open `tsg-instroom-risicoduiding` and
+  change a label — say *Doelgroep* to *Beoogde doelgroep*. Reload the case's Risicoduiding tab: the
+  portal draws the form from that definition. Each panel is a compartment, and its custom
+  properties `sectie`, `write` and `read` decide who writes it. The tab itself is there because
+  the case has open `form-risicoduiding-*` tasks linked to that form (§12): a new form tab is a
+  new set of such tasks, not portal code.
+
 > "Nothing was rebuilt and nothing was redeployed. A functional administrator at ZIN does this,
 > not a developer, and not in a release."
 
@@ -415,9 +422,18 @@ The process runs two branches side by side. The upper one is the organisations' 
 gateway driven by the case's own task list, so Velatrimab gets six tasks and Olaritinib two, from
 one process. Each is offered to an organisation's team rather than a person, so any member of that
 organisation can claim it, and its deadline comes from the case. The lower one is the Risicoduiding
-sections: one `sectie-*` task per section, assigned to that section's behandelaar and completed when
-the coordinator vaststelt the form. The portal lists those too, read-only — they have no form of
-their own; the Risicoduiding tab is where they are done.
+sections: one `form-risicoduiding-<sectie>` task per section, assigned to that section's behandelaar,
+linked to the Risicoduiding form and completed when the coordinator vaststelt it. Those tasks *are*
+the Risicoduiding tab: a partner sees it only while holding one, and it disappears once all are
+completed. The portal lists them read-only in Taken, with a button to the tab where they are done.
+Don't submit one from Valtimo's own task list — that completes it without the portal's co-editing.
+
+A third branch does the same for a second form: on cases whose `/formConfig/uitvoeringsplan` lists
+sections — only Teprotumumab — it creates `form-uitvoeringsplan-zn` and `-farma`, linked to the
+Uitvoeringsplan form. Open Teprotumumab as Bakker: two form tabs, *Risicoduiding* and
+*Uitvoeringsplan*, each with its own sections, threads and vaststellen. De Vries, on the same case
+but without an Uitvoeringsplan task, sees only Risicoduiding. A further form tab is the same move
+again — tasks, links, a form — and no portal release.
 
 Be honest about versioning — somebody will ask, and the answer is better volunteered:
 
@@ -463,6 +479,13 @@ Section 12, with the versioning caveat stated before they find it.
 ---
 
 ## If something breaks
+
+**A partner has no Risicoduiding tab.** They hold no open `form-risicoduiding-*` task on that case —
+by design for Willems on Olaritinib, and for everyone once the form is vastgesteld. Reset the demo.
+
+**The Risicoduiding tab still shows Valtimo's old `custom` tab, or a blank tab.** Importing the
+bundle never deletes configuration: on a Valtimo that ran an older bootstrap, delete the
+`risicoduiding` case tab once under Instellingen → Dossiers → TSG-instroom → Tabs.
 
 **The Dossiers list doesn't load.** Almost certainly an expired session. Reload — you'll get the
 login screen. Log in and continue.

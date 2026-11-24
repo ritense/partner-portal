@@ -33,6 +33,7 @@ import com.ritense.partnerportal.documents.persistence.PpRoom
 import com.ritense.partnerportal.documents.persistence.PpRoomRepository
 import com.ritense.partnerportal.exceptions.CaseNotFoundException
 import com.ritense.partnerportal.forms.persistence.PpForm
+import com.ritense.partnerportal.forms.persistence.PpFormId
 import com.ritense.partnerportal.forms.persistence.PpFormRepository
 import com.ritense.partnerportal.valtimo.ValtimoClient
 import io.github.oshai.kotlinlogging.KotlinLogging
@@ -41,7 +42,6 @@ import org.springframework.security.access.AccessDeniedException
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.socket.CloseStatus
-import tools.jackson.databind.JsonNode
 import tools.jackson.databind.ObjectMapper
 import java.time.Instant
 import java.util.Base64
@@ -56,24 +56,28 @@ class FormService(
     private val store: DocumentUpdateStore,
     private val sockets: DocumentRoomRegistry,
     private val access: FormAccessService,
-    private val definitions: FormDefinitionLoader,
+    private val tabs: FormTabService,
     private val valtimo: ValtimoClient,
     private val props: PartnerPortalProperties,
     private val mapper: ObjectMapper,
     private val comments: CommentService,
 ) {
     @Transactional
-    fun form(caseId: String): CaseFormDto = formOf(resolve(caseId))
+    fun form(
+        caseId: String,
+        formKey: String,
+    ): CaseFormDto = formOf(resolve(caseId, formKey))
 
     /** Valtimo first, our flag second: a refusal must leave an unready section, not an unwritten ready one. */
     @Transactional
     fun markReady(
         caseId: String,
+        formKey: String,
         sectionKey: String,
         waarden: String,
         baseline: String,
     ): FormCompartmentDto {
-        val (form, compartment, room) = writableCompartment(caseId, sectionKey)
+        val (form, compartment, room) = writableCompartment(caseId, formKey, sectionKey)
         if (room.readyOn != null) return toDto(form, compartment, FormAccess.WRITE, room, room.readyOn, room.readyBy)
 
         val now = Instant.now()
@@ -88,9 +92,10 @@ class FormService(
     @Transactional
     fun withdrawReady(
         caseId: String,
+        formKey: String,
         sectionKey: String,
     ): FormCompartmentDto {
-        val (form, compartment, room) = writableCompartment(caseId, sectionKey)
+        val (form, compartment, room) = writableCompartment(caseId, formKey, sectionKey)
         if (room.readyOn != null) {
             rooms.setReady(room.id, readyOn = null, readyBy = null, updatedBy = form.username, updatedOn = Instant.now())
             notify(room.id)
@@ -103,37 +108,38 @@ class FormService(
     @Transactional
     fun finalise(
         caseId: String,
+        formKey: String,
         states: List<CompartmentStateDto>,
     ): CaseFormDto {
-        val form = resolve(caseId)
+        val form = resolve(caseId, formKey)
         if (!access.mayFinalise(form.roles)) throw AccessDeniedException("$caseId may not be finalised by the current user")
         if (form.context.finalisedOn != null) throw FormFinalisationException.AlreadyFinalised(caseId)
 
         val open =
-            form.definition.compartments
+            form.tab.definition.compartments
                 .filter { it.sectie != null && it.sectie in form.context.sections }
-                .filter { roomFor(form.caseUuid, it.key).readyOn == null }
+                .filter { roomFor(form, it.key).readyOn == null }
                 .map { it.key }
         if (open.isNotEmpty()) throw FormFinalisationException.NotReady(caseId, open)
 
         val posted = states.associateBy { it.key }
         val writable =
-            form.definition.compartments.filter {
+            form.tab.definition.compartments.filter {
                 it.key in posted && access.accessFor(it, form.context, form.username, form.roles) == FormAccess.WRITE
             }
         writeRemaining(form, writable, posted)
 
-        valtimo
-            .openTasks()
-            .filter { it.caseDocumentId == caseId && it.taskDefinitionKey.orEmpty().startsWith(props.tasks.sectionTaskPrefix) }
-            .forEach { valtimo.completeTask(it.id) }
+        form.tab.taskIds.forEach { valtimo.completeTask(it) }
 
         val now = Instant.now()
-        formRow(form.caseUuid, form.username, now)
-        if (forms.finalise(form.caseUuid, form.username, now) == 0) throw FormFinalisationException.AlreadyFinalised(caseId)
+        formRow(form, now)
+        if (forms.finalise(form.caseUuid, form.tab.key, form.username, now) == 0) {
+            throw FormFinalisationException.AlreadyFinalised(caseId)
+        }
 
-        closeRooms(form.caseUuid, writable.associate { it.key to posted.getValue(it.key).baseline })
-        return formOf(resolve(caseId))
+        closeRooms(form, writable.associate { it.key to posted.getValue(it.key).baseline })
+        // Its tasks are completed, so the tab is gone for everyone; there is nothing left to resolve.
+        return formOf(form.copy(context = form.context.copy(finalisedOn = now, finalisedBy = form.username)))
     }
 
     private fun writeRemaining(
@@ -152,10 +158,10 @@ class FormService(
      * was admitted with, so closing it is what makes the form read-only without a reload.
      */
     private fun closeRooms(
-        caseId: UUID,
+        form: ResolvedForm,
         baselines: Map<String, String>,
     ) {
-        rooms.findAllByCaseIdAndKind(caseId, PpRoom.KIND_COMPARTMENT).forEach { room ->
+        rooms.findAllByCaseIdAndFormKey(form.caseUuid, form.tab.key).forEach { room ->
             room.compartmentKey?.let { key -> baselines[key]?.let { compact(room.id, it) } }
             notify(room.id)
             sockets.closeAll(room.id, CloseStatus.NORMAL)
@@ -176,24 +182,25 @@ class FormService(
     }
 
     private fun formRow(
-        caseId: UUID,
-        username: String,
+        form: ResolvedForm,
         now: Instant,
-    ): PpForm =
-        forms.findById(caseId).orElse(null)
+    ): PpForm {
+        val id = PpFormId(form.caseUuid, form.tab.key)
+        return forms.findById(id).orElse(null)
             ?: try {
-                forms.saveAndFlush(PpForm(caseId = caseId, createdBy = username, createdOn = now))
+                forms.saveAndFlush(PpForm(caseId = form.caseUuid, formKey = form.tab.key, createdBy = form.username, createdOn = now))
             } catch (conflict: DataIntegrityViolationException) {
-                logger.debug(conflict) { "Lost the create race for the form on $caseId" }
-                forms.findById(caseId).orElseThrow { conflict }
+                logger.debug(conflict) { "Lost the create race for form ${form.tab.key} on ${form.caseId}" }
+                forms.findById(id).orElseThrow { conflict }
             }
+    }
 
     private fun formOf(form: ResolvedForm): CaseFormDto =
         CaseFormDto(
             compartments =
-                form.definition.compartments.mapNotNull { compartment ->
+                form.tab.definition.compartments.mapNotNull { compartment ->
                     val granted = access.accessFor(compartment, form.context, form.username, form.roles) ?: return@mapNotNull null
-                    val room = roomFor(form.caseUuid, compartment.key)
+                    val room = roomFor(form, compartment.key)
                     toDto(form, compartment, granted, room, room.readyOn, room.readyBy)
                 },
             finalisedOn = form.context.finalisedOn?.toString(),
@@ -201,34 +208,39 @@ class FormService(
             mayFinalise = access.mayFinalise(form.roles) && form.context.finalisedOn == null,
         )
 
-    private fun resolve(caseId: String): ResolvedForm {
+    /** A tab this user does not see is a neutral 404, like a case they do not see. */
+    private fun resolve(
+        caseId: String,
+        formKey: String,
+    ): ResolvedForm {
         val case = access.requireVisible(caseId)
-        val definition = definitions.forCaseDefinition(props.case.definitionKey)
-        val values = valtimo.formValues(caseId)
+        val username = CurrentUser.username()
+        val roles = CurrentUser.realmRoles()
+        val tab = tabs.tab(caseId, formKey, username, roles) ?: throw CaseNotFoundException(caseId)
 
         return ResolvedForm(
             caseId = caseId,
             caseUuid = caseUuid(caseId),
-            definition = definition,
-            values = values,
-            context = access.contextOf(case, definition, values),
-            username = CurrentUser.username(),
-            roles = CurrentUser.realmRoles(),
+            tab = tab,
+            context = access.contextOf(case, tab.key, tab.sections),
+            username = username,
+            roles = roles,
         )
     }
 
     private fun writableCompartment(
         caseId: String,
+        formKey: String,
         sectionKey: String,
     ): Triple<ResolvedForm, FormCompartment, PpRoom> {
-        val form = resolve(caseId)
-        val compartment = form.definition.compartment(sectionKey) ?: throw CaseNotFoundException(caseId)
+        val form = resolve(caseId, formKey)
+        val compartment = form.tab.definition.compartment(sectionKey) ?: throw CaseNotFoundException(caseId)
         val granted = access.accessFor(compartment, form.context, form.username, form.roles)
         if (granted != FormAccess.WRITE) {
             throw AccessDeniedException("$sectionKey is not writable by the current user")
         }
 
-        return Triple(form, compartment, roomFor(form.caseUuid, compartment.key))
+        return Triple(form, compartment, roomFor(form, compartment.key))
     }
 
     private fun notify(roomId: UUID) = sockets.broadcast(roomId, YFrames.commentsChangedFrame())
@@ -254,7 +266,7 @@ class FormService(
             // `seeded_on` is set before the values reach the log and stays set if the send fails.
             seeded = visible && room.seededOn != null && updates.hasUpdates(room.id),
             velden = if (visible) compartment.velden.map { it.toDto() } else emptyList(),
-            waarden = if (visible) waardenOf(form.caseId, compartment, form.values) else EMPTY_WAARDEN,
+            waarden = if (visible) form.tab.values[compartment.key]?.toString() ?: EMPTY_WAARDEN else EMPTY_WAARDEN,
             readyOn = readyOn?.toString(),
             readyDoor = readyBy?.let { props.participants[it]?.name ?: it },
             opmerkingen = summary.total.toLong(),
@@ -281,10 +293,11 @@ class FormService(
 
     /** `uq_pp_room_case_compartment` settles the race: two ids for one compartment would be two CRDT logs. */
     private fun roomFor(
-        caseId: UUID,
+        form: ResolvedForm,
         compartmentKey: String,
     ): PpRoom {
-        rooms.findByCaseIdAndCompartmentKey(caseId, compartmentKey)?.let { return it }
+        val caseId = form.caseUuid
+        rooms.findByCaseIdAndFormKeyAndCompartmentKey(caseId, form.tab.key, compartmentKey)?.let { return it }
 
         return try {
             rooms.saveAndFlush(
@@ -292,6 +305,7 @@ class FormService(
                     id = UUID.randomUUID(),
                     caseId = caseId,
                     kind = PpRoom.KIND_COMPARTMENT,
+                    formKey = form.tab.key,
                     compartmentKey = compartmentKey,
                     createdBy = CurrentUser.username(),
                     createdOn = Instant.now(),
@@ -299,25 +313,8 @@ class FormService(
             )
         } catch (conflict: DataIntegrityViolationException) {
             logger.debug(conflict) { "Lost the create race for compartment $compartmentKey on $caseId" }
-            rooms.findByCaseIdAndCompartmentKey(caseId, compartmentKey) ?: throw conflict
+            rooms.findByCaseIdAndFormKeyAndCompartmentKey(caseId, form.tab.key, compartmentKey) ?: throw conflict
         }
-    }
-
-    private fun waardenOf(
-        caseId: String,
-        compartment: FormCompartment,
-        values: JsonNode,
-    ): String {
-        val waarden = mapper.createObjectNode()
-        compartment.velden.forEach { veld ->
-            if (veld.rijen) {
-                waarden.set(veld.key, valtimo.formRows(caseId, rowsWidgetKey(compartment, veld)))
-            } else {
-                val value = values.path(columnKey(compartment, veld))
-                waarden.put(veld.key, if (value.isValueNode && !value.isNull) value.asString() else "")
-            }
-        }
-        return waarden.toString()
     }
 
     private fun caseUuid(caseId: String): UUID =
@@ -327,8 +324,7 @@ class FormService(
     private data class ResolvedForm(
         val caseId: String,
         val caseUuid: UUID,
-        val definition: FormDefinition,
-        val values: JsonNode,
+        val tab: FormTab,
         val context: FormContext,
         val username: String,
         val roles: Set<String>,

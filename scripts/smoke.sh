@@ -23,7 +23,7 @@ PERSONAS=(
     "j.jansen@farmabv.nl:3"
     "m.devries@neurologie.nl:3"
     "s.bakker@zn.nl:3"
-    "p.willems@hoofdpijnvereniging.nl:2"
+    "p.willems@hoofdpijnvereniging.nl:3"
     "r.dekker@zinl.nl:4"
 )
 PASSWORD=demo
@@ -33,7 +33,7 @@ trap 'rm -rf "$jar_dir"' EXIT
 failures=0
 
 # The case every detail assertion runs against, and who is and is not on it.
-# seed/01-velatrimab-nsclc.json lists jansen, de Vries and Bakker — Willems is on the other two.
+# seed/01-velatrimab-nsclc.json lists jansen, de Vries and Bakker — Willems is on the other three.
 CASE_NAME="Velatrimab"
 MEMBER=j.jansen@farmabv.nl
 OTHER_MEMBER=m.devries@neurologie.nl
@@ -162,16 +162,19 @@ rows_for() {
     return 1
 }
 
-# Asserted against two partners already known to see different sets, so a coordinator who could
-# only see what those two share would fail this rather than pass it.
+# Against every partner at once: the coordinator holds all of their cases together, and more than
+# any one of them, so a coordinator who could only see some partner's slice fails this.
 superset=$(python3 -c '
 import sys
-zin, first, second = (set(a.split(",")) - {""} for a in sys.argv[1:])
-print("yes" if zin > first | second and first != second else "no")' \
-    "$(rows_for "$COORDINATOR")" "$(rows_for "$MEMBER")" "$(rows_for "$OUTSIDER")")
+zin, *partners = (set(a.split(",")) - {""} for a in sys.argv[1:])
+union = set().union(*partners)
+print("yes" if zin >= union and all(zin > p for p in partners) and len({frozenset(p) for p in partners}) > 1 else "no")' \
+    "$(rows_for "$COORDINATOR")" \
+    "$(rows_for j.jansen@farmabv.nl)" "$(rows_for m.devries@neurologie.nl)" \
+    "$(rows_for s.bakker@zn.nl)" "$(rows_for p.willems@hoofdpijnvereniging.nl)")
 
 if [ "$superset" = "yes" ]; then
-    echo "✓ $COORDINATOR — sees every case both partners do, and more"
+    echo "✓ $COORDINATOR — sees every partner's cases together, and more than any one partner"
 else
     echo "✗ $COORDINATOR — $(rows_for "$COORDINATOR") is not a strict superset of the partner lists"
     failures=$((failures + 1))
@@ -913,7 +916,7 @@ print(int(ao == bo - 1 and aa == ba + 1 and int(sys.argv[4]) == int(sys.argv[3])
 
     INSURER=s.bakker@zn.nl
 
-    farma_values=$(as "$MEMBER" "$PP/api/v1/cases/$CASE_ID/form" | python3 -c '
+    farma_values=$(as "$MEMBER" "$PP/api/v1/cases/$CASE_ID/forms/risicoduiding" | python3 -c '
 import sys, json
 form = json.load(sys.stdin)
 farma = next((c for c in form["compartments"] if c["key"] == "farma"), None)
@@ -928,7 +931,7 @@ print("\n".join(v for v in json.loads(farma["waarden"]).values() if isinstance(v
         echo "✓ $MEMBER — writes the farma compartment ($(printf '%s\n' "$farma_values" | wc -l | tr -d ' ') values)"
     fi
 
-    insurer_form=$(as "$INSURER" "$PP/api/v1/cases/$CASE_ID/form" || true)
+    insurer_form=$(as "$INSURER" "$PP/api/v1/cases/$CASE_ID/forms/risicoduiding" || true)
     read -r farma_access farma_room zn_access zn_room <<<"$(printf '%s' "$insurer_form" | python3 -c '
 import sys, json
 c = {x["key"]: x for x in json.load(sys.stdin)["compartments"]}
@@ -952,6 +955,26 @@ print(c["farma"]["access"], c["farma"]["roomId"], c["zn"]["access"], c["zn"]["ro
         echo "✓ none of the farma values appear anywhere in $INSURER's form response"
     else
         echo "✗ $leaked farma value(s) reached $INSURER's form response"
+        failures=$((failures + 1))
+    fi
+
+    # The definition is Valtimo's FormIO form, which arrives prefilled with every value on the case.
+    formio_keys=$(printf '%s' "$insurer_form" | python3 -c '
+import sys, json
+found = set()
+def walk(n):
+    if isinstance(n, dict):
+        found.update(k for k in n if k in ("defaultValue", "components", "properties", "sourceKey"))
+        [walk(v) for v in n.values()]
+    elif isinstance(n, list):
+        [walk(v) for v in n]
+walk(json.load(sys.stdin))
+print(" ".join(sorted(found)))' || echo "unreadable")
+
+    if [ -z "$formio_keys" ]; then
+        echo "✓ $INSURER's form response carries nothing of Valtimo's prefilled FormIO form"
+    else
+        echo "✗ $INSURER's form response carries FormIO keys: $formio_keys"
         failures=$((failures + 1))
     fi
 
@@ -1109,7 +1132,7 @@ print(json.dumps({"body": sys.argv[1]}))' "${4:-mag ik meelezen?}")" \
     # persona has them, and none of the four partners' responses contain them anywhere.
     # -----------------------------------------------------------------------------------------
 
-    coordinator_form=$(as "$COORDINATOR" "$PP/api/v1/cases/$CASE_ID/form" || true)
+    coordinator_form=$(as "$COORDINATOR" "$PP/api/v1/cases/$CASE_ID/forms/risicoduiding" || true)
     read -r zin_intern zin_profiel zin_fms <<<"$(printf '%s' "$coordinator_form" | python3 -c '
 import sys, json
 c = {x["key"]: x for x in json.load(sys.stdin)["compartments"]}
@@ -1141,7 +1164,7 @@ print("\n".join(v for row in rows for v in row.values() if isinstance(v, str) an
             [ "$partner" = "$COORDINATOR" ] && continue
             # A partner off this case is refused the form outright, which is a stronger answer
             # still — and the body of that refusal is not a form to scan.
-            [ "$(fetch_status "$partner" "/api/v1/cases/$CASE_ID/form")" = "200" ] || continue
+            [ "$(fetch_status "$partner" "/api/v1/cases/$CASE_ID/forms/risicoduiding")" = "200" ] || continue
             partner_form=$(cat "$jar_dir/last.json")
 
             partner_intern=$(printf '%s' "$partner_form" | python3 -c '
@@ -1192,7 +1215,7 @@ print(c["intern"]["access"] if "intern" in c else "absent")' || true)
 
     # <persona> — prints "<access> <readyOn> <aandachtspunten>" for the section under test.
     section_state() {
-        as "$1" "$PP/api/v1/cases/$CASE_ID/form" | python3 -c '
+        as "$1" "$PP/api/v1/cases/$CASE_ID/forms/risicoduiding" | python3 -c '
 import sys, json
 c = next((x for x in json.load(sys.stdin)["compartments"] if x["key"] == sys.argv[1]), None)
 if c is None:
@@ -1206,7 +1229,7 @@ print(c["access"], c.get("readyOn") or "-", json.loads(c["waarden"]).get("aandac
     # no Yjs with which to produce an honest one, and the server leaves the log alone without it.
     mark_ready() {
         local user=$1 note=$2 waarden
-        waarden=$(as "$user" "$PP/api/v1/cases/$CASE_ID/form" | python3 -c '
+        waarden=$(as "$user" "$PP/api/v1/cases/$CASE_ID/forms/risicoduiding" | python3 -c '
 import sys, json
 c = next(x for x in json.load(sys.stdin)["compartments"] if x["key"] == sys.argv[1])
 w = json.loads(c["waarden"])
@@ -1215,13 +1238,13 @@ print(json.dumps({"waarden": json.dumps(w), "baseline": ""}))' "$SECTION" "$note
         curl -sS -o "$jar_dir/ready.json" -w '%{http_code}' -X POST \
             -b "$jar_dir/$user.jar" -H "X-XSRF-TOKEN: $(csrf "$user")" \
             -H 'Content-Type: application/json' --data-binary "$waarden" \
-            "$PP/api/v1/cases/$CASE_ID/form/sections/$SECTION/ready"
+            "$PP/api/v1/cases/$CASE_ID/forms/risicoduiding/sections/$SECTION/ready"
     }
 
     withdraw_ready() {
         curl -sS -o "$jar_dir/ready.json" -w '%{http_code}' -X DELETE \
             -b "$jar_dir/$1.jar" -H "X-XSRF-TOKEN: $(csrf "$1")" \
-            "$PP/api/v1/cases/$CASE_ID/form/sections/$SECTION/ready"
+            "$PP/api/v1/cases/$CASE_ID/forms/risicoduiding/sections/$SECTION/ready"
     }
 
     read -r owner_access _ ORIGINAL_NOTE <<<"$(section_state "$SECTION_OWNER")"
@@ -1288,7 +1311,7 @@ print(d.get("readyOn") or "-", (d.get("readyDoor") or "-").replace(" ", "_"))' "
 
         # The DELETE is a write like any other, so the cookie alone must not be enough for it.
         no_csrf_ready=$(curl -sS -o /dev/null -w '%{http_code}' -X DELETE -b "$jar_dir/$SECTION_OWNER.jar" \
-            "$PP/api/v1/cases/$CASE_ID/form/sections/$SECTION/ready")
+            "$PP/api/v1/cases/$CASE_ID/forms/risicoduiding/sections/$SECTION/ready")
         if [ "$no_csrf_ready" = "403" ]; then
             echo "✓ withdrawing without the X-XSRF-TOKEN header is refused ($no_csrf_ready)"
         else
@@ -1308,6 +1331,97 @@ print(d.get("readyOn") or "-", (d.get("readyDoor") or "-").replace(" ", "_"))' "
     echo
 
     # -----------------------------------------------------------------------------------------
+    # Two form tabs on one case: Teprotumumab runs Risicoduiding and an Uitvoeringsplan.
+    #
+    # Each tab is its own set of form tasks, so who sees it is decided per tab, its rooms are its
+    # own, and a gereedmelding in one leaves the other alone. Reversible only: the gereedmelding
+    # is withdrawn again, and nothing here is vastgesteld.
+    # -----------------------------------------------------------------------------------------
+
+    MULTI_CASE_NAME="Teprotumumab"
+    MULTI_CASE_ID=$(as "$COORDINATOR" "$PP/api/v1/cases" | python3 -c '
+import sys, json
+print(next((r["id"] for r in json.load(sys.stdin)["rows"] if sys.argv[1] in r["naam"]), ""))' "$MULTI_CASE_NAME")
+
+    # <persona> — that persona's form tabs on the case, comma-joined in tab order.
+    form_tabs_of() {
+        as "$1" "$PP/api/v1/cases/$MULTI_CASE_ID" | python3 -c '
+import sys, json
+print(",".join(t["key"] for t in json.load(sys.stdin)["tabs"] if t["tabType"] == "form"))' || echo "?"
+    }
+
+    # <persona> <form> <section> — that section's readyOn, or "-".
+    ready_on_of() {
+        as "$1" "$PP/api/v1/cases/$MULTI_CASE_ID/forms/$2" | python3 -c '
+import sys, json
+c = next(x for x in json.load(sys.stdin)["compartments"] if x["key"] == sys.argv[1])
+print(c.get("readyOn") or "-")' "$3" || echo "?"
+    }
+
+    if [ -z "$MULTI_CASE_ID" ]; then
+        echo "✗ $COORDINATOR sees no case matching '$MULTI_CASE_NAME' — cannot test two form tabs"
+        failures=$((failures + 1))
+    else
+        for expectation in \
+            "$COORDINATOR:risicoduiding,uitvoeringsplan" \
+            "s.bakker@zn.nl:risicoduiding,uitvoeringsplan" \
+            "j.jansen@farmabv.nl:risicoduiding,uitvoeringsplan" \
+            "m.devries@neurologie.nl:risicoduiding" \
+            "p.willems@hoofdpijnvereniging.nl:risicoduiding"; do
+            persona=${expectation%%:*}
+            want=${expectation#*:}
+            got=$(form_tabs_of "$persona")
+            plan_status=$(fetch_status "$persona" "/api/v1/cases/$MULTI_CASE_ID/forms/uitvoeringsplan")
+            want_status=200
+            [ "${want#*uitvoeringsplan}" = "$want" ] && want_status=404
+            if [ "$got" = "$want" ] && [ "$plan_status" = "$want_status" ]; then
+                echo "✓ $persona — $MULTI_CASE_NAME's form tabs are '$got', Uitvoeringsplan answers $plan_status"
+            else
+                echo "✗ $persona — form tabs '$got' (expected '$want'), Uitvoeringsplan $plan_status (expected $want_status)"
+                failures=$((failures + 1))
+            fi
+        done
+
+        shared_rooms=$(python3 -c '
+import json, sys
+a, b = (set(c["roomId"] for c in json.loads(x)["compartments"]) for x in sys.argv[1:])
+print(len(a & b))' \
+            "$(as "$COORDINATOR" "$PP/api/v1/cases/$MULTI_CASE_ID/forms/risicoduiding")" \
+            "$(as "$COORDINATOR" "$PP/api/v1/cases/$MULTI_CASE_ID/forms/uitvoeringsplan")" || echo "?")
+        if [ "$shared_rooms" = "0" ]; then
+            echo "✓ the two forms on $MULTI_CASE_NAME share no room"
+        else
+            echo "✗ the two forms on $MULTI_CASE_NAME share $shared_rooms room(s)"
+            failures=$((failures + 1))
+        fi
+
+        PLAN_OWNER=s.bakker@zn.nl
+        risico_before=$(ready_on_of "$PLAN_OWNER" risicoduiding zn)
+        plan_body=$(as "$PLAN_OWNER" "$PP/api/v1/cases/$MULTI_CASE_ID/forms/uitvoeringsplan" | python3 -c '
+import sys, json
+c = next(x for x in json.load(sys.stdin)["compartments"] if x["key"] == "zn")
+print(json.dumps({"waarden": c["waarden"], "baseline": ""}))')
+        plan_ready=$(curl -sS -o /dev/null -w '%{http_code}' -X POST \
+            -b "$jar_dir/$PLAN_OWNER.jar" -H "X-XSRF-TOKEN: $(csrf "$PLAN_OWNER")" \
+            -H 'Content-Type: application/json' --data-binary "$plan_body" \
+            "$PP/api/v1/cases/$MULTI_CASE_ID/forms/uitvoeringsplan/sections/zn/ready")
+        plan_after=$(ready_on_of "$PLAN_OWNER" uitvoeringsplan zn)
+        risico_after=$(ready_on_of "$PLAN_OWNER" risicoduiding zn)
+        plan_withdrawn=$(curl -sS -o /dev/null -w '%{http_code}' -X DELETE \
+            -b "$jar_dir/$PLAN_OWNER.jar" -H "X-XSRF-TOKEN: $(csrf "$PLAN_OWNER")" \
+            "$PP/api/v1/cases/$MULTI_CASE_ID/forms/uitvoeringsplan/sections/zn/ready")
+        if [ "$plan_ready" = "200" ] && [ "$plan_after" != "-" ] && [ "$risico_after" = "$risico_before" ] &&
+            [ "$plan_withdrawn" = "200" ] && [ "$(ready_on_of "$PLAN_OWNER" uitvoeringsplan zn)" = "-" ]; then
+            echo "✓ $PLAN_OWNER — zn gereed in the Uitvoeringsplan leaves Risicoduiding's zn as it was ('$risico_after'), and withdraws again"
+        else
+            echo "✗ $PLAN_OWNER — plan ready $plan_ready ('$plan_after'), Risicoduiding zn '$risico_before' → '$risico_after', withdraw $plan_withdrawn"
+            failures=$((failures + 1))
+        fi
+    fi
+
+    echo
+
+    # -----------------------------------------------------------------------------------------
     # Vaststellen: the one irreversible action in the feature.
     #
     # An Operaton task cannot be un-completed, so unlike every block above this one cannot put the
@@ -1322,46 +1436,36 @@ import sys, json
 rows = json.load(sys.stdin)["rows"]
 print(next((r["id"] for r in rows if sys.argv[1] in r["naam"]), ""))' "$FINAL_CASE_NAME")
 
-    # <persona> — prints "<finalisedOn> <mayFinalise> <key=access,...>" for that case's form.
-    form_state() {
-        as "$1" "$PP/api/v1/cases/$FINAL_CASE_ID/form" | python3 -c '
-import sys, json
-d = json.load(sys.stdin)
-print(d.get("finalisedOn") or "-",
-      str(d["mayFinalise"]).lower(),
-      ",".join(sorted("%s=%s" % (c["key"], c["access"]) for c in d["compartments"])))'
-    }
-
     # <persona> — vaststellen, carrying every compartment that persona holds. Prints the status.
     finalise_as() {
         local user=$1 body
-        body=$(as "$user" "$PP/api/v1/cases/$FINAL_CASE_ID/form" | python3 -c '
+        body=$(as "$user" "$PP/api/v1/cases/$FINAL_CASE_ID/forms/risicoduiding" | python3 -c '
 import sys, json
 d = json.load(sys.stdin)
 print(json.dumps({"compartments": [
     {"key": c["key"], "waarden": c["waarden"], "baseline": ""}
-    for c in d["compartments"] if c["access"] != "none"]}))')
+    for c in d["compartments"] if c["access"] != "none"]}))' 2>/dev/null || echo '{"compartments": []}')
         curl -sS -o "$jar_dir/finalise.json" -w '%{http_code}' -X POST \
             -b "$jar_dir/$user.jar" -H "X-XSRF-TOKEN: $(csrf "$user")" \
             -H 'Content-Type: application/json' --data-binary "$body" \
-            "$PP/api/v1/cases/$FINAL_CASE_ID/form/finalise"
+            "$PP/api/v1/cases/$FINAL_CASE_ID/forms/risicoduiding/finalise"
     }
 
     # <persona> <section> — a gereedmelding with that section's values unchanged.
     ready_section() {
         local user=$1 section=$2 body
-        body=$(as "$user" "$PP/api/v1/cases/$FINAL_CASE_ID/form" | python3 -c '
+        body=$(as "$user" "$PP/api/v1/cases/$FINAL_CASE_ID/forms/risicoduiding" | python3 -c '
 import sys, json
 c = next(x for x in json.load(sys.stdin)["compartments"] if x["key"] == sys.argv[1])
 print(json.dumps({"waarden": c["waarden"], "baseline": ""}))' "$section")
         curl -sS -o /dev/null -w '%{http_code}' -X POST \
             -b "$jar_dir/$user.jar" -H "X-XSRF-TOKEN: $(csrf "$user")" \
             -H 'Content-Type: application/json' --data-binary "$body" \
-            "$PP/api/v1/cases/$FINAL_CASE_ID/form/sections/$section/ready"
+            "$PP/api/v1/cases/$FINAL_CASE_ID/forms/risicoduiding/sections/$section/ready"
     }
 
     # <persona> — the open-task count on this case from that persona's own list, which is
-    # Valtimo's answer to filter=MINE and so counts their own sectie-* task and nothing else.
+    # Valtimo's answer to filter=MINE and so counts their own form task and nothing else.
     open_tasks_for() {
         as "$1" "$PP/api/v1/cases" | python3 -c '
 import sys, json
@@ -1370,26 +1474,49 @@ print(next((r["openTaskCount"] for r in json.load(sys.stdin)["rows"] if r["id"] 
     }
 
     # seed/02-olaritinib-crc.json runs two sections, and names these two as their behandelaars.
+    # Willems is a third participant with no section, so no form task: the tab is not theirs.
     FMS_OWNER=m.devries@neurologie.nl
     ZN_OWNER=s.bakker@zn.nl
+    NO_TASK=p.willems@hoofdpijnvereniging.nl
 
     if [ -z "$FINAL_CASE_ID" ]; then
         echo "✗ $COORDINATOR sees no case matching '$FINAL_CASE_NAME' — cannot test vaststellen"
         failures=$((failures + 1))
     else
+        # A 403 while the form exists; once vastgesteld there is no form left to refuse, so a 404.
+        expect_refused=403
+        [ "$(fetch_status "$COORDINATOR" "/api/v1/cases/$FINAL_CASE_ID/forms/risicoduiding")" = "404" ] && expect_refused=404
         refused=$(finalise_as "$ZN_OWNER")
-        if [ "$refused" = "403" ]; then
+        if [ "$refused" = "$expect_refused" ]; then
             echo "✓ $ZN_OWNER — cannot vaststellen a form they are only a party to ($refused)"
         else
-            echo "✗ $ZN_OWNER — vaststellen returned $refused, expected 403"
+            echo "✗ $ZN_OWNER — vaststellen returned $refused, expected $expect_refused"
             failures=$((failures + 1))
         fi
 
-        read -r already_final _ _ <<<"$(form_state "$COORDINATOR")"
-
-        if [ "$already_final" != "-" ]; then
-            echo "✓ $FINAL_CASE_NAME was already vastgesteld ($already_final) — asserting the end state only"
+        # Vaststellen completes the form tasks, and a form tab exists only while one is open.
+        if [ "$(fetch_status "$COORDINATOR" "/api/v1/cases/$FINAL_CASE_ID/forms/risicoduiding")" = "404" ]; then
+            echo "✓ $FINAL_CASE_NAME was already vastgesteld — asserting the end state only"
         else
+            # Valtimo lets anyone on the case read any task's form, so this refusal is the portal's.
+            no_task_case=$(fetch_status "$NO_TASK" "/api/v1/cases/$FINAL_CASE_ID")
+            no_task_form=$(fetch_status "$NO_TASK" "/api/v1/cases/$FINAL_CASE_ID/forms/risicoduiding")
+            no_task_tabs=$(as "$NO_TASK" "$PP/api/v1/cases/$FINAL_CASE_ID" | python3 -c '
+import sys, json
+print(sum(1 for t in json.load(sys.stdin)["tabs"] if t["tabType"] == "form"))' || echo "?")
+            acties_room=$(as "$COORDINATOR" "$PP/api/v1/cases/$FINAL_CASE_ID/forms/risicoduiding" | python3 -c '
+import sys, json
+print(next(c["roomId"] for c in json.load(sys.stdin)["compartments"] if c["key"] == "acties"))' || true)
+            no_task_thread=$(comments_status "$NO_TASK" "$acties_room" list)
+            if [ "$no_task_case" = "200" ] && [ "$no_task_form" = "404" ] && [ "$no_task_tabs" = "0" ] &&
+                [ "$no_task_thread" = "403" ]; then
+                echo "✓ $NO_TASK — on the case but holding no form task: no tab, the form is a 404, the shared room's thread a 403"
+            else
+                echo "✗ $NO_TASK — case $no_task_case, form $no_task_form, $no_task_tabs form tab(s), thread $no_task_thread;" \
+                     "expected 200, 404, 0 and 403"
+                failures=$((failures + 1))
+            fi
+
             fms_before=$(open_tasks_for "$FMS_OWNER")
             zn_before=$(open_tasks_for "$ZN_OWNER")
 
@@ -1426,28 +1553,29 @@ print(next((r["openTaskCount"] for r in json.load(sys.stdin)["rows"] if r["id"] 
             fi
         fi
 
-        # The process half, and the portal's only window on it: every sectie-* task the BPMN put
+        # The process half, and the portal's only window on it: every form task the BPMN put
         # on this case is gone, which is what lets the section branch join. The case's other tasks
         # (the organisations' own, in the parallel branch) are not this form's business and stay.
         sections_left=$(as "$FMS_OWNER" "$PP/api/v1/cases/$FINAL_CASE_ID/tasks" | python3 -c '
 import sys, json
 print(sum(1 for r in json.load(sys.stdin)["open"] if r["sectionTask"]))')
         if [ "$sections_left" = "0" ]; then
-            echo "✓ no open sectie-taak is left on $FINAL_CASE_NAME"
+            echo "✓ no open form task is left on $FINAL_CASE_NAME"
         else
-            echo "✗ $FINAL_CASE_NAME still lists $sections_left open sectie-taak/taken, expected 0"
+            echo "✗ $FINAL_CASE_NAME still lists $sections_left open form task(s), expected 0"
             failures=$((failures + 1))
         fi
 
-        # Finalisation demotes every writer and promotes nobody, so no compartment anywhere, for
-        # any of the three personas, still says write.
+        # With its tasks completed the tab is gone for everyone, the coördinator included.
         for persona in "$COORDINATOR" "$FMS_OWNER" "$ZN_OWNER"; do
-            read -r final_on may_finalise accesses <<<"$(form_state "$persona")"
-            if [ "$final_on" != "-" ] && [ "$may_finalise" = "false" ] &&
-                [ -n "$accesses" ] && [ "${accesses#*=write}" = "$accesses" ]; then
-                echo "✓ $persona — vastgesteld op $final_on, and reads $accesses"
+            gone_status=$(fetch_status "$persona" "/api/v1/cases/$FINAL_CASE_ID/forms/risicoduiding")
+            gone_tab=$(as "$persona" "$PP/api/v1/cases/$FINAL_CASE_ID" | python3 -c '
+import sys, json
+print(sum(1 for t in json.load(sys.stdin)["tabs"] if t["tabType"] == "form"))')
+            if [ "$gone_status" = "404" ] && [ "$gone_tab" = "0" ]; then
+                echo "✓ $persona — after vaststellen the form is a 404 and no form tab is listed"
             else
-                echo "✗ $persona — finalisedOn '$final_on', mayFinalise '$may_finalise', access '$accesses'"
+                echo "✗ $persona — after vaststellen the form answered $gone_status with $gone_tab form tab(s)"
                 failures=$((failures + 1))
             fi
         done
@@ -1455,10 +1583,10 @@ print(sum(1 for r in json.load(sys.stdin)["open"] if r["sectionTask"]))')
         # Verified against this stack: completing an already-completed task is a Valtimo 500, so
         # the conditional UPDATE is what stands between a double click and that.
         again=$(finalise_as "$COORDINATOR")
-        if [ "$again" = "409" ]; then
-            echo "✓ a second vaststellen is a 409 rather than a second pass over the tasks"
+        if [ "$again" = "404" ]; then
+            echo "✓ a second vaststellen is a 404 rather than a second pass over the tasks"
         else
-            echo "✗ a second vaststellen returned $again, expected 409"
+            echo "✗ a second vaststellen returned $again, expected 404"
             failures=$((failures + 1))
         fi
     fi

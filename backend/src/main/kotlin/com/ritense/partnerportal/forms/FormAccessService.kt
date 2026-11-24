@@ -20,10 +20,10 @@ import com.ritense.partnerportal.cases.CaseDetailService
 import com.ritense.partnerportal.cases.columns
 import com.ritense.partnerportal.cases.strings
 import com.ritense.partnerportal.config.PartnerPortalProperties
+import com.ritense.partnerportal.forms.persistence.PpFormId
 import com.ritense.partnerportal.forms.persistence.PpFormRepository
 import com.ritense.partnerportal.valtimo.ValtimoCaseRow
 import org.springframework.stereotype.Service
-import tools.jackson.databind.JsonNode
 import java.time.Instant
 import java.util.UUID
 
@@ -53,22 +53,19 @@ class FormAccessService(
 ) {
     fun requireVisible(caseId: String): ValtimoCaseRow = caseDetail.requireVisible(caseId)
 
+    /** [sections] is sectie -> its form task's assignee: those tasks are what make a section active. */
     fun contextOf(
         case: ValtimoCaseRow,
-        definition: FormDefinition,
-        values: JsonNode,
+        formKey: String,
+        sections: Map<String, String?>,
     ): FormContext {
-        val form = runCatching { UUID.fromString(case.id) }.getOrNull()?.let { forms.findById(it).orElse(null) }
+        val form =
+            runCatching { UUID.fromString(case.id) }.getOrNull()?.let { forms.findById(PpFormId(it, formKey)).orElse(null) }
 
         return FormContext(
             participants = case.columns().strings(props.case.columns.participants).toSet(),
-            behandelaars =
-                definition.compartments
-                    .mapNotNull { it.sectie }
-                    .distinct()
-                    .mapNotNull { sectie -> values.path(behandelaarColumn(sectie)).asStringOrNull()?.let { sectie to it } }
-                    .toMap(),
-            sections = values.path(SECTIONS_COLUMN).mapNotNull { it.asStringOrNull() }.toSet(),
+            behandelaars = sections.mapNotNull { (sectie, assignee) -> assignee?.let { sectie to it } }.toMap(),
+            sections = sections.keys,
             finalisedOn = form?.finalisedOn,
             finalisedBy = form?.finalisedBy,
         )
@@ -110,5 +107,3 @@ class FormAccessService(
             else -> false
         }
 }
-
-private fun JsonNode.asStringOrNull(): String? = takeIf { it.isValueNode && !it.isNull }?.asString()?.takeIf { it.isNotBlank() }

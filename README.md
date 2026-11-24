@@ -56,6 +56,50 @@ no collaborative editing at any version. `Versie vastleggen` serialises that tex
 and registers it back with Valtimo as an ordinary file on the case, which is how the agreed text
 leaves the portal's private space.
 
+## Form tabs: tasks that share one form
+
+A collaborative form is a set of user tasks, not a tab in Valtimo's configuration. A user task whose
+BPMN id is `form-<tab>-<sectie>` and whose process link opens a FormIO form gives its case a
+portal tab `<tab>`; every such task of that `<tab>` is one section of the same form. Risicoduiding
+is `form-risicoduiding-{fms,zn,farma,patienten}`, all linked to `tsg-instroom-risicoduiding`.
+
+- **Who sees the tab:** the coördinator always; a partner only while holding one of its open tasks
+  (assignee, or offered to their team and unclaimed). Valtimo lets anyone on the case read any of
+  its task forms, so this rule is the portal's, and it holds for the tab list, the form API and the
+  room sockets alike. A tab nobody may see answers a neutral 404.
+- **When it goes:** once every task of the tab is completed — which is what vaststellen does.
+- **Sections:** a panel with `properties.sectie = s` is active only while task `form-<tab>-s`
+  exists on the case, and `owner` is that task's assignee.
+
+The form itself is read from the holder's own task (`GET /api/v2/process-link/task/{id}`), which
+Valtimo prefills with every value on the case. The portal maps it into its own DTOs per compartment
+and never forwards it. The contract:
+
+| FormIO | Portal |
+|---|---|
+| first panel `properties.tabTitle` | the tab's label (required) |
+| top-level `panel` | a compartment; `key` and `title` |
+| panel `properties.sectie` | the section, matched to task `form-<tab>-<sectie>` |
+| panel `properties.write` / `properties.read` | comma-separated clauses: `owner`, `participants`, `role:<realm role>` |
+| `textarea`, `textfield` | a field; `properties.sourceKey` `doc:/…` is where its value lives |
+| `datagrid` | a rijen field; its `textfield` / `day` children are text / date columns |
+
+Field keys must be unique across the whole form, because Valtimo prefills by key and a repeated key
+reads back empty: name them `<panel>_<field>` (the portal strips the prefix). The mapper refuses a
+form that repeats one.
+
+A case can run several form tabs at once — Teprotumumab has Risicoduiding and an Uitvoeringsplan,
+whose `form-uitvoeringsplan-*` tasks a third BPMN branch creates from `/formConfig/uitvoeringsplan`.
+Each tab has its own visibility, rooms, threads, gereedmeldingen and vaststellen; tabs are ordered by
+key, after the first Valtimo tab. Two rules keep them from colliding, and `FormDefinitionTest`
+(through `FormBundleCheck`) enforces both on the bundle, with every other rule above: all tasks of
+one tab link to the **same form**, and no two forms write the **same path** (or one nested in the
+other), since vaststellen of one would overwrite the other. They are bundle checks, not runtime
+ones: a form edited later in Valtimo's own form builder is not re-checked.
+
+Gereedmelden and vaststellen still write through `PUT /api/v1/document`. A form task also opens in
+Valtimo's own UI; submitting it there completes the task without the portal's co-editing.
+
 ## Two loops
 
 ```bash
@@ -111,17 +155,19 @@ minutes beforehand and the list of things this build deliberately does not do.
 
 | Login | Organisatie | Team | Dossiers | Open taken |
 |---|---|---|---|---|
-| `j.jansen@farmabv.nl` | Farma BV | `farma` | 3 | 7 (3 secties) |
-| `m.devries@neurologie.nl` | Beroepsvereniging Neurologie | `fms` | 3 | 6 (3 secties) |
-| `s.bakker@zn.nl` | Zorgverzekeraars Nederland | `zn` | 3 | 6 (3 secties) |
-| `p.willems@hoofdpijnvereniging.nl` | Patiëntenvereniging Hoofdpijn | `patienten` | 2 | 4 (2 secties) |
+| `j.jansen@farmabv.nl` | Farma BV | `farma` | 3 | 8 (4 formuliertaken) |
+| `m.devries@neurologie.nl` | Beroepsvereniging Neurologie | `fms` | 3 | 6 (3 formuliertaken) |
+| `s.bakker@zn.nl` | Zorgverzekeraars Nederland | `zn` | 3 | 7 (4 formuliertaken) |
+| `p.willems@hoofdpijnvereniging.nl` | Patiëntenvereniging Hoofdpijn | `patienten` | 3 | 4 (2 formuliertaken) |
 | `r.dekker@zinl.nl` | Zorginstituut Nederland (coördinator) | — | 4 | 0 |
 
 Each organisation is a Valtimo team (`valtimo-bootstrap/teams.json`); a task offered to the
 team can be claimed by any of its members. The open-task counts are after a reset; Jansen also
-has one completed task, seeded on Velatrimab. *Secties* are the Risicoduiding section tasks
-(`sectie-*`), assigned to a section's behandelaar and completed by vaststellen of the form; the
-Taken pages list them read-only.
+has one completed task, seeded on Velatrimab. *Formuliertaken* are the form tasks
+(`form-<tab>-<sectie>`): the Risicoduiding sections on every case, and the Uitvoeringsplan sections
+for Bakker and Jansen on Teprotumumab. They are assigned to a section's behandelaar and completed by
+vaststellen of their form; the Taken pages list them read-only and link to the form tab. Willems is
+also a participant on Olaritinib without a section, so that case has no Risicoduiding tab for them.
 
 Tasks are Valtimo's user tasks, read and acted on through the portal's backend. **Taken** in the
 menu lists the organisation's open tasks and the ones the persona completed; every case has a

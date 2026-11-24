@@ -105,11 +105,7 @@ class FormContentTest {
     @Test
     fun `no compartment in the shipped definition writes inside another's subtree`() {
         val shipped =
-            FormDefinitionLoader.parse(
-                mapper,
-                "tsg-instroom.form.json",
-                checkNotNull(javaClass.getResourceAsStream("/forms/tsg-instroom.form.json")).readAllBytes(),
-            )
+            shippedDefinition()
 
         val pointers = shipped.compartments.flatMap { c -> c.velden.map { c.key to it.pointer } }
         pointers.forEach { (compartment, pointer) ->

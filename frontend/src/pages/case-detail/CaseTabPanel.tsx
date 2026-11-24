@@ -32,9 +32,6 @@ interface CaseTabPanelProps {
  */
 const DOCUMENTS_CONTENT_KEY = 'documents'
 
-// `custom`, because a `formio` tab would need a renderer neither half of this project has.
-const FORM_CONTENT_KEY = 'risicoduiding'
-
 /**
  * One tab of the case detail screen, dispatched on what Valtimo says it is.
  *
@@ -53,11 +50,8 @@ export function CaseTabPanel({caseId, tab, active}: CaseTabPanelProps) {
                 return <DocumentsTab caseId={caseId} />
             }
             return <EmptyState title={t('caseDetail.tabs.unsupported')} />
-        case 'custom':
-            if (tab.contentKey === FORM_CONTENT_KEY) {
-                return <FormTabPanel caseId={caseId} />
-            }
-            return <EmptyState title={t('caseDetail.tabs.unsupported')} />
+        case 'form':
+            return <FormTabPanel caseId={caseId} formKey={tab.contentKey} title={tab.name} />
         default:
             return <EmptyState title={t('caseDetail.tabs.unsupported')} />
     }
