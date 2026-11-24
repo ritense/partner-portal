@@ -47,6 +47,28 @@ async function archiveText(blob: Blob): Promise<string> {
 }
 
 describe('documentFromEditor', () => {
+    /**
+     * These tests run on Node, and the one place that difference is load-bearing is here: the
+     * writer decides its return type with `hasOwnProperty.call(global, 'Buffer')`, and `global`
+     * exists on Node and not in a browser. Without this case the suite passed while every commit
+     * of a Word document failed in the portal with a bare `ReferenceError`.
+     */
+    it('writes a Word document in a browser, which has no `global`', async () => {
+        // Node's own types declare `global` as always present, which is the assumption under
+        // test, so the cast goes through `unknown` to make it optional enough to remove.
+        const scope = globalThis as unknown as {global?: typeof globalThis}
+        const node = scope.global
+        delete scope.global
+
+        try {
+            const blob = await documentFromEditor(editor(FIXTURE), 'Risicoprofiel.docx')
+
+            expect((await archiveText(blob)).slice(0, 2)).toBe('PK')
+        } finally {
+            scope.global = node
+        }
+    })
+
     it("writes a Word document that carries the editor's headings, marks and nested lists", async () => {
         const blob = await documentFromEditor(editor(FIXTURE), 'Risicoprofiel medicijn X.docx')
 
