@@ -101,9 +101,20 @@ class FormAccessService(
         roles: Set<String>,
     ): Boolean =
         when {
-            clause == FormAudience.OWNER -> context.holders[compartment.sectie]?.assignee == username
+            clause == FormAudience.OWNER -> owns(context.holders[compartment.sectie], username)
             clause == FormAudience.PARTICIPANTS -> username in context.participants
             clause.startsWith(FormAudience.ROLE_PREFIX) -> clause.removePrefix(FormAudience.ROLE_PREFIX) in roles
             else -> false
+        }
+
+    /** An assignee narrows the section to one person; otherwise its team holds it. */
+    private fun owns(
+        holder: SectionHolder?,
+        username: String,
+    ): Boolean =
+        when {
+            holder == null -> false
+            holder.assignee != null -> holder.assignee == username
+            else -> holder.offeredToMe
         }
 }

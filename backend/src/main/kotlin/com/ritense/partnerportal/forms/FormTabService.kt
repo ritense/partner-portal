@@ -44,7 +44,8 @@ data class SectionHolder(
 /**
  * A case's form tabs, derived from its open form tasks. Valtimo lets anyone on the case read any
  * of its task forms, so who sees a tab is decided here: the coördinator always, a partner only
- * while holding one of its tasks. Case visibility is the caller's gate.
+ * while one of its tasks names them or is offered to a team of theirs. Case visibility is the
+ * caller's gate.
  */
 @Service
 class FormTabService(
@@ -100,7 +101,7 @@ class FormTabService(
             )
 
         return byTab.toSortedMap().mapNotNull { (tab, tasks) ->
-            val held = tasks.map { it.first }.filter { it.assignee == username || (it.assignee == null && it.id in offered) }
+            val held = tasks.map { it.first }.filter { it.assignee == username || holderOf(it).offeredToMe }
             val source = held.firstOrNull() ?: tasks.first().first.takeIf { coordinator } ?: return@mapNotNull null
             val form = calls.form(source.id) ?: error("Form task ${source.id} on case $caseId has no linked form")
             val definition = FormIoDefinitionMapper.toDefinition(props.case.definitionKey, form)
