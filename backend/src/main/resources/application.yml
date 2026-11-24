@@ -80,17 +80,26 @@ partnerportal:
         zaaknummer-prefix: ZAAK
         # The keys of the list columns configured in Valtimo's case-list config. The PP renders
         # whatever those columns contain; these names are the only coupling between the two.
+        #
+        # Overridable one by one, because a bundle names its own columns and the defaults below
+        # are this repository's. The TSG 0.0.3 bundle spells the same four values `stofnaam`,
+        # `kenmerk`, `aangemaakt` and `gewijzigd`, and has no counterpart for `soort` at all.
+        #
+        # A column a bundle does not have is empty rather than fatal — except `created-on`, which
+        # both the zaaknummer's year and the `bijgewerkt` fallback need, and whose absence throws
+        # and takes the whole Dossiers list with it. One mapping serves every case the portal
+        # lists, so a definition with cases from two bundles cannot be satisfied by any setting.
         columns:
-            naam: naam
-            sequence: sequence
-            soort: soort
-            status: status
-            created-on: createdOn
-            modified-on: modifiedOn
+            naam: ${PP_CASE_COLUMN_NAAM:naam}
+            sequence: ${PP_CASE_COLUMN_SEQUENCE:sequence}
+            soort: ${PP_CASE_COLUMN_SOORT:soort}
+            status: ${PP_CASE_COLUMN_STATUS:status}
+            created-on: ${PP_CASE_COLUMN_CREATED_ON:created-on}
+            modified-on: ${PP_CASE_COLUMN_MODIFIED_ON:modified-on}
             # Carries the `$.participants` array the Betrokken line names. A list column is the
             # only way to get at it: a document's content is absent from every other Valtimo
             # REST representation, and the column really does come back as a JSON array.
-            participants: participants
+            participants: ${PP_CASE_COLUMN_PARTICIPANTS:participants}
         # Who sees every form tab and may vaststellen it, completing its form tasks. A realm
         # role rather than a username: the Zorginstituut is on no case's participants at all.
         coordinator-role: ROLE_ZIN_COORDINATOR
