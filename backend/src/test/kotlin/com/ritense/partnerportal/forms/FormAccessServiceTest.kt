@@ -72,7 +72,11 @@ class FormAccessServiceTest {
         mapOf("fms" to beroepsvereniging, "zn" to verzekeraar, "farma" to farmaceut, "patienten" to patienten)
 
     private fun contextOf(sections: List<String>): FormContext =
-        service.contextOf(case, "risicoduiding", sections.associateWith { behandelaars[it] })
+        service.contextOf(
+            case,
+            "risicoduiding",
+            sections.associateWith { SectionHolder(assignee = behandelaars[it], team = null, offeredToMe = false) },
+        )
 
     private fun access(
         compartment: String,

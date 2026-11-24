@@ -287,7 +287,7 @@ class FormService(
         compartment: FormCompartment,
         context: FormContext,
     ): String? {
-        val behandelaar = context.behandelaars[compartment.sectie] ?: return null
+        val behandelaar = context.holders[compartment.sectie]?.assignee ?: return null
         return props.participants[behandelaar]?.organisation ?: behandelaar
     }
 

@@ -119,7 +119,8 @@ class FormServiceTest {
 
     private fun tabOf(
         definition: FormDefinition,
-        sections: Map<String, String?> = mapOf("fms" to "m.devries@neurologie.nl"),
+        sections: Map<String, SectionHolder> =
+            mapOf("fms" to SectionHolder(assignee = "m.devries@neurologie.nl", team = null, offeredToMe = false)),
         values: Map<String, ObjectNode> = this.values,
     ) = FormTab(FORM, "Risicoduiding", definition, values, sections, taskIds = listOf("task-fms"))
 
