@@ -18,6 +18,11 @@ set -euo pipefail
 
 PP="${PP_URL:-http://localhost:3000}"
 
+# The plugin host as the *browser* reaches it, which is also the authority Valtimo stamps into
+# every bundleUrl it hands out. One name resolving to the container from inside compose and to
+# loopback from a browser — see the plugin-host service in docker-compose.yaml.
+PLUGIN_HOST_BASE_URL="${PLUGIN_HOST_BASE_URL:-http://plugin-host.localhost:8091}"
+
 # persona:expected-row-count
 PERSONAS=(
     "j.jansen@farmabv.nl:3"
@@ -330,6 +335,48 @@ sys.exit(0 if any(x["widgetType"] == "custom" and json.loads(x["properties"]).ge
         echo "✗ an unknown tab returned $unknown_tab_status, expected 404"
         failures=$((failures + 1))
     fi
+
+    # The Ruggespraak tab, which Valtimo serves out of the plugin host rather than out of itself.
+    # The type is `external_plugin` with an underscore — CaseTabType is a plain enum at 13.53.0,
+    # and an import naming the hyphen is refused — so the frontend's switch arm matches this
+    # string exactly.
+    fetch_case_status "$detail_owner" "$foreign_id" >/dev/null
+    if python3 -c 'import sys, json
+tabs = {t["key"]: t for t in json.load(open(sys.argv[1]))["tabs"]}
+tab = tabs.get("gesprek")
+sys.exit(0 if tab and tab["tabType"] == "external_plugin" and ":ruggespraak" in tab["contentKey"] else 1)' \
+        "$jar_dir/last.json"; then
+        echo "✓ case detail lists the gesprek tab, as an external_plugin tab on the ruggespraak bundle"
+    else
+        echo "✗ case detail does not list gesprek as an external_plugin ruggespraak tab"
+        failures=$((failures + 1))
+    fi
+
+    # And where that tab's iframe points. The portal never composes this URL — a tab's contentKey
+    # is `{configurationId}[:{bundleKey}]` and only Valtimo can resolve it into a bundle — so this
+    # asserts the BFF asked and forwarded, context and all.
+    plugin_tab_path="/api/v1/cases/$foreign_id/plugin-tabs/gesprek"
+    owner_plugin_status=$(fetch_status "$detail_owner" "$plugin_tab_path")
+    if [ "$owner_plugin_status" = "200" ] &&
+        python3 -c 'import sys, json
+tab = json.load(open(sys.argv[1]))
+base = sys.argv[2]
+sys.exit(0 if tab["bundleUrl"].startswith(base + "/") and tab["configurationId"]
+         and json.loads(tab["context"]).get("documentId") == sys.argv[3] else 1)' \
+            "$jar_dir/last.json" "$PLUGIN_HOST_BASE_URL" "$foreign_id"; then
+        echo "✓ $detail_owner gets the gesprek bundle URL on $PLUGIN_HOST_BASE_URL — 200"
+    else
+        echo "✗ $detail_owner got $owner_plugin_status (or an unusable bundle URL) on the gesprek tab"
+        failures=$((failures + 1))
+    fi
+
+    other_plugin_status=$(fetch_status "$detail_other" "$plugin_tab_path")
+    if [ "$other_plugin_status" = "404" ]; then
+        echo "✓ $detail_other gets 404 on the same plugin tab — never 403, never the bundle URL"
+    else
+        echo "✗ $detail_other got $other_plugin_status on a foreign plugin tab, expected 404"
+        failures=$((failures + 1))
+    fi
 fi
 
 echo
@@ -481,6 +528,84 @@ sys.exit(0 if any(d["resourceId"] == sys.argv[1] for d in docs) else 1)' "$new_i
         echo "✓ $OUTSIDER — cannot upload to a case they are not on ($outsider_upload)"
     else
         echo "✗ $OUTSIDER — upload returned $outsider_upload, expected 403"
+        failures=$((failures + 1))
+    fi
+
+    # -----------------------------------------------------------------------------------------
+    # Ruggespraak: one conversation, moved through the portal's own relay.
+    #
+    # This is the longest chain in the script and it asserts five things at once. A message posted
+    # here travels pp-frontend → pp-backend → a user token minted at Valtimo → the plugin host →
+    # the plugin's wasm → `gzacApi.asUser PUT /api/v1/document` → `content.overleg` on the case.
+    # Reading it back as a *different* participant proves the whole chain in both directions and
+    # that it is one shared conversation rather than two; the outsider's 404 proves the relay
+    # re-asks the same case question every other endpoint here asks, before it mints anything.
+    #
+    # Note that the body carries a plugin path (`/berichten`), not a Valtimo one. The portal
+    # neither composes nor validates it — the plugin host runs it inside the sandbox against the
+    # endpoints the configuration granted, as whoever the user token names.
+    # -----------------------------------------------------------------------------------------
+
+    # plugin_data <persona> <method> <path> [body JSON] — HTTP status out, answer in last.json.
+    plugin_data() {
+        local user=$1 method=$2 path=$3 body=${4:-}
+        curl -sS -o "$jar_dir/last.json" -w '%{http_code}' -X POST -b "$jar_dir/$user.jar" \
+            -H "X-XSRF-TOKEN: $(csrf "$user")" -H 'Content-Type: application/json' \
+            --data-binary "$(python3 -c '
+import json, sys
+request = {"method": sys.argv[1], "path": sys.argv[2]}
+if sys.argv[3]:
+    request["body"] = sys.argv[3]
+print(json.dumps(request))' "$method" "$path" "$body")" \
+            "$PP/api/v1/cases/$CASE_ID/plugin-tabs/gesprek/data"
+    }
+
+    NONCE="smoke $(date -u '+%Y-%m-%dT%H:%M:%SZ')"
+    posted=$(plugin_data "$MEMBER" POST /berichten "$(python3 -c '
+import json, sys
+print(json.dumps({"tekst": sys.argv[1], "antwoordOp": None}))' "$NONCE")")
+    # The plugin's own status rides inside the envelope — a 200 from the BFF only says the relay
+    # arrived, so both halves are asserted.
+    if [ "$posted" = "200" ] && python3 -c 'import sys, json
+answer = json.load(open(sys.argv[1]))
+body = json.loads(answer["body"])
+sys.exit(0 if answer["status"] == 200 and body.get("bericht", {}).get("tekst") == sys.argv[2] else 1)' \
+        "$jar_dir/last.json" "$NONCE"; then
+        echo "✓ $MEMBER — posts into the case's Ruggespraak conversation through the relay"
+    else
+        echo "✗ $MEMBER — posting to the Ruggespraak relay returned $posted ($(head -c 200 "$jar_dir/last.json"))"
+        failures=$((failures + 1))
+    fi
+
+    read_back=$(plugin_data "$OTHER_MEMBER" GET /berichten)
+    if [ "$read_back" = "200" ] && python3 -c 'import sys, json
+answer = json.load(open(sys.argv[1]))
+body = json.loads(answer["body"])
+sys.exit(0 if answer["status"] == 200
+         and any(b.get("tekst") == sys.argv[2] for b in body.get("berichten", [])) else 1)' \
+        "$jar_dir/last.json" "$NONCE"; then
+        echo "✓ $OTHER_MEMBER — reads that same message back: one shared conversation"
+    else
+        echo "✗ $OTHER_MEMBER — did not read '$NONCE' back ($read_back)"
+        failures=$((failures + 1))
+    fi
+
+    outsider_data=$(plugin_data "$OUTSIDER" GET /berichten)
+    if [ "$outsider_data" = "404" ]; then
+        echo "✓ $OUTSIDER — neutral 404 on the relay, before a token is minted"
+    else
+        echo "✗ $OUTSIDER — the Ruggespraak relay returned $outsider_data, expected 404"
+        failures=$((failures + 1))
+    fi
+
+    # The relay is a POST like every other write here, and a session cookie alone is not enough.
+    relay_no_csrf=$(curl -sS -o /dev/null -w '%{http_code}' -X POST -b "$jar_dir/$MEMBER.jar" \
+        -H 'Content-Type: application/json' --data-binary '{"method":"GET","path":"/berichten"}' \
+        "$PP/api/v1/cases/$CASE_ID/plugin-tabs/gesprek/data")
+    if [ "$relay_no_csrf" = "403" ]; then
+        echo "✓ a relayed call without the X-XSRF-TOKEN header is refused ($relay_no_csrf)"
+    else
+        echo "✗ a relayed call without the CSRF header returned $relay_no_csrf, expected 403"
         failures=$((failures + 1))
     fi
 
@@ -1611,10 +1736,11 @@ print(sum(1 for t in json.load(sys.stdin)["tabs"] if t["tabType"] == "form"))')
         failures=$((failures + 1))
     fi
 
-    for path in "/api/v1/cases/$CASE_ID/documents" "/api/v1/cases/$CASE_ID/widget-tabs/gegevens"; do
+    for path in "/api/v1/cases/$CASE_ID/documents" "/api/v1/cases/$CASE_ID/widget-tabs/gegevens" \
+        "/api/v1/cases/$CASE_ID/plugin-tabs/gesprek"; do
         denied=$(status "$OUTSIDER" "$path")
         case "$path:$denied" in
-            */documents:403 | */widget-tabs/gegevens:404)
+            */documents:403 | */widget-tabs/gegevens:404 | */plugin-tabs/gesprek:404)
                 echo "✓ $OUTSIDER — denied on $path ($denied)"
                 ;;
             *)

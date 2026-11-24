@@ -74,6 +74,12 @@ partnerportal:
         page-size: 200
         # TEAM = tasks offered to your organisation's team, claimed or not.
         task-filter: TEAM
+    plugin-host:
+        # Where the BFF posts a plugin frame's data calls. Deliberately *not* the authority in
+        # the bundleUrl Valtimo hands out: that one (plugin-host.localhost:8091) has to resolve
+        # in a browser as well as inside compose, and the BFF has no such constraint. Only the
+        # path of a bundleUrl is reused — see PluginTabService.data.
+        base-url: ${PP_PLUGIN_HOST_BASE_URL:http://localhost:8091}
     case:
         definition-key: tsg-instroom
         document-definition-name: tsg-instroom

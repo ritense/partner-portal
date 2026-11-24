@@ -18,6 +18,7 @@ import type {CaseTabDto} from '@/api/generated/models/caseTabDto'
 import {EmptyState} from '@/components/EmptyState'
 import {DocumentsTab} from '@/pages/case-detail/DocumentsTab'
 import {FormTabPanel} from '@/pages/case-detail/FormTabPanel'
+import {PluginTabPanel} from '@/pages/case-detail/PluginTabPanel'
 import {WidgetsTabPanel} from '@/pages/case-detail/WidgetsTabPanel'
 
 interface CaseTabPanelProps {
@@ -52,6 +53,12 @@ export function CaseTabPanel({caseId, tab, active}: CaseTabPanelProps) {
             return <EmptyState title={t('caseDetail.tabs.unsupported')} />
         case 'form':
             return <FormTabPanel caseId={caseId} formKey={tab.contentKey} title={tab.name} />
+        // An underscore, not a hyphen: `CaseTabType` at 13.53.0 is a plain enum with no
+        // @JsonValue, so this is the spelling both the import and `GET …/tab` use. No
+        // contentKey arm — it is `{configurationId}[:{bundleKey}]`, which only Valtimo can
+        // resolve, so the panel asks rather than matches.
+        case 'external_plugin':
+            return <PluginTabPanel caseId={caseId} tabKey={tab.key} name={tab.name} active={active} />
         default:
             return <EmptyState title={t('caseDetail.tabs.unsupported')} />
     }

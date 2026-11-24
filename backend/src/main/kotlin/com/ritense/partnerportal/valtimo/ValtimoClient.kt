@@ -380,4 +380,50 @@ class ValtimoClient(
             .uri("/api/v1/document/{id}/widget-tab/{tab}/widget/{widget}", documentId, tabKey, widgetKey)
             .retrieve()
             .body(JsonNode::class.java)!!
+
+    /**
+     * Where an `external_plugin` tab's iframe points, resolved by Valtimo from the tab's
+     * `contentKey` (`{configurationId}[:{bundleKey}]`). Returned raw: `bundleUrl`,
+     * `configurationId`, `bundleKey` and a `context` object the portal forwards into the frame
+     * unchanged rather than modelling.
+     *
+     * Unlike `caseTabs`, this one *is* case-scoped — probed against the running 13.53.0, a partner
+     * who is not on the case gets `403 error.accessDenied`, the same answer `GET /api/v1/document/{id}`
+     * gives. The caller collapses that into the portal's neutral 404 all the same, because the
+     * visibility check it runs first has already decided the question.
+     */
+    fun externalPluginTab(
+        documentId: String,
+        tabKey: String,
+    ): JsonNode =
+        rest
+            .get()
+            .uri("/api/v1/document/{id}/external-plugin-tab/{tab}", documentId, tabKey)
+            .retrieve()
+            .body(JsonNode::class.java)!!
+
+    /**
+     * A short-lived token naming *this* user to one plugin configuration, for the plugin host to
+     * introspect. HS256, fifteen minutes, `{sub, type: external_plugin_user, roles, plugin_config_id}`.
+     *
+     * This is what keeps the partner's identity intact through the relay: the plugin host runs
+     * `gzacApi.asUser` as whoever this token names, so a case the partner is not on is refused by
+     * Valtimo's own PBAC inside the sandbox and the portal re-decides nothing. The endpoint is
+     * `.authenticated()` rather than admin-gated — probed at 13.53.0, a `ROLE_EXTERNAL_PARTNER`
+     * principal mints one — which is why no service account and no `ADMIN_TOKEN` appear anywhere
+     * in this path.
+     *
+     * Minted per call rather than cached: Valtimo answers in milliseconds, and a cache is a
+     * second expiry clock to get wrong in a BFF that is otherwise stateless.
+     */
+    fun mintUserToken(configurationId: String): String =
+        rest
+            .post()
+            .uri("/api/v1/external-plugin/configuration/{id}/user-token", configurationId)
+            .contentType(MediaType.APPLICATION_JSON)
+            .body("{}")
+            .retrieve()
+            .body(JsonNode::class.java)!!
+            .path("userToken")
+            .asString()
 }
