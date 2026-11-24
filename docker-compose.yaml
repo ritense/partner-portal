@@ -263,6 +263,12 @@ services:
             - KEYCLOAK_CLIENT_SECRET=partner-portal-poc-secret
             - PP_PUBLIC_URL=http://localhost:3000
             - VALTIMO_BASE_URL=http://valtimo-backend:8080
+            # Where the BFF relays a plugin frame's data calls. The plain compose service name,
+            # not the plugin-host.localhost alias Valtimo stamps into every bundleUrl: that name
+            # exists so one string works in a browser *and* in here, and the BFF needs only the
+            # second half of that. See PluginTabService.data — only the path of a bundleUrl is
+            # reused, never its authority.
+            - PP_PLUGIN_HOST_BASE_URL=http://plugin-host:8091
             # Empty: object-store resolves in here, so pre-signed URLs are fetched directly.
             - PP_OBJECT_STORE_CONNECT_TO=
             - PP_DATASOURCE_URL=jdbc:postgresql://pp-database:5432/partnerportal

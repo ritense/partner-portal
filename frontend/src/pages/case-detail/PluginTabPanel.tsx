@@ -53,5 +53,13 @@ export function PluginTabPanel({caseId, tabKey, name, active}: PluginTabPanelPro
         return active ? <EmptyState title={t('caseDetail.plugin.failed')} /> : null
     }
 
-    return <PluginIframe bundleUrl={data.bundleUrl} context={data.context} title={name} />
+    return (
+        <PluginIframe
+            bundleUrl={data.bundleUrl}
+            context={data.context}
+            title={name}
+            caseId={caseId}
+            tabKey={tabKey}
+        />
+    )
 }

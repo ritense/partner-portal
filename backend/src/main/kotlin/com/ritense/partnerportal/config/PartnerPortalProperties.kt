@@ -27,6 +27,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties
 data class PartnerPortalProperties(
     val publicUrl: String,
     val valtimo: Valtimo,
+    val pluginHost: PluginHost,
     val case: Case,
     val tasks: Tasks,
     val documents: Documents,
@@ -41,6 +42,19 @@ data class PartnerPortalProperties(
         val baseUrl: String,
         val pageSize: Int,
         val taskFilter: String,
+    )
+
+    /**
+     * The plugin host as the *backend* reaches it, which is not how the browser reaches it.
+     *
+     * A host has exactly one `baseUrl` in Valtimo, and the browser-facing `bundleUrl` is built
+     * from it — so it has to be a name that resolves on both sides (`plugin-host.localhost:8091`).
+     * The BFF is under no such constraint, and taking the authority from here rather than from
+     * the `bundleUrl` means the data relay does not depend on a browser-shaped name resolving
+     * the same way inside a container. Only the *path* of a `bundleUrl` is ever reused.
+     */
+    data class PluginHost(
+        val baseUrl: String,
     )
 
     data class Case(

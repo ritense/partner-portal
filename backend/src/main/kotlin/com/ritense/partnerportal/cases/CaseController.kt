@@ -21,6 +21,7 @@ import com.ritense.partnerportal.api.generated.endpoint.GetCasePluginTab
 import com.ritense.partnerportal.api.generated.endpoint.GetCaseWidgetTab
 import com.ritense.partnerportal.api.generated.endpoint.GetCases
 import com.ritense.partnerportal.api.generated.endpoint.GetCurrentUser
+import com.ritense.partnerportal.api.generated.endpoint.PostCasePluginTabData
 import com.ritense.partnerportal.api.generated.model.CurrentUserDto
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.security.oauth2.core.oidc.user.OidcUser
@@ -31,6 +32,7 @@ interface CaseApi :
     GetCase.Handler,
     GetCaseWidgetTab.Handler,
     GetCasePluginTab.Handler,
+    PostCasePluginTabData.Handler,
     GetCurrentUser.Handler
 
 @RestController
@@ -64,6 +66,13 @@ class CaseController(
     // Valtimo resolves the tab's contentKey into a bundle and answers with it.
     override suspend fun getCasePluginTab(request: GetCasePluginTab.Request): GetCasePluginTab.Response<*> =
         GetCasePluginTab.Response200(body = pluginTabService.pluginTab(request.path.caseId, request.path.tabKey))
+
+    // The frame's own calls, relayed. A 200 here means the relay worked; what the plugin itself
+    // answered is the `status` inside the body — see PluginDataResponseDto.
+    override suspend fun postCasePluginTabData(request: PostCasePluginTabData.Request): PostCasePluginTabData.Response<*> =
+        PostCasePluginTabData.Response200(
+            body = pluginTabService.data(request.path.caseId, request.path.tabKey, request.body),
+        )
 
     override suspend fun getCurrentUser(request: GetCurrentUser.Request): GetCurrentUser.Response<*> {
         val principal = SecurityContextHolder.getContext().authentication!!.principal as OidcUser

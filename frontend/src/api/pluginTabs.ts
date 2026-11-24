@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 import {useMemo} from 'react'
-import {useGetCasePluginTab} from '@/api/generated'
+import {postCasePluginTabData, useGetCasePluginTab} from '@/api/generated'
 import type {PluginTabDto} from '@/api/generated/models/pluginTabDto'
 
 export interface PluginTabResult {
@@ -50,4 +50,67 @@ export function usePluginTab(caseId: string, tabKey: string, enabled: boolean): 
             error: query.error,
         }
     }, [query.data, query.isLoading, query.error])
+}
+
+/** What the plugin's frame asked for, as its SDK composed it. */
+export interface PluginDataRequest {
+    method: string
+    path: string
+    /** The SDK's own shapes, which the portal forwards and does not model. */
+    query?: unknown
+    body?: unknown
+}
+
+/** What it gets back: the plugin's own status, and its body parsed. */
+export interface PluginDataAnswer {
+    status: number
+    body: unknown
+}
+
+/**
+ * One call the plugin's frame wanted to make, relayed through the BFF.
+ *
+ * The frame holds no credential — it is sandboxed at an opaque origin — so this is where the
+ * call acquires one: the BFF checks the case, mints a user token through Valtimo with the
+ * partner's own session, and hands it to the plugin host. The token never enters the browser.
+ *
+ * `status` is the *plugin's*, not the relay's: a 200 from the BFF means the call arrived, and
+ * what the plugin answered is inside. The SDK resolves on any status and rejects only on an
+ * `error`, so a refusal must come back as a status rather than a thrown error.
+ */
+export async function postPluginData(
+    caseId: string,
+    tabKey: string,
+    request: PluginDataRequest,
+): Promise<PluginDataAnswer> {
+    const response = await postCasePluginTabData(caseId, tabKey, {
+        method: request.method,
+        path: request.path,
+        // Raw JSON across the wire, the way `PluginTabDto.context` travels: the portal carries
+        // the plugin's shapes without learning any of them. An absent one stays absent — the
+        // plugin's handlers read `query` and `body` as the SDK sent them, which is nothing at all
+        // for a plain GET.
+        query: request.query === undefined ? undefined : JSON.stringify(request.query),
+        body: request.body === undefined ? undefined : JSON.stringify(request.body),
+    })
+    if (response.status !== 200) {
+        throw Object.assign(new Error(response.data.message), {status: response.status})
+    }
+    return {status: response.data.status, body: parseBody(response.data.body)}
+}
+
+/**
+ * The same reading Valtimo's own iframe host does: JSON when it parses, the raw text when it
+ * does not, `null` when there is nothing. The plugin reads `body.error` off this, so handing it
+ * an unparsed string would turn every plugin-side refusal into a blank message.
+ */
+function parseBody(raw: string): unknown {
+    if (!raw) {
+        return null
+    }
+    try {
+        return JSON.parse(raw)
+    } catch {
+        return raw
+    }
 }

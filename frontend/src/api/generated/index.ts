@@ -39,6 +39,8 @@ import type {
     FormCompartmentDto,
     GetCasesParams,
     GetTasksParams,
+    PluginDataRequestDto,
+    PluginDataResponseDto,
     PluginTabDto,
     PostCommentRequestDto,
     RoomCommentDto,
@@ -3011,4 +3013,119 @@ export function useGetCasePluginTab<
     }
 
     return {...query, queryKey: queryOptions.queryKey}
+}
+
+export type postCasePluginTabDataResponse200 = {
+    data: PluginDataResponseDto
+    status: 200
+}
+
+export type postCasePluginTabDataResponse403 = {
+    data: ErrorResponseDto
+    status: 403
+}
+
+export type postCasePluginTabDataResponse404 = {
+    data: ErrorResponseDto
+    status: 404
+}
+
+export type postCasePluginTabDataResponse500 = {
+    data: ErrorResponseDto
+    status: 500
+}
+
+export type postCasePluginTabDataResponseSuccess = postCasePluginTabDataResponse200 & {
+    headers: Headers
+}
+export type postCasePluginTabDataResponseError = (
+    | postCasePluginTabDataResponse403
+    | postCasePluginTabDataResponse404
+    | postCasePluginTabDataResponse500
+) & {
+    headers: Headers
+}
+
+export type postCasePluginTabDataResponse =
+    | postCasePluginTabDataResponseSuccess
+    | postCasePluginTabDataResponseError
+
+export const getPostCasePluginTabDataUrl = (caseId: string, tabKey: string) => {
+    return `/api/v1/cases/${caseId}/plugin-tabs/${tabKey}/data`
+}
+
+export const postCasePluginTabData = async (
+    caseId: string,
+    tabKey: string,
+    pluginDataRequestDto: PluginDataRequestDto,
+    options?: RequestInit,
+): Promise<postCasePluginTabDataResponse> => {
+    return customFetch<postCasePluginTabDataResponse>(getPostCasePluginTabDataUrl(caseId, tabKey), {
+        ...options,
+        method: 'POST',
+        headers: {'Content-Type': 'application/json', ...options?.headers},
+        body: JSON.stringify(pluginDataRequestDto),
+    })
+}
+
+export const getPostCasePluginTabDataMutationOptions = <
+    TError = ErrorResponseDto,
+    TContext = unknown,
+>(options?: {
+    mutation?: UseMutationOptions<
+        Awaited<ReturnType<typeof postCasePluginTabData>>,
+        TError,
+        {caseId: string; tabKey: string; data: PluginDataRequestDto},
+        TContext
+    >
+    request?: SecondParameter<typeof customFetch>
+}): UseMutationOptions<
+    Awaited<ReturnType<typeof postCasePluginTabData>>,
+    TError,
+    {caseId: string; tabKey: string; data: PluginDataRequestDto},
+    TContext
+> => {
+    const mutationKey = ['postCasePluginTabData']
+    const {mutation: mutationOptions, request: requestOptions} = options
+        ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+            ? options
+            : {...options, mutation: {...options.mutation, mutationKey}}
+        : {mutation: {mutationKey}, request: undefined}
+
+    const mutationFn: MutationFunction<
+        Awaited<ReturnType<typeof postCasePluginTabData>>,
+        {caseId: string; tabKey: string; data: PluginDataRequestDto}
+    > = (props) => {
+        const {caseId, tabKey, data} = props ?? {}
+
+        return postCasePluginTabData(caseId, tabKey, data, requestOptions)
+    }
+
+    return {mutationFn, ...mutationOptions}
+}
+
+export type PostCasePluginTabDataMutationResult = NonNullable<
+    Awaited<ReturnType<typeof postCasePluginTabData>>
+>
+export type PostCasePluginTabDataMutationBody = PluginDataRequestDto
+export type PostCasePluginTabDataMutationError = ErrorResponseDto
+
+export const usePostCasePluginTabData = <TError = ErrorResponseDto, TContext = unknown>(
+    options?: {
+        mutation?: UseMutationOptions<
+            Awaited<ReturnType<typeof postCasePluginTabData>>,
+            TError,
+            {caseId: string; tabKey: string; data: PluginDataRequestDto},
+            TContext
+        >
+        request?: SecondParameter<typeof customFetch>
+    },
+    queryClient?: QueryClient,
+): UseMutationResult<
+    Awaited<ReturnType<typeof postCasePluginTabData>>,
+    TError,
+    {caseId: string; tabKey: string; data: PluginDataRequestDto},
+    TContext
+> => {
+    return useMutation(getPostCasePluginTabDataMutationOptions(options), queryClient)
 }

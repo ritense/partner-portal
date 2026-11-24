@@ -16,6 +16,7 @@
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react'
 import {useTranslation} from 'react-i18next'
 import {SkeletonText} from '@carbon/react'
+import {postPluginData} from '@/api/pluginTabs'
 
 /**
  * The plugin's own ceiling on a reported height, mirrored here so a bundle that miscalculates
@@ -42,6 +43,9 @@ interface PluginIframeProps {
     context: string
     /** The tab's name, so the frame is not an unlabelled region for a screen reader. */
     title: string
+    /** Where the frame's own calls are relayed: the BFF re-checks both on every one of them. */
+    caseId: string
+    tabKey: string
 }
 
 interface PluginMessage {
@@ -73,8 +77,16 @@ interface PluginMessage {
  *
  * The plugin pins its parent origin to whoever sends the first accepted `init` and ignores
  * everything else afterwards, so this app's real origin is what it replies to.
+ *
+ * `proxyRequest` is where the conversation actually moves. The frame holds no credential, so each
+ * request it emits is posted to the BFF, which re-checks the case, mints a user token through
+ * Valtimo with the partner's own session and calls the plugin host with it. Two things about that
+ * branch are deliberate: a `gzac` request is **answered with a 501** rather than dropped, because
+ * the SDK holds one promise per `correlationId` and a dropped request is a spinner that never
+ * stops; and the plugin's own status comes back as a status rather than as a thrown error,
+ * because a refusal the plugin can explain is worth more than one the portal invents.
  */
-export function PluginIframe({bundleUrl, context, title}: PluginIframeProps) {
+export function PluginIframe({bundleUrl, context, title, caseId, tabKey}: PluginIframeProps) {
     const {t} = useTranslation()
     const frame = useRef<HTMLIFrameElement>(null)
     const [height, setHeight] = useState(INITIAL_FRAME_HEIGHT)
@@ -119,17 +131,46 @@ export function PluginIframe({bundleUrl, context, title}: PluginIframeProps) {
                     setHeight(Math.min(Math.ceil(reported), MAX_FRAME_HEIGHT))
                     return
                 }
-                case 'proxyRequest':
-                    // Phase 3 relays this through the BFF. Until then it is answered rather than
-                    // dropped: the SDK holds one unresolved promise per correlationId, so a
-                    // silently ignored request is a spinner inside the plugin that never stops,
-                    // where an answered one draws the plugin's own error state.
-                    post('proxyResponse', {
-                        correlationId: payload.correlationId,
-                        status: 0,
-                        error: 'The Partnerportaal does not relay plugin data yet',
-                    })
+                case 'proxyRequest': {
+                    const correlationId = payload.correlationId
+                    // Every branch answers. The SDK holds one unresolved promise per
+                    // correlationId, so a silently ignored request is a spinner inside the plugin
+                    // that never stops — where an answered one draws the plugin's own message.
+                    if (payload.target === 'gzac') {
+                        // Valtimo's own host proxies these with the user token it holds in the
+                        // browser. This one does not hold a token at all, by design, and a BFF
+                        // route that forwarded arbitrary Valtimo paths on a plugin's say-so is
+                        // the one thing this relay is shaped to avoid. The Ruggespraak case-tab
+                        // bundle never takes this branch; a future bundle would, and should be
+                        // told so rather than left waiting.
+                        post('proxyResponse', {
+                            correlationId,
+                            status: 501,
+                            error: 'direct GZAC calls are not proxied by the Partnerportaal',
+                        })
+                        return
+                    }
+                    postPluginData(caseId, tabKey, {
+                        method: String(payload.method ?? 'GET'),
+                        path: String(payload.path ?? ''),
+                        query: payload.query,
+                        body: payload.body,
+                    }).then(
+                        (answer) =>
+                            post('proxyResponse', {
+                                correlationId,
+                                status: answer.status,
+                                body: answer.body,
+                            }),
+                        (error: unknown) =>
+                            post('proxyResponse', {
+                                correlationId,
+                                status: 0,
+                                error: error instanceof Error ? error.message : String(error),
+                            }),
+                    )
                     return
+                }
                 default:
                     // submitTask, configurationChanged, offerPanel, withdrawPanel: surfaces this
                     // tab does not have. Ignoring them is the whole handling.
@@ -139,7 +180,7 @@ export function PluginIframe({bundleUrl, context, title}: PluginIframeProps) {
 
         window.addEventListener('message', onMessage)
         return () => window.removeEventListener('message', onMessage)
-    }, [post])
+    }, [caseId, post, tabKey])
 
     const onLoad = useCallback(() => {
         post('init', {context: initContext, theme: 'white', locale: 'nl'})

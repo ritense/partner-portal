@@ -35,6 +35,7 @@ import com.ritense.partnerportal.api.generated.endpoint.ListRoomComments
 import com.ritense.partnerportal.api.generated.endpoint.MarkRoomCommentsRead
 import com.ritense.partnerportal.api.generated.endpoint.MarkSectionReady
 import com.ritense.partnerportal.api.generated.endpoint.OpenDocumentSession
+import com.ritense.partnerportal.api.generated.endpoint.PostCasePluginTabData
 import com.ritense.partnerportal.api.generated.endpoint.PostRoomComment
 import com.ritense.partnerportal.api.generated.endpoint.SubmitTask
 import com.ritense.partnerportal.api.generated.endpoint.WithdrawSectionReady
@@ -115,6 +116,11 @@ class SecurityConfig(
                     // establishes a session, and PluginTabService asks whether this user may see
                     // this case — answering a refusal with the neutral 404 the widgets tab gives.
                     .requestMatchers(HttpMethod.GET, GetCasePluginTab.Handler.pathTemplate)
+                    .authenticated()
+                    // The frame's data relay. A POST, so it carries the CSRF token like every
+                    // other write — which matters more here than elsewhere: this is the one
+                    // endpoint whose body is composed by code the portal did not write.
+                    .requestMatchers(HttpMethod.POST, PostCasePluginTabData.Handler.pathTemplate)
                     .authenticated()
                     .requestMatchers(HttpMethod.GET, GetCaseDocuments.Handler.pathTemplate)
                     .authenticated()

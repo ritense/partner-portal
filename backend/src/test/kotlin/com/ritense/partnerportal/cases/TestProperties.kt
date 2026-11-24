@@ -42,6 +42,7 @@ fun testProperties(
                 pageSize = 200,
                 taskFilter = "TEAM",
             ),
+        pluginHost = PartnerPortalProperties.PluginHost(baseUrl = "http://localhost:8091"),
         case =
             PartnerPortalProperties.Case(
                 definitionKey = "tsg-instroom",
