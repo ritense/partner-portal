@@ -33,6 +33,7 @@ import com.ritense.partnerportal.forms.persistence.PpFormRepository
 import com.ritense.partnerportal.valtimo.ValtimoCaseItem
 import com.ritense.partnerportal.valtimo.ValtimoCaseRow
 import com.ritense.partnerportal.valtimo.ValtimoClient
+import com.ritense.partnerportal.valtimo.ValtimoTeamRef
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
@@ -117,10 +118,15 @@ class FormServiceTest {
 
     private fun json(text: String) = mapper.readTree(text) as ObjectNode
 
+    private fun holder(
+        assignee: String? = null,
+        team: ValtimoTeamRef? = null,
+        offeredToMe: Boolean = false,
+    ) = SectionHolder(assignee = assignee, team = team, offeredToMe = offeredToMe)
+
     private fun tabOf(
         definition: FormDefinition,
-        sections: Map<String, SectionHolder> =
-            mapOf("fms" to SectionHolder(assignee = "m.devries@neurologie.nl", team = null, offeredToMe = false)),
+        sections: Map<String, SectionHolder> = mapOf("fms" to holder(assignee = "m.devries@neurologie.nl")),
         values: Map<String, ObjectNode> = this.values,
     ) = FormTab(FORM, "Risicoduiding", definition, values, sections, taskIds = listOf("task-fms"))
 
@@ -244,6 +250,42 @@ class FormServiceTest {
         fms.eigenaar shouldBe "Beroepsvereniging Neurologie"
         fms.velden.shouldBeEmpty()
         fms.waarden shouldBe "{}"
+    }
+
+    @Test
+    fun `a team-held compartment names the team that holds it`() {
+        givenTab(tabOf(definition, sections = mapOf("fms" to holder(team = ValtimoTeamRef("fms", "Beroepsvereniging Neurologie")))))
+
+        val fms = compartment("fms")
+
+        fms.access shouldBe "none"
+        fms.eigenaar shouldBe "Beroepsvereniging Neurologie"
+    }
+
+    @Test
+    fun `a compartment with both an assignee and a team names the assignee's organisation`() {
+        givenTab(
+            tabOf(
+                definition,
+                sections =
+                    mapOf(
+                        "fms" to
+                            holder(
+                                assignee = "m.devries@neurologie.nl",
+                                team = ValtimoTeamRef("zn", "Zorgverzekeraars Nederland"),
+                            ),
+                    ),
+            ),
+        )
+
+        compartment("fms").eigenaar shouldBe "Beroepsvereniging Neurologie"
+    }
+
+    @Test
+    fun `a compartment nobody holds names nobody`() {
+        givenTab(tabOf(definition, sections = mapOf("fms" to holder())))
+
+        compartment("fms").eigenaar shouldBe null
     }
 
     @Test
