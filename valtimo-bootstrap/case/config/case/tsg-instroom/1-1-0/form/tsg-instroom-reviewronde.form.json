@@ -1,0 +1,237 @@
+{
+  "display": "form",
+  "components": [
+    {
+      "type": "panel",
+      "key": "farma",
+      "title": "Farma BV",
+      "input": false,
+      "properties": {
+        "tabTitle": "Reviewronde",
+        "sectie": "farma",
+        "write": "owner",
+        "read": "role:ROLE_ZIN_COORDINATOR,role:ROLE_ZIN_TRIAGETAFEL,role:ROLE_ZIN_MEEKIJKER"
+      },
+      "components": [
+        {
+          "type": "textfield",
+          "key": "farma_oordeel",
+          "label": "Oordeel (akkoord, akkoord met opmerkingen of niet akkoord)",
+          "input": true,
+          "properties": {
+            "sourceKey": "doc:/tsg/reviewronde/secties/farma/oordeel"
+          }
+        },
+        {
+          "type": "textarea",
+          "key": "farma_opmerkingen",
+          "label": "Opmerkingen",
+          "input": true,
+          "rows": 3,
+          "autoExpand": true,
+          "properties": {
+            "sourceKey": "doc:/tsg/reviewronde/secties/farma/opmerkingen"
+          }
+        }
+      ]
+    },
+    {
+      "type": "panel",
+      "key": "fms",
+      "title": "Beroepsvereniging Neurologie",
+      "input": false,
+      "properties": {
+        "sectie": "fms",
+        "write": "owner",
+        "read": "role:ROLE_ZIN_COORDINATOR,role:ROLE_ZIN_TRIAGETAFEL,role:ROLE_ZIN_MEEKIJKER"
+      },
+      "components": [
+        {
+          "type": "textfield",
+          "key": "fms_oordeel",
+          "label": "Oordeel (akkoord, akkoord met opmerkingen of niet akkoord)",
+          "input": true,
+          "properties": {
+            "sourceKey": "doc:/tsg/reviewronde/secties/fms/oordeel"
+          }
+        },
+        {
+          "type": "textarea",
+          "key": "fms_opmerkingen",
+          "label": "Opmerkingen",
+          "input": true,
+          "rows": 3,
+          "autoExpand": true,
+          "properties": {
+            "sourceKey": "doc:/tsg/reviewronde/secties/fms/opmerkingen"
+          }
+        }
+      ]
+    },
+    {
+      "type": "panel",
+      "key": "zn",
+      "title": "Zorgverzekeraars Nederland",
+      "input": false,
+      "properties": {
+        "sectie": "zn",
+        "write": "owner",
+        "read": "role:ROLE_ZIN_COORDINATOR,role:ROLE_ZIN_TRIAGETAFEL,role:ROLE_ZIN_MEEKIJKER"
+      },
+      "components": [
+        {
+          "type": "textfield",
+          "key": "zn_oordeel",
+          "label": "Oordeel (akkoord, akkoord met opmerkingen of niet akkoord)",
+          "input": true,
+          "properties": {
+            "sourceKey": "doc:/tsg/reviewronde/secties/zn/oordeel"
+          }
+        },
+        {
+          "type": "textarea",
+          "key": "zn_opmerkingen",
+          "label": "Opmerkingen",
+          "input": true,
+          "rows": 3,
+          "autoExpand": true,
+          "properties": {
+            "sourceKey": "doc:/tsg/reviewronde/secties/zn/opmerkingen"
+          }
+        }
+      ]
+    },
+    {
+      "type": "panel",
+      "key": "patienten",
+      "title": "Patiëntenvereniging Hoofdpijn",
+      "input": false,
+      "properties": {
+        "sectie": "patienten",
+        "write": "owner",
+        "read": "role:ROLE_ZIN_COORDINATOR,role:ROLE_ZIN_TRIAGETAFEL,role:ROLE_ZIN_MEEKIJKER"
+      },
+      "components": [
+        {
+          "type": "textfield",
+          "key": "patienten_oordeel",
+          "label": "Oordeel (akkoord, akkoord met opmerkingen of niet akkoord)",
+          "input": true,
+          "properties": {
+            "sourceKey": "doc:/tsg/reviewronde/secties/patienten/oordeel"
+          }
+        },
+        {
+          "type": "textarea",
+          "key": "patienten_opmerkingen",
+          "label": "Opmerkingen",
+          "input": true,
+          "rows": 3,
+          "autoExpand": true,
+          "properties": {
+            "sourceKey": "doc:/tsg/reviewronde/secties/patienten/opmerkingen"
+          }
+        }
+      ]
+    },
+    {
+      "type": "panel",
+      "key": "ziekenhuizen",
+      "title": "Inkooporganisaties (ziekenhuizen)",
+      "input": false,
+      "properties": {
+        "sectie": "ziekenhuizen",
+        "write": "owner",
+        "read": "role:ROLE_ZIN_COORDINATOR,role:ROLE_ZIN_TRIAGETAFEL,role:ROLE_ZIN_MEEKIJKER"
+      },
+      "components": [
+        {
+          "type": "textfield",
+          "key": "ziekenhuizen_oordeel",
+          "label": "Oordeel (akkoord, akkoord met opmerkingen of niet akkoord)",
+          "input": true,
+          "properties": {
+            "sourceKey": "doc:/tsg/reviewronde/secties/ziekenhuizen/oordeel"
+          }
+        },
+        {
+          "type": "textarea",
+          "key": "ziekenhuizen_opmerkingen",
+          "label": "Opmerkingen",
+          "input": true,
+          "rows": 3,
+          "autoExpand": true,
+          "properties": {
+            "sourceKey": "doc:/tsg/reviewronde/secties/ziekenhuizen/opmerkingen"
+          }
+        }
+      ]
+    },
+    {
+      "type": "panel",
+      "key": "war",
+      "title": "Wetenschappelijke Adviesraad (WAR)",
+      "input": false,
+      "properties": {
+        "sectie": "war",
+        "write": "owner",
+        "read": "role:ROLE_ZIN_COORDINATOR,role:ROLE_ZIN_TRIAGETAFEL,role:ROLE_ZIN_MEEKIJKER"
+      },
+      "components": [
+        {
+          "type": "textfield",
+          "key": "war_oordeel",
+          "label": "Oordeel (akkoord, akkoord met opmerkingen of niet akkoord)",
+          "input": true,
+          "properties": {
+            "sourceKey": "doc:/tsg/reviewronde/secties/war/oordeel"
+          }
+        },
+        {
+          "type": "textarea",
+          "key": "war_opmerkingen",
+          "label": "Opmerkingen",
+          "input": true,
+          "rows": 3,
+          "autoExpand": true,
+          "properties": {
+            "sourceKey": "doc:/tsg/reviewronde/secties/war/opmerkingen"
+          }
+        }
+      ]
+    },
+    {
+      "type": "panel",
+      "key": "acp",
+      "title": "Adviescommissie Pakket (ACP)",
+      "input": false,
+      "properties": {
+        "sectie": "acp",
+        "write": "owner",
+        "read": "role:ROLE_ZIN_COORDINATOR,role:ROLE_ZIN_TRIAGETAFEL,role:ROLE_ZIN_MEEKIJKER"
+      },
+      "components": [
+        {
+          "type": "textfield",
+          "key": "acp_oordeel",
+          "label": "Oordeel (akkoord, akkoord met opmerkingen of niet akkoord)",
+          "input": true,
+          "properties": {
+            "sourceKey": "doc:/tsg/reviewronde/secties/acp/oordeel"
+          }
+        },
+        {
+          "type": "textarea",
+          "key": "acp_opmerkingen",
+          "label": "Opmerkingen",
+          "input": true,
+          "rows": 3,
+          "autoExpand": true,
+          "properties": {
+            "sourceKey": "doc:/tsg/reviewronde/secties/acp/opmerkingen"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,546 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="definitions-tsg-instroomproces" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Camunda Modeler" exporterVersion="5.48.0">
+  <bpmn:message id="Message_horizonscan_record" name="horizonscan-record-ontvangen" />
+  <bpmn:message id="Message_toelatingsbesluit" name="toelatingsbesluit-vws-ontvangen" />
+  <bpmn:process id="tsg-instroom" name="TSG-instroomproces geneesmiddel x indicatie" isExecutable="true" camunda:historyTimeToLive="180" camunda:versionTag="CD:tsg-instroom:1.1.0">
+    <bpmn:documentation>Toekomstig instroomproces TSG volgens figuur 3 van het functioneel ontwerp IMS TSG (M&amp;I/Partners, 20-01-2026). Schets voor de K1-demo, niet getest in Valtimo.</bpmn:documentation>
+    <bpmn:startEvent id="dossier-handmatig-aangemaakt" name="Dossier handmatig aangemaakt">
+      <bpmn:outgoing>flow-1</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:startEvent id="record-uit-horizonscan-ontvangen" name="Record uit Horizonscan ontvangen">
+      <bpmn:outgoing>flow-2</bpmn:outgoing>
+      <bpmn:messageEventDefinition messageRef="Message_horizonscan_record" />
+    </bpmn:startEvent>
+    <bpmn:exclusiveGateway id="start-samenvoegen">
+      <bpmn:incoming>flow-1</bpmn:incoming>
+      <bpmn:incoming>flow-2</bpmn:incoming>
+      <bpmn:outgoing>flow-3</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="horizonscan-gegevens-ophalen" name="Horizonscan-gegevens ophalen" camunda:expression="${true}">
+      <bpmn:documentation>Stap 1-2. Pull van het record geneesmiddel x indicatie uit de verrijkte Horizonscan (B26). Koppel hier de Horizonscan-plugin.</bpmn:documentation>
+      <bpmn:extensionElements><camunda:executionListener event="start" expression="${documentDelegateService.setInternalStatus(execution, 'nieuw')}" /></bpmn:extensionElements><bpmn:incoming>flow-3</bpmn:incoming>
+      <bpmn:outgoing>flow-4</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:businessRuleTask id="informatieverzoek-partij-betrekken" name="Partij betrekken" camunda:decisionRef="tsg-partijen" camunda:mapDecisionResult="singleResult" camunda:resultVariable="partijContact"><bpmn:documentation>Zoekt de partij bij wie informatie wordt opgevraagd op in het partijenregister en maakt haar deelnemer van het dossier.</bpmn:documentation><bpmn:extensionElements><camunda:inputOutput><camunda:inputParameter name="partij">${valueResolverDelegateService.resolveValue(execution, "doc:tsg.informatieverzoek.aan")}</camunda:inputParameter><camunda:inputParameter name="fabrikant">${valueResolverDelegateService.resolveValue(execution, "doc:tsg.record.registratiehouder")}</camunda:inputParameter></camunda:inputOutput><camunda:executionListener event="end" expression="${partijContact == null ? null : valueResolverDelegateService.handleValue(execution, &quot;doc:tsg.partijcontacten.&quot;.concat(partij).concat('.contactpersoon'), partijContact.contactpersoon)}" /><camunda:executionListener event="end" expression="${partijContact == null ? null : valueResolverDelegateService.handleValue(execution, &quot;doc:tsg.partijcontacten.&quot;.concat(partij).concat('.behandelaar'), partijContact.email)}" /><camunda:executionListener event="end" expression="${partijContact == null or not empty valueResolverDelegateService.resolveValue(execution, &quot;doc:tsg.partijcontacten.&quot;.concat(partij).concat(&quot;.email&quot;)) ? null : valueResolverDelegateService.handleValue(execution, &quot;doc:tsg.partijcontacten.&quot;.concat(partij).concat('.email.-'), partijContact.email)}" /><camunda:executionListener event="end" expression="${partijContact == null or (valueResolverDelegateService.resolveValue(execution, &quot;doc:tsg.participants&quot;) != null and valueResolverDelegateService.resolveValue(execution, &quot;doc:tsg.participants&quot;).contains(partijContact.email)) ? null : valueResolverDelegateService.handleValue(execution, &quot;doc:tsg.participants.-&quot;, partijContact.email)}" /></bpmn:extensionElements><bpmn:incoming>flow-8</bpmn:incoming><bpmn:outgoing>flow-informatieverzoek-partij-betrekken-melding-informatieverzoek-versturen</bpmn:outgoing></bpmn:businessRuleTask><bpmn:sendTask id="melding-informatieverzoek-versturen" name="Melding informatieverzoek versturen" camunda:expression="${null}"><bpmn:documentation>Mail aan de partij bij wie informatie wordt opgevraagd (proces tsg-melding-versturen).</bpmn:documentation><bpmn:incoming>flow-informatieverzoek-partij-betrekken-melding-informatieverzoek-versturen</bpmn:incoming><bpmn:outgoing>flow-melding-informatieverzoek-versturen-screening</bpmn:outgoing></bpmn:sendTask><bpmn:userTask id="screening" name="Screening" camunda:candidateGroups="ROLE_ZIN_COORDINATOR">
+      <bpmn:documentation>Stap 3. Check compleetheid data en input partijen.</bpmn:documentation>
+      <bpmn:extensionElements><camunda:executionListener event="start" expression="${documentDelegateService.setInternalStatus(execution, 'screening')}" /><camunda:executionListener event="start" expression="${valueResolverDelegateService.handleValue(execution, &quot;doc:tsg.screening.goRapidReview&quot;, null)}" /></bpmn:extensionElements><bpmn:incoming>flow-4</bpmn:incoming>
+      <bpmn:incoming>flow-melding-informatieverzoek-versturen-screening</bpmn:incoming>
+      <bpmn:outgoing>flow-5</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="go-voor-rapid-review" name="Go voor rapid review?">
+      <bpmn:incoming>flow-5</bpmn:incoming>
+      <bpmn:outgoing>flow-6</bpmn:outgoing>
+      <bpmn:outgoing>flow-7</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="ontbrekende-informatie-opvragen" name="Ontbrekende informatie opvragen" camunda:candidateGroups="ROLE_ZIN_COORDINATOR">
+      <bpmn:documentation>No go: terug naar screening.</bpmn:documentation>
+      <bpmn:extensionElements><camunda:executionListener event="start" expression="${documentDelegateService.setInternalStatus(execution, 'wachten-op-informatie')}" /><camunda:executionListener event="end" expression="${valueResolverDelegateService.handleValue(execution, &quot;doc:tsg.informatieverzoeken.-&quot;, valueResolverDelegateService.resolveValue(execution, &quot;doc:tsg.informatieverzoek&quot;))}" /></bpmn:extensionElements><bpmn:incoming>flow-7</bpmn:incoming>
+      <bpmn:outgoing>flow-8</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:businessRuleTask id="sluiscriteria-toetsen" name="Sluiscriteria toetsen" camunda:decisionRef="tsg-sluiscriteria" camunda:mapDecisionResult="singleResult" camunda:resultVariable="sluisAdvies"><bpmn:documentation>Beslistabel tsg-sluiscriteria (Staatscourant 2024-12285): is het middel sluiskandidaat en is directe toelating mogelijk? Invoer: het dossier als object; het advies komt in tsg.directeToelating.advies.</bpmn:documentation><bpmn:extensionElements><camunda:inputOutput><camunda:inputParameter name="dossier">${valueResolverDelegateService.resolveValue(execution, "doc:tsg")}</camunda:inputParameter><camunda:outputParameter name="sluisAdvies">${sluisAdvies}</camunda:outputParameter></camunda:inputOutput><camunda:executionListener event="end" expression="${valueResolverDelegateService.handleValue(execution, &quot;doc:tsg.directeToelating.advies&quot;, sluisAdvies)}" /></bpmn:extensionElements><bpmn:incoming>flow-6</bpmn:incoming><bpmn:outgoing>flow-sluiscriteria-toetsen-check-directe-toelating</bpmn:outgoing></bpmn:businessRuleTask><bpmn:userTask id="check-directe-toelating" name="Check directe toelating" camunda:candidateGroups="ROLE_ZIN_COORDINATOR">
+      <bpmn:documentation>Stap 5. Bijvoorbeeld lage kosten of evident concurrentieel. Kandidaat voor een DMN-beslistabel.</bpmn:documentation>
+      <bpmn:extensionElements><camunda:executionListener event="start" expression="${documentDelegateService.setInternalStatus(execution, 'check-directe-toelating')}" /></bpmn:extensionElements><bpmn:incoming>flow-sluiscriteria-toetsen-check-directe-toelating</bpmn:incoming>
+      <bpmn:outgoing>flow-9</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="directe-toelating" name="Directe toelating?">
+      <bpmn:incoming>flow-9</bpmn:incoming>
+      <bpmn:outgoing>flow-10</bpmn:outgoing>
+      <bpmn:outgoing>flow-11</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:businessRuleTask id="partijen-betrekken" name="Partijen betrekken" camunda:decisionRef="tsg-partijen" camunda:mapDecisionResult="singleResult" camunda:resultVariable="partijContact"><bpmn:documentation>Zoekt elke gekozen partij op in het partijenregister (beslistabel tsg-partijen) en maakt haar deelnemer van het dossier.</bpmn:documentation><bpmn:extensionElements><camunda:inputOutput><camunda:inputParameter name="fabrikant">${valueResolverDelegateService.resolveValue(execution, "doc:tsg.record.registratiehouder")}</camunda:inputParameter></camunda:inputOutput><camunda:executionListener event="end" expression="${partijContact == null ? null : valueResolverDelegateService.handleValue(execution, &quot;doc:tsg.partijcontacten.&quot;.concat(partij).concat('.contactpersoon'), partijContact.contactpersoon)}" /><camunda:executionListener event="end" expression="${partijContact == null ? null : valueResolverDelegateService.handleValue(execution, &quot;doc:tsg.partijcontacten.&quot;.concat(partij).concat('.behandelaar'), partijContact.email)}" /><camunda:executionListener event="end" expression="${partijContact == null or not empty valueResolverDelegateService.resolveValue(execution, &quot;doc:tsg.partijcontacten.&quot;.concat(partij).concat(&quot;.email&quot;)) ? null : valueResolverDelegateService.handleValue(execution, &quot;doc:tsg.partijcontacten.&quot;.concat(partij).concat('.email.-'), partijContact.email)}" /><camunda:executionListener event="end" expression="${partijContact == null or (valueResolverDelegateService.resolveValue(execution, &quot;doc:tsg.participants&quot;) != null and valueResolverDelegateService.resolveValue(execution, &quot;doc:tsg.participants&quot;).contains(partijContact.email)) ? null : valueResolverDelegateService.handleValue(execution, &quot;doc:tsg.participants.-&quot;, partijContact.email)}" /></bpmn:extensionElements><bpmn:incoming>flow-10</bpmn:incoming><bpmn:outgoing>flow-partijen-betrekken-melding-inbreng-versturen</bpmn:outgoing><bpmn:multiInstanceLoopCharacteristics isSequential="true" camunda:collection="${valueResolverDelegateService.resolveValue(execution, &quot;doc:tsg.rapidReview.partijen&quot;)}" camunda:elementVariable="partij" /></bpmn:businessRuleTask><bpmn:sendTask id="melding-inbreng-versturen" name="Melding nieuwe taak versturen" camunda:expression="${null}"><bpmn:documentation>Mail aan elke gevraagde partij dat de inbreng voor de rapid review klaarstaat (proces tsg-melding-versturen).</bpmn:documentation><bpmn:incoming>flow-partijen-betrekken-melding-inbreng-versturen</bpmn:incoming><bpmn:outgoing>flow-melding-inbreng-versturen-sectie-inbreng</bpmn:outgoing><bpmn:multiInstanceLoopCharacteristics camunda:collection="${valueResolverDelegateService.resolveValue(execution, &quot;doc:tsg.rapidReview.partijen&quot;)}" camunda:elementVariable="partij" /></bpmn:sendTask><bpmn:subProcess id="sectie-inbreng" name="Inbreng partijen">
+      <bpmn:documentation>Stap 7. Elke gevraagde partij vult haar eigen sectie in het partnerportaal (tabblad Risicoduiding) en meldt die gereed. De coördinator stelt de inbreng daar vast; dat rondt alle sectietaken af.</bpmn:documentation>
+      <bpmn:extensionElements><camunda:executionListener event="start" expression="${documentDelegateService.setInternalStatus(execution, 'rapid-review-inbreng')}" /></bpmn:extensionElements><bpmn:incoming>flow-melding-inbreng-versturen-sectie-inbreng</bpmn:incoming>
+      <bpmn:outgoing>flow-12</bpmn:outgoing>
+      <bpmn:startEvent id="inbreng-gevraagd" name="Inbreng gevraagd"><bpmn:outgoing>flow-inbreng-gevraagd-inbreng-fork</bpmn:outgoing></bpmn:startEvent>
+    <bpmn:parallelGateway id="inbreng-fork"><bpmn:incoming>flow-inbreng-gevraagd-inbreng-fork</bpmn:incoming><bpmn:outgoing>flow-inbreng-fork-inbreng-vaststellen</bpmn:outgoing><bpmn:outgoing>flow-inbreng-fork-sectie-split</bpmn:outgoing></bpmn:parallelGateway>
+    <bpmn:userTask id="inbreng-vaststellen" name="Inbreng vaststellen" camunda:candidateGroups="ROLE_ZIN_COORDINATOR"><bpmn:documentation>Overzicht van de inbreng die de partijen gereed meldden. Vaststellen kan hier of in het partnerportaal.</bpmn:documentation><bpmn:incoming>flow-inbreng-fork-inbreng-vaststellen</bpmn:incoming><bpmn:outgoing>flow-inbreng-vaststellen-inbreng-vastgesteld</bpmn:outgoing></bpmn:userTask>
+    <bpmn:endEvent id="inbreng-vastgesteld" name="Inbreng vastgesteld"><bpmn:incoming>flow-inbreng-vaststellen-inbreng-vastgesteld</bpmn:incoming><bpmn:terminateEventDefinition /></bpmn:endEvent>
+    <bpmn:inclusiveGateway id="sectie-split" name="Gevraagde partijen" default="flow-sectie-split-sectie-join"><bpmn:incoming>flow-inbreng-fork-sectie-split</bpmn:incoming><bpmn:outgoing>flow-sectie-split-sectie-join</bpmn:outgoing><bpmn:outgoing>flow-sectie-split-form-risicoduiding-farma</bpmn:outgoing><bpmn:outgoing>flow-sectie-split-form-risicoduiding-zn</bpmn:outgoing><bpmn:outgoing>flow-sectie-split-form-risicoduiding-fms</bpmn:outgoing><bpmn:outgoing>flow-sectie-split-form-risicoduiding-patienten</bpmn:outgoing><bpmn:outgoing>flow-sectie-split-form-risicoduiding-ziekenhuizen</bpmn:outgoing></bpmn:inclusiveGateway>
+    <bpmn:userTask id="form-risicoduiding-farma" name="Inbreng Farma BV" camunda:assignee="${valueResolverDelegateService.resolveValue(execution, &quot;doc:tsg.partijcontacten.farma.behandelaar&quot;)}" camunda:candidateGroups="farma"><bpmn:documentation>De sectie van Farma BV op het tabblad Risicoduiding in het partnerportaal. Gereedmelden schrijft de inbreng in het dossier; vaststellen door de coördinator rondt alle sectietaken af.</bpmn:documentation><bpmn:incoming>flow-sectie-split-form-risicoduiding-farma</bpmn:incoming><bpmn:outgoing>flow-form-risicoduiding-farma-sectie-join</bpmn:outgoing></bpmn:userTask>
+    <bpmn:userTask id="form-risicoduiding-zn" name="Inbreng Zorgverzekeraars Nederland" camunda:assignee="${valueResolverDelegateService.resolveValue(execution, &quot;doc:tsg.partijcontacten.zn.behandelaar&quot;)}" camunda:candidateGroups="zn"><bpmn:documentation>De sectie van Zorgverzekeraars Nederland op het tabblad Risicoduiding in het partnerportaal. Gereedmelden schrijft de inbreng in het dossier; vaststellen door de coördinator rondt alle sectietaken af.</bpmn:documentation><bpmn:incoming>flow-sectie-split-form-risicoduiding-zn</bpmn:incoming><bpmn:outgoing>flow-form-risicoduiding-zn-sectie-join</bpmn:outgoing></bpmn:userTask>
+    <bpmn:userTask id="form-risicoduiding-fms" name="Inbreng Beroepsvereniging Neurologie" camunda:assignee="${valueResolverDelegateService.resolveValue(execution, &quot;doc:tsg.partijcontacten.fms.behandelaar&quot;)}" camunda:candidateGroups="fms"><bpmn:documentation>De sectie van Beroepsvereniging Neurologie op het tabblad Risicoduiding in het partnerportaal. Gereedmelden schrijft de inbreng in het dossier; vaststellen door de coördinator rondt alle sectietaken af.</bpmn:documentation><bpmn:incoming>flow-sectie-split-form-risicoduiding-fms</bpmn:incoming><bpmn:outgoing>flow-form-risicoduiding-fms-sectie-join</bpmn:outgoing></bpmn:userTask>
+    <bpmn:userTask id="form-risicoduiding-patienten" name="Inbreng Patiëntenvereniging Hoofdpijn" camunda:assignee="${valueResolverDelegateService.resolveValue(execution, &quot;doc:tsg.partijcontacten.patienten.behandelaar&quot;)}" camunda:candidateGroups="patienten"><bpmn:documentation>De sectie van Patiëntenvereniging Hoofdpijn op het tabblad Risicoduiding in het partnerportaal. Gereedmelden schrijft de inbreng in het dossier; vaststellen door de coördinator rondt alle sectietaken af.</bpmn:documentation><bpmn:incoming>flow-sectie-split-form-risicoduiding-patienten</bpmn:incoming><bpmn:outgoing>flow-form-risicoduiding-patienten-sectie-join</bpmn:outgoing></bpmn:userTask>
+    <bpmn:userTask id="form-risicoduiding-ziekenhuizen" name="Inbreng Inkooporganisaties (ziekenhuizen)" camunda:assignee="${valueResolverDelegateService.resolveValue(execution, &quot;doc:tsg.partijcontacten.ziekenhuizen.behandelaar&quot;)}" camunda:candidateGroups="ziekenhuizen"><bpmn:documentation>De sectie van Inkooporganisaties (ziekenhuizen) op het tabblad Risicoduiding in het partnerportaal. Gereedmelden schrijft de inbreng in het dossier; vaststellen door de coördinator rondt alle sectietaken af.</bpmn:documentation><bpmn:incoming>flow-sectie-split-form-risicoduiding-ziekenhuizen</bpmn:incoming><bpmn:outgoing>flow-form-risicoduiding-ziekenhuizen-sectie-join</bpmn:outgoing></bpmn:userTask>
+    <bpmn:inclusiveGateway id="sectie-join"><bpmn:incoming>flow-sectie-split-sectie-join</bpmn:incoming><bpmn:incoming>flow-form-risicoduiding-farma-sectie-join</bpmn:incoming><bpmn:incoming>flow-form-risicoduiding-zn-sectie-join</bpmn:incoming><bpmn:incoming>flow-form-risicoduiding-fms-sectie-join</bpmn:incoming><bpmn:incoming>flow-form-risicoduiding-patienten-sectie-join</bpmn:incoming><bpmn:incoming>flow-form-risicoduiding-ziekenhuizen-sectie-join</bpmn:incoming><bpmn:outgoing>flow-sectie-join-inbreng-compleet</bpmn:outgoing></bpmn:inclusiveGateway>
+    <bpmn:endEvent id="inbreng-compleet" name="Alle secties vastgesteld"><bpmn:incoming>flow-sectie-join-inbreng-compleet</bpmn:incoming><bpmn:terminateEventDefinition /></bpmn:endEvent>
+    <bpmn:sequenceFlow id="flow-inbreng-gevraagd-inbreng-fork" sourceRef="inbreng-gevraagd" targetRef="inbreng-fork" />
+    <bpmn:sequenceFlow id="flow-inbreng-fork-inbreng-vaststellen" sourceRef="inbreng-fork" targetRef="inbreng-vaststellen" />
+    <bpmn:sequenceFlow id="flow-inbreng-vaststellen-inbreng-vastgesteld" sourceRef="inbreng-vaststellen" targetRef="inbreng-vastgesteld" />
+    <bpmn:sequenceFlow id="flow-inbreng-fork-sectie-split" sourceRef="inbreng-fork" targetRef="sectie-split" />
+    <bpmn:sequenceFlow id="flow-sectie-split-sectie-join" sourceRef="sectie-split" targetRef="sectie-join" />
+    <bpmn:sequenceFlow id="flow-sectie-split-form-risicoduiding-farma" sourceRef="sectie-split" targetRef="form-risicoduiding-farma"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${not empty valueResolverDelegateService.resolveValue(execution, "doc:tsg.rapidReview.partijen") and valueResolverDelegateService.resolveValue(execution, "doc:tsg.rapidReview.partijen").contains('farma')}</bpmn:conditionExpression></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="flow-form-risicoduiding-farma-sectie-join" sourceRef="form-risicoduiding-farma" targetRef="sectie-join" />
+    <bpmn:sequenceFlow id="flow-sectie-split-form-risicoduiding-zn" sourceRef="sectie-split" targetRef="form-risicoduiding-zn"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${not empty valueResolverDelegateService.resolveValue(execution, "doc:tsg.rapidReview.partijen") and valueResolverDelegateService.resolveValue(execution, "doc:tsg.rapidReview.partijen").contains('zn')}</bpmn:conditionExpression></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="flow-form-risicoduiding-zn-sectie-join" sourceRef="form-risicoduiding-zn" targetRef="sectie-join" />
+    <bpmn:sequenceFlow id="flow-sectie-split-form-risicoduiding-fms" sourceRef="sectie-split" targetRef="form-risicoduiding-fms"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${not empty valueResolverDelegateService.resolveValue(execution, "doc:tsg.rapidReview.partijen") and valueResolverDelegateService.resolveValue(execution, "doc:tsg.rapidReview.partijen").contains('fms')}</bpmn:conditionExpression></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="flow-form-risicoduiding-fms-sectie-join" sourceRef="form-risicoduiding-fms" targetRef="sectie-join" />
+    <bpmn:sequenceFlow id="flow-sectie-split-form-risicoduiding-patienten" sourceRef="sectie-split" targetRef="form-risicoduiding-patienten"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${not empty valueResolverDelegateService.resolveValue(execution, "doc:tsg.rapidReview.partijen") and valueResolverDelegateService.resolveValue(execution, "doc:tsg.rapidReview.partijen").contains('patienten')}</bpmn:conditionExpression></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="flow-form-risicoduiding-patienten-sectie-join" sourceRef="form-risicoduiding-patienten" targetRef="sectie-join" />
+    <bpmn:sequenceFlow id="flow-sectie-split-form-risicoduiding-ziekenhuizen" sourceRef="sectie-split" targetRef="form-risicoduiding-ziekenhuizen"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${not empty valueResolverDelegateService.resolveValue(execution, "doc:tsg.rapidReview.partijen") and valueResolverDelegateService.resolveValue(execution, "doc:tsg.rapidReview.partijen").contains('ziekenhuizen')}</bpmn:conditionExpression></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="flow-form-risicoduiding-ziekenhuizen-sectie-join" sourceRef="form-risicoduiding-ziekenhuizen" targetRef="sectie-join" />
+    <bpmn:sequenceFlow id="flow-sectie-join-inbreng-compleet" sourceRef="sectie-join" targetRef="inbreng-compleet" />
+  </bpmn:subProcess>
+    <bpmn:boundaryEvent id="deadline-inbreng-verlopen" name="Deadline verlopen" cancelActivity="false" attachedToRef="sectie-inbreng">
+      <bpmn:outgoing>flow-13</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeDate xsi:type="bpmn:tFormalExpression">${valueResolverDelegateService.resolveValue(execution, "doc:tsg.rapidReview.deadline")}</bpmn:timeDate></bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:sendTask id="melding-deadline-versturen" name="Melding deadline verstreken versturen" camunda:expression="${null}"><bpmn:documentation>Mail aan elke gevraagde partij die haar sectie nog niet gereed heeft gemeld (FO 3.a.5; proces tsg-melding-versturen).</bpmn:documentation><bpmn:incoming>flow-13</bpmn:incoming><bpmn:outgoing>flow-melding-deadline-versturen-reden-vertraging-opgeven</bpmn:outgoing></bpmn:sendTask><bpmn:userTask id="reden-vertraging-opgeven" name="Reden vertraging opgeven" camunda:candidateGroups="ROLE_ZIN_COORDINATOR">
+      <bpmn:documentation>B17: bij uitloop van de deadline is een reden verplicht.</bpmn:documentation>
+      <bpmn:incoming>flow-melding-deadline-versturen-reden-vertraging-opgeven</bpmn:incoming>
+      <bpmn:outgoing>flow-14</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="vertraging-gemeld" name="Vertraging gemeld">
+      <bpmn:incoming>flow-14</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:userTask id="rapid-review-analyse" name="Rapid review-analyse" camunda:candidateGroups="ROLE_ZIN_COORDINATOR">
+      <bpmn:documentation>Stap 7. Risicoprofiel opstellen; opties voor HTA en beheersacties analyseren.</bpmn:documentation>
+      <bpmn:extensionElements><camunda:executionListener event="start" expression="${documentDelegateService.setInternalStatus(execution, 'rapid-review-analyse')}" /></bpmn:extensionElements><bpmn:incoming>flow-12</bpmn:incoming>
+      <bpmn:outgoing>flow-15</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:businessRuleTask id="beoordelingsroute-bepalen" name="Beoordelingsroute bepalen" camunda:decisionRef="tsg-beoordelingsroute" camunda:mapDecisionResult="singleResult" camunda:resultVariable="routeAdvies"><bpmn:documentation>Beslistabel tsg-beoordelingsroute: advies of een HTA nodig is, wie beoordeelt en welk type. Invoer: het dossier als object; het advies wordt opgeslagen in tsg.route.advies.</bpmn:documentation><bpmn:extensionElements><camunda:inputOutput><camunda:inputParameter name="dossier">${valueResolverDelegateService.resolveValue(execution, "doc:tsg")}</camunda:inputParameter><camunda:outputParameter name="routeAdvies">${routeAdvies}</camunda:outputParameter></camunda:inputOutput><camunda:executionListener event="end" expression="${valueResolverDelegateService.handleValue(execution, &quot;doc:tsg.route.advies&quot;, routeAdvies)}" /></bpmn:extensionElements><bpmn:incoming>flow-15</bpmn:incoming><bpmn:outgoing>flow-beoordelingsroute-bepalen-rapid-review-rapport-vaststellen</bpmn:outgoing></bpmn:businessRuleTask><bpmn:userTask id="rapid-review-rapport-vaststellen" name="Rapid review-rapport vaststellen" camunda:candidateGroups="ROLE_ZIN_COORDINATOR">
+      <bpmn:documentation>Stap 8.</bpmn:documentation>
+      <bpmn:extensionElements><camunda:executionListener event="start" expression="${documentDelegateService.setInternalStatus(execution, 'rapid-review-rapport')}" /></bpmn:extensionElements><bpmn:incoming>flow-beoordelingsroute-bepalen-rapid-review-rapport-vaststellen</bpmn:incoming>
+      <bpmn:outgoing>flow-16</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:parallelGateway id="beoordeling-en-beheersacties-splitsen">
+      <bpmn:incoming>flow-16</bpmn:incoming>
+      <bpmn:outgoing>flow-17</bpmn:outgoing>
+      <bpmn:outgoing>flow-18</bpmn:outgoing>
+    </bpmn:parallelGateway>
+    <bpmn:exclusiveGateway id="hta-nodig" name="HTA nodig?">
+      <bpmn:incoming>flow-17</bpmn:incoming>
+      <bpmn:outgoing>flow-19</bpmn:outgoing>
+      <bpmn:outgoing>flow-20</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:exclusiveGateway id="wie-beoordeelt" name="Wie beoordeelt?">
+      <bpmn:incoming>flow-19</bpmn:incoming>
+      <bpmn:outgoing>flow-21</bpmn:outgoing>
+      <bpmn:outgoing>flow-22</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="beoordeling-zin-volgen" name="Beoordeling ZIN volgen" camunda:candidateGroups="ROLE_ZIN_COORDINATOR">
+      <bpmn:documentation>Stap 10a. HTA uitgebreid of HTA light; het IMS volgt de status.</bpmn:documentation>
+      <bpmn:incoming>flow-21</bpmn:incoming>
+      <bpmn:outgoing>flow-23</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="beoordeling-zn-volgen" name="Beoordeling ZN volgen" camunda:candidateGroups="ROLE_ZIN_COORDINATOR">
+      <bpmn:documentation>Stap 10b. Beoordeling door Zorgverzekeraars Nederland (CieBAG); het IMS volgt de status.</bpmn:documentation>
+      <bpmn:incoming>flow-22</bpmn:incoming>
+      <bpmn:outgoing>flow-24</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="beoordeling-samenvoegen">
+      <bpmn:incoming>flow-23</bpmn:incoming>
+      <bpmn:incoming>flow-24</bpmn:incoming>
+      <bpmn:outgoing>flow-25</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:exclusiveGateway id="hta-samenvoegen">
+      <bpmn:incoming>flow-20</bpmn:incoming>
+      <bpmn:incoming>flow-25</bpmn:incoming>
+      <bpmn:outgoing>flow-26</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="triage-over-beheersacties" name="Triage over beheersacties" camunda:candidateGroups="ROLE_ZIN_TRIAGETAFEL">
+      <bpmn:documentation>Stap 11a. Mogelijke acties agenderen aan de triagetafel; uitwerking door actiehouder.</bpmn:documentation>
+      <bpmn:extensionElements><camunda:executionListener event="end"><camunda:script scriptFormat="javascript">var l = valueResolverDelegateService.resolveValue(execution, "doc:tsg.triage.voorstellen");
+for (var k = 0; l != null &amp;&amp; k &lt; l.size(); k++) {
+  correlationService.sendStartMessage("tsg-beheersmaatregel-voorgesteld", execution.getProcessBusinessKey(), "maatregel", l.get(k));
+}
+</camunda:script></camunda:executionListener></bpmn:extensionElements><bpmn:incoming>flow-18</bpmn:incoming>
+      <bpmn:outgoing>flow-27</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="procesafspraken-beheersacties-vastleggen" name="Procesafspraken beheersacties vastleggen" camunda:candidateGroups="ROLE_ZIN_COORDINATOR">
+      <bpmn:documentation>Stap 11b. Afspraken tussen ZIN en actiehouder: eigenaar, contractering, zichtbaarheid voor externen.</bpmn:documentation>
+      <bpmn:incoming>flow-27</bpmn:incoming>
+      <bpmn:outgoing>flow-28</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:parallelGateway id="beoordeling-en-beheersacties-samenvoegen">
+      <bpmn:incoming>flow-26</bpmn:incoming>
+      <bpmn:incoming>flow-28</bpmn:incoming>
+      <bpmn:outgoing>flow-29</bpmn:outgoing>
+    </bpmn:parallelGateway>
+    <bpmn:exclusiveGateway id="advies-samenvoegen">
+      <bpmn:incoming>flow-11</bpmn:incoming>
+      <bpmn:incoming>flow-29</bpmn:incoming>
+      <bpmn:outgoing>flow-30</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="toelatingsadvies-opstellen" name="Toelatingsadvies opstellen" camunda:candidateGroups="ROLE_ZIN_COORDINATOR">
+      <bpmn:documentation>Stap 12. Uitkomst beoordeling plus afspraken beheersacties.</bpmn:documentation>
+      <bpmn:extensionElements><camunda:executionListener event="start" expression="${documentDelegateService.setInternalStatus(execution, 'toelatingsadvies')}" /></bpmn:extensionElements><bpmn:incoming>flow-30</bpmn:incoming>
+      <bpmn:outgoing>flow-31</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="toelatingsadvies-definitief-maken" name="Toelatingsadvies definitief maken" camunda:candidateGroups="ROLE_ZIN_COORDINATOR">
+      <bpmn:documentation>Document wordt definitief en vergrendeld (A55).</bpmn:documentation>
+      <bpmn:extensionElements><camunda:executionListener event="end" expression="${documentDelegateService.setInternalStatus(execution, 'wachten-op-besluit-vws')}" /></bpmn:extensionElements><bpmn:incoming>flow-31</bpmn:incoming>
+      <bpmn:outgoing>flow-32</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:intermediateCatchEvent id="toelatingsbesluit-vws-ontvangen" name="Toelatings-besluit VWS ontvangen">
+      <bpmn:incoming>flow-32</bpmn:incoming>
+      <bpmn:outgoing>flow-33</bpmn:outgoing>
+      <bpmn:messageEventDefinition messageRef="Message_toelatingsbesluit" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:endEvent id="instroom-afgerond" name="Instroom afgerond">
+      <bpmn:extensionElements><camunda:executionListener event="start" expression="${documentDelegateService.setInternalStatus(execution, 'afgerond')}" /></bpmn:extensionElements><bpmn:incoming>flow-33</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="flow-1" sourceRef="dossier-handmatig-aangemaakt" targetRef="start-samenvoegen" />
+    <bpmn:sequenceFlow id="flow-2" sourceRef="record-uit-horizonscan-ontvangen" targetRef="start-samenvoegen" />
+    <bpmn:sequenceFlow id="flow-3" sourceRef="start-samenvoegen" targetRef="horizonscan-gegevens-ophalen" />
+    <bpmn:sequenceFlow id="flow-4" sourceRef="horizonscan-gegevens-ophalen" targetRef="screening" />
+    <bpmn:sequenceFlow id="flow-5" sourceRef="screening" targetRef="go-voor-rapid-review" />
+    <bpmn:sequenceFlow id="flow-6" name="Go" sourceRef="go-voor-rapid-review" targetRef="sluiscriteria-toetsen">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${valueResolverDelegateService.resolveValue(execution, "doc:tsg.screening.goRapidReview") == "ja"}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="flow-sluiscriteria-toetsen-check-directe-toelating" sourceRef="sluiscriteria-toetsen" targetRef="check-directe-toelating" /><bpmn:sequenceFlow id="flow-7" name="No go" sourceRef="go-voor-rapid-review" targetRef="ontbrekende-informatie-opvragen">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${valueResolverDelegateService.resolveValue(execution, "doc:tsg.screening.goRapidReview") != "ja"}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="flow-8" sourceRef="ontbrekende-informatie-opvragen" targetRef="informatieverzoek-partij-betrekken" />
+    <bpmn:sequenceFlow id="flow-informatieverzoek-partij-betrekken-melding-informatieverzoek-versturen" sourceRef="informatieverzoek-partij-betrekken" targetRef="melding-informatieverzoek-versturen" /><bpmn:sequenceFlow id="flow-melding-informatieverzoek-versturen-screening" sourceRef="melding-informatieverzoek-versturen" targetRef="screening" /><bpmn:sequenceFlow id="flow-9" sourceRef="check-directe-toelating" targetRef="directe-toelating" />
+    <bpmn:sequenceFlow id="flow-10" name="Nee" sourceRef="directe-toelating" targetRef="partijen-betrekken">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${valueResolverDelegateService.resolveValue(execution, "doc:tsg.directeToelating.oordeel") != "ja"}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="flow-partijen-betrekken-melding-inbreng-versturen" sourceRef="partijen-betrekken" targetRef="melding-inbreng-versturen" /><bpmn:sequenceFlow id="flow-melding-inbreng-versturen-sectie-inbreng" sourceRef="melding-inbreng-versturen" targetRef="sectie-inbreng" /><bpmn:sequenceFlow id="flow-11" name="Ja" sourceRef="directe-toelating" targetRef="advies-samenvoegen">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${valueResolverDelegateService.resolveValue(execution, "doc:tsg.directeToelating.oordeel") == "ja"}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="flow-12" sourceRef="sectie-inbreng" targetRef="rapid-review-analyse" />
+    <bpmn:sequenceFlow id="flow-13" sourceRef="deadline-inbreng-verlopen" targetRef="melding-deadline-versturen" />
+    <bpmn:sequenceFlow id="flow-melding-deadline-versturen-reden-vertraging-opgeven" sourceRef="melding-deadline-versturen" targetRef="reden-vertraging-opgeven" /><bpmn:sequenceFlow id="flow-14" sourceRef="reden-vertraging-opgeven" targetRef="vertraging-gemeld" />
+    <bpmn:sequenceFlow id="flow-15" sourceRef="rapid-review-analyse" targetRef="beoordelingsroute-bepalen" />
+    <bpmn:sequenceFlow id="flow-beoordelingsroute-bepalen-rapid-review-rapport-vaststellen" sourceRef="beoordelingsroute-bepalen" targetRef="rapid-review-rapport-vaststellen" /><bpmn:sequenceFlow id="flow-16" sourceRef="rapid-review-rapport-vaststellen" targetRef="beoordeling-en-beheersacties-splitsen"><bpmn:extensionElements><camunda:executionListener event="take" expression="${documentDelegateService.setInternalStatus(execution, 'beoordeling-en-beheersacties')}" /></bpmn:extensionElements></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="flow-17" sourceRef="beoordeling-en-beheersacties-splitsen" targetRef="hta-nodig" />
+    <bpmn:sequenceFlow id="flow-18" sourceRef="beoordeling-en-beheersacties-splitsen" targetRef="triage-over-beheersacties" />
+    <bpmn:sequenceFlow id="flow-19" name="Ja" sourceRef="hta-nodig" targetRef="wie-beoordeelt">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${valueResolverDelegateService.resolveValue(execution, "doc:tsg.route.htaNodig") == "ja"}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="flow-20" name="Nee" sourceRef="hta-nodig" targetRef="hta-samenvoegen">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${valueResolverDelegateService.resolveValue(execution, "doc:tsg.route.htaNodig") != "ja"}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="flow-21" name="ZIN" sourceRef="wie-beoordeelt" targetRef="beoordeling-zin-volgen">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${valueResolverDelegateService.resolveValue(execution, "doc:tsg.route.beoordelaar") == "ZIN"}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="flow-22" name="ZN" sourceRef="wie-beoordeelt" targetRef="beoordeling-zn-volgen">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${valueResolverDelegateService.resolveValue(execution, "doc:tsg.route.beoordelaar") == "ZN"}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="flow-23" sourceRef="beoordeling-zin-volgen" targetRef="beoordeling-samenvoegen" />
+    <bpmn:sequenceFlow id="flow-24" sourceRef="beoordeling-zn-volgen" targetRef="beoordeling-samenvoegen" />
+    <bpmn:sequenceFlow id="flow-25" sourceRef="beoordeling-samenvoegen" targetRef="hta-samenvoegen" />
+    <bpmn:sequenceFlow id="flow-26" sourceRef="hta-samenvoegen" targetRef="beoordeling-en-beheersacties-samenvoegen" />
+    <bpmn:sequenceFlow id="flow-27" sourceRef="triage-over-beheersacties" targetRef="procesafspraken-beheersacties-vastleggen" />
+    <bpmn:sequenceFlow id="flow-28" sourceRef="procesafspraken-beheersacties-vastleggen" targetRef="beoordeling-en-beheersacties-samenvoegen" />
+    <bpmn:sequenceFlow id="flow-29" sourceRef="beoordeling-en-beheersacties-samenvoegen" targetRef="advies-samenvoegen" />
+    <bpmn:sequenceFlow id="flow-30" sourceRef="advies-samenvoegen" targetRef="toelatingsadvies-opstellen" />
+    <bpmn:sequenceFlow id="flow-31" sourceRef="toelatingsadvies-opstellen" targetRef="toelatingsadvies-definitief-maken" />
+    <bpmn:sequenceFlow id="flow-32" sourceRef="toelatingsadvies-definitief-maken" targetRef="toelatingsbesluit-vws-ontvangen" />
+    <bpmn:sequenceFlow id="flow-33" sourceRef="toelatingsbesluit-vws-ontvangen" targetRef="instroom-afgerond" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="diagram-tsg-instroomproces">
+    <bpmndi:BPMNPlane id="plane-tsg-instroomproces" bpmnElement="tsg-instroom">
+      <bpmndi:BPMNShape id="dossier-handmatig-aangemaakt_di" bpmnElement="dossier-handmatig-aangemaakt">
+        <dc:Bounds x="172" y="212" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="160" y="252" width="61" height="40" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="record-uit-horizonscan-ontvangen_di" bpmnElement="record-uit-horizonscan-ontvangen">
+        <dc:Bounds x="172" y="332" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="159" y="372" width="62" height="40" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="start-samenvoegen_di" bpmnElement="start-samenvoegen" isMarkerVisible="true">
+        <dc:Bounds x="275" y="205" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="horizonscan-gegevens-ophalen_di" bpmnElement="horizonscan-gegevens-ophalen">
+        <dc:Bounds x="390" y="190" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="screening_di" bpmnElement="screening">
+        <dc:Bounds x="570" y="190" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="go-voor-rapid-review_di" bpmnElement="go-voor-rapid-review" isMarkerVisible="true">
+        <dc:Bounds x="895.0" y="205" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="886.0" y="266" width="67" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="check-directe-toelating_di" bpmnElement="check-directe-toelating">
+        <dc:Bounds x="1195.0" y="190" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="directe-toelating_di" bpmnElement="directe-toelating" isMarkerVisible="true">
+        <dc:Bounds x="1360.0" y="205" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1342.0" y="171" width="86" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="sectie-inbreng_di" bpmnElement="sectie-inbreng" isExpanded="false">
+        <dc:Bounds x="1865.0" y="190" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="rapid-review-analyse_di" bpmnElement="rapid-review-analyse">
+        <dc:Bounds x="2045.0" y="190" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="reden-vertraging-opgeven_di" bpmnElement="reden-vertraging-opgeven">
+        <dc:Bounds x="2215.0" y="310" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="rapid-review-rapport-vaststellen_di" bpmnElement="rapid-review-rapport-vaststellen">
+        <dc:Bounds x="2385.0" y="190" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="beoordeling-en-beheersacties-splitsen_di" bpmnElement="beoordeling-en-beheersacties-splitsen">
+        <dc:Bounds x="2550.0" y="205" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="hta-nodig_di" bpmnElement="hta-nodig" isMarkerVisible="true">
+        <dc:Bounds x="2660.0" y="205" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2656.0" y="265" width="58" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="wie-beoordeelt_di" bpmnElement="wie-beoordeelt" isMarkerVisible="true">
+        <dc:Bounds x="2780.0" y="205" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2765.0" y="171" width="81" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="beoordeling-zin-volgen_di" bpmnElement="beoordeling-zin-volgen">
+        <dc:Bounds x="2895.0" y="190" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="beoordeling-zn-volgen_di" bpmnElement="beoordeling-zn-volgen">
+        <dc:Bounds x="2895.0" y="310" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="beoordeling-samenvoegen_di" bpmnElement="beoordeling-samenvoegen" isMarkerVisible="true">
+        <dc:Bounds x="3060.0" y="205" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="procesafspraken-beheersacties-vastleggen_di" bpmnElement="procesafspraken-beheersacties-vastleggen">
+        <dc:Bounds x="2895.0" y="430" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="hta-samenvoegen_di" bpmnElement="hta-samenvoegen" isMarkerVisible="true">
+        <dc:Bounds x="3170.0" y="205" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="beoordeling-en-beheersacties-samenvoegen_di" bpmnElement="beoordeling-en-beheersacties-samenvoegen">
+        <dc:Bounds x="3290.0" y="205" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="advies-samenvoegen_di" bpmnElement="advies-samenvoegen" isMarkerVisible="true">
+        <dc:Bounds x="3410.0" y="205" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="toelatingsadvies-opstellen_di" bpmnElement="toelatingsadvies-opstellen">
+        <dc:Bounds x="3525.0" y="190" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="triage-over-beheersacties_di" bpmnElement="triage-over-beheersacties">
+        <dc:Bounds x="2735.0" y="430" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="vertraging-gemeld_di" bpmnElement="vertraging-gemeld">
+        <dc:Bounds x="2385.0" y="332" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2358.0" y="372" width="90" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ontbrekende-informatie-opvragen_di" bpmnElement="ontbrekende-informatie-opvragen">
+        <dc:Bounds x="730" y="70" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="instroom-afgerond_di" bpmnElement="instroom-afgerond">
+        <dc:Bounds x="3967.0" y="212" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="3940.0" y="252" width="90" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="toelatingsadvies-definitief-maken_di" bpmnElement="toelatingsadvies-definitief-maken">
+        <dc:Bounds x="3695.0" y="190" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="toelatingsbesluit-vws-ontvangen_di" bpmnElement="toelatingsbesluit-vws-ontvangen">
+        <dc:Bounds x="3867.0" y="212" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="3855.0" y="252" width="60" height="40" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="deadline-inbreng-verlopen_di" bpmnElement="deadline-inbreng-verlopen">
+        <dc:Bounds x="1947.0" y="252" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1860.0" y="283" width="89" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="flow-1_di" bpmnElement="flow-1">
+        <di:waypoint x="208" y="230" />
+        <di:waypoint x="275" y="230" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-2_di" bpmnElement="flow-2">
+        <di:waypoint x="208" y="350" />
+        <di:waypoint x="300" y="350" />
+        <di:waypoint x="300" y="255" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-3_di" bpmnElement="flow-3">
+        <di:waypoint x="325" y="230" />
+        <di:waypoint x="390" y="230" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-4_di" bpmnElement="flow-4">
+        <di:waypoint x="490" y="230" />
+        <di:waypoint x="570" y="230" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-8_di" bpmnElement="flow-8">
+        <di:waypoint x="730" y="110" /><di:waypoint x="670" y="110" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-5_di" bpmnElement="flow-5">
+        <di:waypoint x="670" y="230" />
+        <di:waypoint x="895.0" y="230" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-6_di" bpmnElement="flow-6">
+        <di:waypoint x="945.0" y="230" />
+        <di:waypoint x="1020.0" y="230" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1143.0" y="210" width="15" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-7_di" bpmnElement="flow-7">
+        <di:waypoint x="920" y="205" /><di:waypoint x="920" y="110" /><di:waypoint x="830" y="110" /><bpmndi:BPMNLabel>
+          <dc:Bounds x="925.0" y="163" width="30" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-9_di" bpmnElement="flow-9">
+        <di:waypoint x="1295.0" y="230" />
+        <di:waypoint x="1360.0" y="230" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-10_di" bpmnElement="flow-10">
+        <di:waypoint x="1410.0" y="230" />
+        <di:waypoint x="1495.0" y="230" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1804.0" y="210" width="21" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-11_di" bpmnElement="flow-11">
+        <di:waypoint x="1385.0" y="255" />
+        <di:waypoint x="1385.0" y="550" />
+        <di:waypoint x="3435.0" y="550" />
+        <di:waypoint x="3435.0" y="255" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1405.0" y="395" width="12" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-12_di" bpmnElement="flow-12">
+        <di:waypoint x="1965.0" y="230" />
+        <di:waypoint x="2045.0" y="230" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-15_di" bpmnElement="flow-15">
+        <di:waypoint x="2145.0" y="230" />
+        <di:waypoint x="2215.0" y="230" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-13_di" bpmnElement="flow-13">
+        <di:waypoint x="1965.0" y="288.0" /><di:waypoint x="1965.0" y="350" /><di:waypoint x="2045.0" y="350" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-14_di" bpmnElement="flow-14">
+        <di:waypoint x="2315.0" y="350" /><di:waypoint x="2385.0" y="350" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-16_di" bpmnElement="flow-16">
+        <di:waypoint x="2485.0" y="230" />
+        <di:waypoint x="2550.0" y="230" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-17_di" bpmnElement="flow-17">
+        <di:waypoint x="2600.0" y="230" />
+        <di:waypoint x="2660.0" y="230" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-18_di" bpmnElement="flow-18">
+        <di:waypoint x="2575.0" y="255" />
+        <di:waypoint x="2575.0" y="470" />
+        <di:waypoint x="2735.0" y="470" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-19_di" bpmnElement="flow-19">
+        <di:waypoint x="2710.0" y="230" />
+        <di:waypoint x="2780.0" y="230" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2724.0" y="210" width="12" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-20_di" bpmnElement="flow-20">
+        <di:waypoint x="2685.0" y="205" />
+        <di:waypoint x="2685.0" y="130" />
+        <di:waypoint x="3195.0" y="130" />
+        <di:waypoint x="3195.0" y="205" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2694.0" y="163" width="21" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-21_di" bpmnElement="flow-21">
+        <di:waypoint x="2830.0" y="230" />
+        <di:waypoint x="2895.0" y="230" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2847.0" y="210" width="18" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-22_di" bpmnElement="flow-22">
+        <di:waypoint x="2805.0" y="255" />
+        <di:waypoint x="2805.0" y="350" />
+        <di:waypoint x="2895.0" y="350" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2824.0" y="295" width="15" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-23_di" bpmnElement="flow-23">
+        <di:waypoint x="2995.0" y="230" />
+        <di:waypoint x="3060.0" y="230" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-24_di" bpmnElement="flow-24">
+        <di:waypoint x="2995.0" y="350" />
+        <di:waypoint x="3085.0" y="350" />
+        <di:waypoint x="3085.0" y="255" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-25_di" bpmnElement="flow-25">
+        <di:waypoint x="3110.0" y="230" />
+        <di:waypoint x="3170.0" y="230" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-27_di" bpmnElement="flow-27">
+        <di:waypoint x="2835.0" y="470" />
+        <di:waypoint x="2895.0" y="470" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-28_di" bpmnElement="flow-28">
+        <di:waypoint x="2995.0" y="470" />
+        <di:waypoint x="3315.0" y="470" />
+        <di:waypoint x="3315.0" y="255" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-26_di" bpmnElement="flow-26">
+        <di:waypoint x="3220.0" y="230" />
+        <di:waypoint x="3290.0" y="230" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-29_di" bpmnElement="flow-29">
+        <di:waypoint x="3340.0" y="230" />
+        <di:waypoint x="3410.0" y="230" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-30_di" bpmnElement="flow-30">
+        <di:waypoint x="3460.0" y="230" />
+        <di:waypoint x="3525.0" y="230" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-31_di" bpmnElement="flow-31">
+        <di:waypoint x="3625.0" y="230" />
+        <di:waypoint x="3695.0" y="230" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-33_di" bpmnElement="flow-33">
+        <di:waypoint x="3903.0" y="230" />
+        <di:waypoint x="3967.0" y="230" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-32_di" bpmnElement="flow-32">
+        <di:waypoint x="3795.0" y="230" />
+        <di:waypoint x="3867.0" y="230" />
+      </bpmndi:BPMNEdge>
+    <bpmndi:BPMNShape id="melding-informatieverzoek-versturen_di" bpmnElement="melding-informatieverzoek-versturen"><dc:Bounds x="390" y="70" width="100" height="80" /></bpmndi:BPMNShape><bpmndi:BPMNEdge id="flow-melding-informatieverzoek-versturen-screening_di" bpmnElement="flow-melding-informatieverzoek-versturen-screening"><di:waypoint x="440" y="150" /><di:waypoint x="440" y="170" /><di:waypoint x="620" y="170" /><di:waypoint x="620" y="190" /></bpmndi:BPMNEdge><bpmndi:BPMNShape id="informatieverzoek-partij-betrekken_di" bpmnElement="informatieverzoek-partij-betrekken"><dc:Bounds x="570" y="70" width="100" height="80" /></bpmndi:BPMNShape><bpmndi:BPMNEdge id="flow-informatieverzoek-partij-betrekken-melding-informatieverzoek-versturen_di" bpmnElement="flow-informatieverzoek-partij-betrekken-melding-informatieverzoek-versturen"><di:waypoint x="570" y="110" /><di:waypoint x="490" y="110" /></bpmndi:BPMNEdge><bpmndi:BPMNShape id="melding-deadline-versturen_di" bpmnElement="melding-deadline-versturen"><dc:Bounds x="2045.0" y="310" width="100" height="80" /></bpmndi:BPMNShape><bpmndi:BPMNEdge id="flow-melding-deadline-versturen-reden-vertraging-opgeven_di" bpmnElement="flow-melding-deadline-versturen-reden-vertraging-opgeven"><di:waypoint x="2145.0" y="350" /><di:waypoint x="2215.0" y="350" /></bpmndi:BPMNEdge><bpmndi:BPMNShape id="beoordelingsroute-bepalen_di" bpmnElement="beoordelingsroute-bepalen"><dc:Bounds x="2215.0" y="190.0" width="100" height="80" /></bpmndi:BPMNShape><bpmndi:BPMNEdge id="flow-beoordelingsroute-bepalen-rapid-review-rapport-vaststellen_di" bpmnElement="flow-beoordelingsroute-bepalen-rapid-review-rapport-vaststellen"><di:waypoint x="2315.0" y="230.0" /><di:waypoint x="2385.0" y="230.0" /></bpmndi:BPMNEdge><bpmndi:BPMNShape id="sluiscriteria-toetsen_di" bpmnElement="sluiscriteria-toetsen"><dc:Bounds x="1020.0" y="190.0" width="100" height="80" /></bpmndi:BPMNShape><bpmndi:BPMNEdge id="flow-sluiscriteria-toetsen-check-directe-toelating_di" bpmnElement="flow-sluiscriteria-toetsen-check-directe-toelating"><di:waypoint x="1120.0" y="230.0" /><di:waypoint x="1195.0" y="230.0" /></bpmndi:BPMNEdge><bpmndi:BPMNShape id="melding-inbreng-versturen_di" bpmnElement="melding-inbreng-versturen"><dc:Bounds x="1680.0" y="190.0" width="100" height="80" /></bpmndi:BPMNShape><bpmndi:BPMNEdge id="flow-melding-inbreng-versturen-sectie-inbreng_di" bpmnElement="flow-melding-inbreng-versturen-sectie-inbreng"><di:waypoint x="1780.0" y="230.0" /><di:waypoint x="1865.0" y="230.0" /></bpmndi:BPMNEdge><bpmndi:BPMNShape id="partijen-betrekken_di" bpmnElement="partijen-betrekken"><dc:Bounds x="1495.0" y="190.0" width="100" height="80" /></bpmndi:BPMNShape><bpmndi:BPMNEdge id="flow-partijen-betrekken-melding-inbreng-versturen_di" bpmnElement="flow-partijen-betrekken-melding-inbreng-versturen"><di:waypoint x="1595.0" y="230.0" /><di:waypoint x="1680.0" y="230.0" /></bpmndi:BPMNEdge></bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+<bpmndi:BPMNDiagram id="diagram-sectie-inbreng">
+    <bpmndi:BPMNPlane id="plane-sectie-inbreng" bpmnElement="sectie-inbreng">
+      <bpmndi:BPMNShape id="inbreng-gevraagd_di" bpmnElement="inbreng-gevraagd"><dc:Bounds x="82.0" y="102.0" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="50.0" y="142.0" width="100" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="inbreng-fork_di" bpmnElement="inbreng-fork"><dc:Bounds x="250.0" y="95.0" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="inbreng-vaststellen_di" bpmnElement="inbreng-vaststellen"><dc:Bounds x="570.0" y="80.0" width="110" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="inbreng-vastgesteld_di" bpmnElement="inbreng-vastgesteld"><dc:Bounds x="957.0" y="102.0" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="925.0" y="142.0" width="100" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="sectie-split_di" bpmnElement="sectie-split"><dc:Bounds x="425.0" y="225.0" width="50" height="50" /><bpmndi:BPMNLabel><dc:Bounds x="333.0" y="195.0" width="100" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="form-risicoduiding-farma_di" bpmnElement="form-risicoduiding-farma"><dc:Bounds x="570.0" y="340.0" width="110" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="form-risicoduiding-zn_di" bpmnElement="form-risicoduiding-zn"><dc:Bounds x="570.0" y="470.0" width="110" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="form-risicoduiding-fms_di" bpmnElement="form-risicoduiding-fms"><dc:Bounds x="570.0" y="600.0" width="110" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="form-risicoduiding-patienten_di" bpmnElement="form-risicoduiding-patienten"><dc:Bounds x="570.0" y="730.0" width="110" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="form-risicoduiding-ziekenhuizen_di" bpmnElement="form-risicoduiding-ziekenhuizen"><dc:Bounds x="570.0" y="860.0" width="110" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="sectie-join_di" bpmnElement="sectie-join"><dc:Bounds x="775.0" y="225.0" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="inbreng-compleet_di" bpmnElement="inbreng-compleet"><dc:Bounds x="957.0" y="232.0" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="925.0" y="272.0" width="100" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="flow-inbreng-gevraagd-inbreng-fork_di" bpmnElement="flow-inbreng-gevraagd-inbreng-fork"><di:waypoint x="118.0" y="120.0" /><di:waypoint x="250.0" y="120.0" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-inbreng-fork-inbreng-vaststellen_di" bpmnElement="flow-inbreng-fork-inbreng-vaststellen"><di:waypoint x="300.0" y="120.0" /><di:waypoint x="570.0" y="120.0" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-inbreng-vaststellen-inbreng-vastgesteld_di" bpmnElement="flow-inbreng-vaststellen-inbreng-vastgesteld"><di:waypoint x="680.0" y="120.0" /><di:waypoint x="957.0" y="120.0" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-inbreng-fork-sectie-split_di" bpmnElement="flow-inbreng-fork-sectie-split"><di:waypoint x="275.0" y="145.0" /><di:waypoint x="275.0" y="250.0" /><di:waypoint x="425.0" y="250.0" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-sectie-split-sectie-join_di" bpmnElement="flow-sectie-split-sectie-join"><di:waypoint x="475.0" y="250.0" /><di:waypoint x="775.0" y="250.0" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-sectie-split-form-risicoduiding-farma_di" bpmnElement="flow-sectie-split-form-risicoduiding-farma"><di:waypoint x="450.0" y="275.0" /><di:waypoint x="450.0" y="380.0" /><di:waypoint x="570.0" y="380.0" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-form-risicoduiding-farma-sectie-join_di" bpmnElement="flow-form-risicoduiding-farma-sectie-join"><di:waypoint x="680.0" y="380.0" /><di:waypoint x="800.0" y="380.0" /><di:waypoint x="800.0" y="275.0" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-sectie-split-form-risicoduiding-zn_di" bpmnElement="flow-sectie-split-form-risicoduiding-zn"><di:waypoint x="450.0" y="275.0" /><di:waypoint x="450.0" y="510.0" /><di:waypoint x="570.0" y="510.0" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-form-risicoduiding-zn-sectie-join_di" bpmnElement="flow-form-risicoduiding-zn-sectie-join"><di:waypoint x="680.0" y="510.0" /><di:waypoint x="800.0" y="510.0" /><di:waypoint x="800.0" y="275.0" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-sectie-split-form-risicoduiding-fms_di" bpmnElement="flow-sectie-split-form-risicoduiding-fms"><di:waypoint x="450.0" y="275.0" /><di:waypoint x="450.0" y="640.0" /><di:waypoint x="570.0" y="640.0" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-form-risicoduiding-fms-sectie-join_di" bpmnElement="flow-form-risicoduiding-fms-sectie-join"><di:waypoint x="680.0" y="640.0" /><di:waypoint x="800.0" y="640.0" /><di:waypoint x="800.0" y="275.0" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-sectie-split-form-risicoduiding-patienten_di" bpmnElement="flow-sectie-split-form-risicoduiding-patienten"><di:waypoint x="450.0" y="275.0" /><di:waypoint x="450.0" y="770.0" /><di:waypoint x="570.0" y="770.0" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-form-risicoduiding-patienten-sectie-join_di" bpmnElement="flow-form-risicoduiding-patienten-sectie-join"><di:waypoint x="680.0" y="770.0" /><di:waypoint x="800.0" y="770.0" /><di:waypoint x="800.0" y="275.0" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-sectie-split-form-risicoduiding-ziekenhuizen_di" bpmnElement="flow-sectie-split-form-risicoduiding-ziekenhuizen"><di:waypoint x="450.0" y="275.0" /><di:waypoint x="450.0" y="900.0" /><di:waypoint x="570.0" y="900.0" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-form-risicoduiding-ziekenhuizen-sectie-join_di" bpmnElement="flow-form-risicoduiding-ziekenhuizen-sectie-join"><di:waypoint x="680.0" y="900.0" /><di:waypoint x="800.0" y="900.0" /><di:waypoint x="800.0" y="275.0" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-sectie-join-inbreng-compleet_di" bpmnElement="flow-sectie-join-inbreng-compleet"><di:waypoint x="825.0" y="250.0" /><di:waypoint x="957.0" y="250.0" /></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

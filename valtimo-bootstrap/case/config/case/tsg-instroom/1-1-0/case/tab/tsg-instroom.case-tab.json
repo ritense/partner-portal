@@ -1,0 +1,74 @@
+[
+  {
+    "key": "overzicht",
+    "name": "Overzicht",
+    "type": "widgets",
+    "contentKey": "-",
+    "showTasks": true
+  },
+  {
+    "key": "rapid-review",
+    "name": "Rapid review en risico's",
+    "type": "widgets",
+    "contentKey": "-",
+    "showTasks": true
+  },
+  {
+    "key": "beheersmaatregelen",
+    "name": "Beheersmaatregelen",
+    "type": "widgets",
+    "contentKey": "-",
+    "showTasks": true
+  },
+  {
+    "key": "samenwerking",
+    "name": "Reviews en besluitvorming",
+    "type": "widgets",
+    "contentKey": "-",
+    "showTasks": true
+  },
+  {
+    "key": "advies",
+    "name": "Advies en besluit",
+    "type": "widgets",
+    "contentKey": "-",
+    "showTasks": true
+  },
+  {
+    "key": "gesprek",
+    "name": "Ruggespraak",
+    "type": "external_plugin",
+    "contentKey": "${RUGGESPRAAK_CONFIGURATION_ID}:ruggespraak",
+    "showTasks": false,
+    "pluginDefinitionKey": "ruggespraak",
+    "pluginVersion": "0.1.1"
+  },
+  {
+    "key": "documents",
+    "name": "Documenten",
+    "type": "standard",
+    "contentKey": "documents",
+    "showTasks": false
+  },
+  {
+    "key": "progress",
+    "name": "Voortgang",
+    "type": "standard",
+    "contentKey": "progress",
+    "showTasks": false
+  },
+  {
+    "key": "audit",
+    "name": "Log",
+    "type": "standard",
+    "contentKey": "audit",
+    "showTasks": false
+  },
+  {
+    "key": "notes",
+    "name": "Notities",
+    "type": "standard",
+    "contentKey": "notes",
+    "showTasks": false
+  }
+]

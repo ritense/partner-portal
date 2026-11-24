@@ -1,0 +1,46 @@
+{
+  "display": "form",
+  "components": [
+    {
+      "key": "tsg.rapidReview.partijen",
+      "type": "hidden",
+      "input": true,
+      "tableView": false,
+      "label": "rapidReview.partijen",
+      "clearOnHide": false
+    },
+    {
+      "key": "tsg.secties",
+      "type": "hidden",
+      "input": true,
+      "tableView": false,
+      "label": "secties",
+      "clearOnHide": false
+    },
+    {
+      "key": "tsg.partijcontacten",
+      "type": "hidden",
+      "input": true,
+      "tableView": false,
+      "label": "partijcontacten",
+      "clearOnHide": false
+    },
+    {
+      "key": "html28",
+      "type": "htmlelement",
+      "tag": "div",
+      "input": false,
+      "label": "HTML",
+      "attrs": [
+        {
+          "attr": "",
+          "value": ""
+        }
+      ],
+      "content": "{% var par = {\"farma\": \"Farma BV\", \"fms\": \"Beroepsvereniging Neurologie\", \"zn\": \"Zorgverzekeraars Nederland\", \"patienten\": \"Patiëntenvereniging Hoofdpijn\", \"ziekenhuizen\": \"Inkooporganisaties (ziekenhuizen)\", \"war\": \"Wetenschappelijke Adviesraad (WAR)\", \"acp\": \"Adviescommissie Pakket (ACP)\"}, crit = {\"kosten\": \"Kosten\", \"effectiviteit\": \"Effectiviteit\", \"gepastGebruik\": \"Gepast gebruik\", \"marktaspecten\": \"Marktaspecten\"}, jn = {\"ja\": \"Ja\", \"nee\": \"Nee\"}, per = {\"farma\": [\"kosten\", \"effectiviteit\", \"gepastGebruik\", \"marktaspecten\"], \"zn\": [\"kosten\", \"gepastGebruik\", \"marktaspecten\"], \"fms\": [\"effectiviteit\", \"gepastGebruik\"], \"patienten\": [\"effectiviteit\"], \"ziekenhuizen\": [\"kosten\", \"gepastGebruik\", \"marktaspecten\"]}; %}{% (_.get(data,'tsg.rapidReview.partijen') || []).forEach(function(p){ var s = _.get(data,'tsg.secties.' + p) || {}, k = _.get(data,'tsg.partijcontacten.' + p) || {}; %}<h4 style=\"margin:16px 0 2px 0\">{{ par[p] || p }}</h4><p style=\"margin:0 0 6px 0;color:#525252\">{{ k.contactpersoon || 'Geen contactpersoon' }}{% if (k.behandelaar) { %} · {{ k.behandelaar }}{% } %}</p><table class=\"table table-sm table-striped\" style=\"margin-bottom:8px\"><thead><tr><th style=\"width:30%\">Criterium</th><th style=\"width:15%\">Risico</th><th>Toelichting</th></tr></thead><tbody>{% (per[p] || []).forEach(function(c){ var x = (s.criteria || {})[c] || {}; %}<tr><td>{{ crit[c] }}</td><td>{{ jn[(x.gesignaleerd || '').trim().toLowerCase()] || x.gesignaleerd || '-' }}</td><td>{{ x.toelichting || '' }}</td></tr>{% }) %}<tr><td>Standpunt</td><td colspan=\"2\">{{ s.standpunt || 'Nog niet gereed gemeld' }}</td></tr>{% if (s.aanvullendeGegevens) { %}<tr><td>Aanvullende gegevens</td><td colspan=\"2\">{{ s.aanvullendeGegevens }}</td></tr>{% } %}</tbody></table>{% }) %}{% if (!(_.get(data,'tsg.rapidReview.partijen') || []).length) { %}<p style=\"margin:0;color:#525252\">Er zijn nog geen partijen gevraagd voor de rapid review.</p>{% } %}",
+      "className": "",
+      "tableView": false,
+      "refreshOnChange": true
+    }
+  ]
+}

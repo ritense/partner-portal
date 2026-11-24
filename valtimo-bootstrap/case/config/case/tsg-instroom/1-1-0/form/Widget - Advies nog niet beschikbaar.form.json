@@ -1,0 +1,18 @@
+{
+  "display": "form",
+  "components": [
+    {
+      "type": "htmlelement",
+      "key": "uitleg",
+      "tag": "p",
+      "input": false,
+      "content": "Hier verschijnen de uitkomst van de beoordeling, het toelatingsadvies en het toelatingsbesluit van de minister van Volksgezondheid, Welzijn en Sport (VWS). Het advies volgt na de rapid review en, als dat nodig is, de aanvullende beoordeling (HTA, health technology assessment).",
+      "attrs": [
+        {
+          "attr": "style",
+          "value": "margin: 0; color: #525252;"
+        }
+      ]
+    }
+  ]
+}

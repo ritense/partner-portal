@@ -1,0 +1,151 @@
+{
+  "display": "form",
+  "components": [
+    {
+      "key": "html22",
+      "type": "htmlelement",
+      "tag": "div",
+      "input": false,
+      "label": "HTML",
+      "attrs": [
+        {
+          "attr": "",
+          "value": ""
+        }
+      ],
+      "content": "<div class=\"alert alert-info\" style=\"margin-bottom:12px\">Vraag bij een partij op wat er volgens de screening ontbreekt. Het verzoek wordt in het dossier vastgelegd en de screening komt terug.</div>",
+      "className": "",
+      "tableView": false,
+      "refreshOnChange": false
+    },
+    {
+      "key": "tsg.screening.ontbrekend",
+      "type": "textarea",
+      "input": true,
+      "label": "Ontbrekend volgens de screening",
+      "tableView": true,
+      "disabled": true,
+      "customConditional": "show = !!_.get(data,'tsg.screening.ontbrekend');",
+      "clearOnHide": false,
+      "rows": 3,
+      "autoExpand": true
+    },
+    {
+      "key": "tsg.informatieverzoek.datum",
+      "type": "hidden",
+      "input": true,
+      "tableView": false,
+      "label": "informatieverzoek.datum",
+      "clearOnHide": false,
+      "calculateValue": "value = moment().toISOString();"
+    },
+    {
+      "key": "tsg.informatieverzoek.aan",
+      "type": "select",
+      "input": true,
+      "label": "Opvragen bij",
+      "tableView": true,
+      "validate": {
+        "required": true
+      },
+      "widget": "choicesjs",
+      "dataSrc": "values",
+      "data": {
+        "values": [
+          {
+            "label": "Farma BV",
+            "value": "farma"
+          },
+          {
+            "label": "Beroepsvereniging Neurologie",
+            "value": "fms"
+          },
+          {
+            "label": "Zorgverzekeraars Nederland",
+            "value": "zn"
+          },
+          {
+            "label": "Patiëntenvereniging Hoofdpijn",
+            "value": "patienten"
+          },
+          {
+            "label": "Inkooporganisaties (ziekenhuizen)",
+            "value": "ziekenhuizen"
+          },
+          {
+            "label": "Wetenschappelijke Adviesraad (WAR)",
+            "value": "war"
+          },
+          {
+            "label": "Adviescommissie Pakket (ACP)",
+            "value": "acp"
+          }
+        ]
+      },
+      "multiple": false,
+      "defaultValue": "farma"
+    },
+    {
+      "key": "tsg.informatieverzoek.vraag",
+      "type": "textarea",
+      "input": true,
+      "label": "Vraag",
+      "tableView": true,
+      "validate": {
+        "required": true
+      },
+      "rows": 3,
+      "autoExpand": true,
+      "defaultValue": "Wilt u de budgetimpactanalyse (BIA) aanleveren?"
+    },
+    {
+      "key": "tsg.informatieverzoek.termijn",
+      "type": "datetime",
+      "input": true,
+      "label": "Reactie gewenst voor",
+      "tableView": false,
+      "validate": {
+        "required": true
+      },
+      "format": "dd-MM-yyyy",
+      "enableDate": true,
+      "enableTime": false,
+      "datePicker": {
+        "disableWeekdays": false,
+        "disableWeekends": false
+      },
+      "widget": {
+        "mode": "single",
+        "type": "calendar",
+        "format": "dd-MM-yyyy",
+        "locale": "en",
+        "maxDate": null,
+        "minDate": null,
+        "time_24hr": true,
+        "allowInput": false,
+        "enableTime": false,
+        "noCalendar": false,
+        "hourIncrement": 1,
+        "disableWeekdays": false,
+        "disableWeekends": false,
+        "minuteIncrement": 1,
+        "displayInTimezone": "viewer",
+        "useLocaleSettings": false
+      },
+      "enableMaxDateInput": false,
+      "enableMinDateInput": false,
+      "defaultDate": "moment().add(14, 'days')"
+    },
+    {
+      "key": "submit",
+      "type": "button",
+      "input": true,
+      "label": "Verzoek vastleggen",
+      "tableView": false,
+      "customClass": "float-right",
+      "saveOnEnter": false,
+      "showValidations": false,
+      "disableOnInvalid": true
+    }
+  ]
+}

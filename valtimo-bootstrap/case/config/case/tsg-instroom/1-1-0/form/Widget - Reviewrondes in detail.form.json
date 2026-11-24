@@ -1,0 +1,30 @@
+{
+  "display": "form",
+  "components": [
+    {
+      "key": "tsg.reviewrondes",
+      "type": "hidden",
+      "input": true,
+      "tableView": false,
+      "label": "reviewrondes",
+      "clearOnHide": false
+    },
+    {
+      "key": "html66",
+      "type": "htmlelement",
+      "tag": "div",
+      "input": false,
+      "label": "HTML",
+      "attrs": [
+        {
+          "attr": "",
+          "value": ""
+        }
+      ],
+      "content": "{% var par = {\"farma\": \"Farma BV\", \"fms\": \"Beroepsvereniging Neurologie\", \"zn\": \"Zorgverzekeraars Nederland\", \"patienten\": \"Patiëntenvereniging Hoofdpijn\", \"ziekenhuizen\": \"Inkooporganisaties (ziekenhuizen)\", \"war\": \"Wetenschappelijke Adviesraad (WAR)\", \"acp\": \"Adviescommissie Pakket (ACP)\"}, oo = {\"akkoord\": \"Akkoord\", \"akkoord-opmerkingen\": \"Akkoord met opmerkingen\", \"niet-akkoord\": \"Niet akkoord\"}, vo = {\"parallel\": \"Parallel\", \"sequentieel\": \"Na elkaar\"}, ps = {\"screening\": \"Screening\", \"rapid-review\": \"Rapid review\", \"beoordeling\": \"Beoordeling\", \"beheersacties\": \"Beheersacties\", \"toelatingsadvies\": \"Toelatingsadvies\"}, st = {\"lopend\": \"Lopend\", \"afgerond\": \"Afgerond\"}; %}{% (_.get(data,'tsg.reviewrondes') || []).slice().reverse().forEach(function(r){ %}<h4 style=\"margin:16px 0 4px 0\">{{ r.onderwerp }}</h4><p style=\"margin:0 0 6px 0;color:#525252\">{{ ps[r.processtap] || r.processtap || '' }} · {{ vo[r.volgorde] || '' }} · deadline {{ (r.deadline || '').substring(0, 10).split('-').reverse().join('-') }} · {{ st[r.status] || r.status || '' }}</p><table class=\"table table-sm table-striped\" style=\"margin-bottom:6px\"><thead><tr><th style=\"width:30%\">Reviewer</th><th style=\"width:20%\">Oordeel</th><th>Opmerkingen</th></tr></thead><tbody>{% (r.reviewers || []).forEach(function(p){ var x = (r.secties || {})[p] || {}; %}<tr><td>{{ par[p] || p }}</td><td>{{ oo[x.oordeel] || (r.status === 'afgerond' ? 'Geen oordeel' : 'Nog niet gereed') }}</td><td>{{ x.opmerkingen || '' }}</td></tr>{% }) %}</tbody></table>{% if (r.conclusie) { %}<p style=\"margin:0 0 8px 0\"><strong>Conclusie:</strong> {{ r.conclusie }}</p>{% } %}{% }) %}",
+      "className": "",
+      "tableView": false,
+      "refreshOnChange": true
+    }
+  ]
+}

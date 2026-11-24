@@ -1,0 +1,192 @@
+[
+  {
+    "activityId": "dossier-handmatig-aangemaakt",
+    "activityType": "bpmn:StartEvent:start",
+    "formDefinitionName": "Startformulier - Nieuw TSG-record",
+    "viewModelEnabled": false,
+    "formDisplayType": "modal",
+    "formSize": "large",
+    "subtitles": [],
+    "processLinkType": "form"
+  },
+  {
+    "activityId": "screening",
+    "activityType": "bpmn:UserTask:create",
+    "formDefinitionName": "Taak - Screening",
+    "viewModelEnabled": false,
+    "formDisplayType": "modal",
+    "formSize": "medium",
+    "subtitles": [],
+    "processLinkType": "form"
+  },
+  {
+    "activityId": "ontbrekende-informatie-opvragen",
+    "activityType": "bpmn:UserTask:create",
+    "formDefinitionName": "Taak - Ontbrekende informatie opvragen",
+    "viewModelEnabled": false,
+    "formDisplayType": "modal",
+    "formSize": "medium",
+    "subtitles": [],
+    "processLinkType": "form"
+  },
+  {
+    "activityId": "check-directe-toelating",
+    "activityType": "bpmn:UserTask:create",
+    "formDefinitionName": "Taak - Check directe toelating",
+    "viewModelEnabled": false,
+    "formDisplayType": "modal",
+    "formSize": "large",
+    "subtitles": [],
+    "processLinkType": "form"
+  },
+  {
+    "activityId": "inbreng-vaststellen",
+    "activityType": "bpmn:UserTask:create",
+    "formDefinitionName": "Taak - Inbreng vaststellen",
+    "viewModelEnabled": false,
+    "formDisplayType": "modal",
+    "formSize": "large",
+    "subtitles": [],
+    "processLinkType": "form"
+  },
+  {
+    "activityId": "form-risicoduiding-farma",
+    "activityType": "bpmn:UserTask:create",
+    "formDefinitionName": "tsg-instroom-risicoduiding",
+    "viewModelEnabled": false,
+    "formDisplayType": "panel",
+    "formSize": "large",
+    "subtitles": [],
+    "processLinkType": "form"
+  },
+  {
+    "activityId": "form-risicoduiding-zn",
+    "activityType": "bpmn:UserTask:create",
+    "formDefinitionName": "tsg-instroom-risicoduiding",
+    "viewModelEnabled": false,
+    "formDisplayType": "panel",
+    "formSize": "large",
+    "subtitles": [],
+    "processLinkType": "form"
+  },
+  {
+    "activityId": "form-risicoduiding-fms",
+    "activityType": "bpmn:UserTask:create",
+    "formDefinitionName": "tsg-instroom-risicoduiding",
+    "viewModelEnabled": false,
+    "formDisplayType": "panel",
+    "formSize": "large",
+    "subtitles": [],
+    "processLinkType": "form"
+  },
+  {
+    "activityId": "form-risicoduiding-patienten",
+    "activityType": "bpmn:UserTask:create",
+    "formDefinitionName": "tsg-instroom-risicoduiding",
+    "viewModelEnabled": false,
+    "formDisplayType": "panel",
+    "formSize": "large",
+    "subtitles": [],
+    "processLinkType": "form"
+  },
+  {
+    "activityId": "form-risicoduiding-ziekenhuizen",
+    "activityType": "bpmn:UserTask:create",
+    "formDefinitionName": "tsg-instroom-risicoduiding",
+    "viewModelEnabled": false,
+    "formDisplayType": "panel",
+    "formSize": "large",
+    "subtitles": [],
+    "processLinkType": "form"
+  },
+  {
+    "activityId": "reden-vertraging-opgeven",
+    "activityType": "bpmn:UserTask:create",
+    "formDefinitionName": "Taak - Reden vertraging opgeven",
+    "viewModelEnabled": false,
+    "formDisplayType": "modal",
+    "formSize": "large",
+    "subtitles": [],
+    "processLinkType": "form"
+  },
+  {
+    "activityId": "rapid-review-analyse",
+    "activityType": "bpmn:UserTask:create",
+    "formDefinitionName": "Taak - Rapid review-analyse",
+    "viewModelEnabled": false,
+    "formDisplayType": "modal",
+    "formSize": "large",
+    "subtitles": [],
+    "processLinkType": "form"
+  },
+  {
+    "activityId": "rapid-review-rapport-vaststellen",
+    "activityType": "bpmn:UserTask:create",
+    "formDefinitionName": "Taak - Rapid review-rapport vaststellen",
+    "viewModelEnabled": false,
+    "formDisplayType": "modal",
+    "formSize": "large",
+    "subtitles": [],
+    "processLinkType": "form"
+  },
+  {
+    "activityId": "beoordeling-zin-volgen",
+    "activityType": "bpmn:UserTask:create",
+    "formDefinitionName": "Taak - Beoordeling volgen",
+    "viewModelEnabled": false,
+    "formDisplayType": "modal",
+    "formSize": "medium",
+    "subtitles": [],
+    "processLinkType": "form"
+  },
+  {
+    "activityId": "beoordeling-zn-volgen",
+    "activityType": "bpmn:UserTask:create",
+    "formDefinitionName": "Taak - Beoordeling volgen",
+    "viewModelEnabled": false,
+    "formDisplayType": "modal",
+    "formSize": "medium",
+    "subtitles": [],
+    "processLinkType": "form"
+  },
+  {
+    "activityId": "triage-over-beheersacties",
+    "activityType": "bpmn:UserTask:create",
+    "formDefinitionName": "Taak - Triage over beheersacties",
+    "viewModelEnabled": false,
+    "formDisplayType": "modal",
+    "formSize": "large",
+    "subtitles": [],
+    "processLinkType": "form"
+  },
+  {
+    "activityId": "procesafspraken-beheersacties-vastleggen",
+    "activityType": "bpmn:UserTask:create",
+    "formDefinitionName": "Taak - Procesafspraken beheersacties vastleggen",
+    "viewModelEnabled": false,
+    "formDisplayType": "modal",
+    "formSize": "medium",
+    "subtitles": [],
+    "processLinkType": "form"
+  },
+  {
+    "activityId": "toelatingsadvies-opstellen",
+    "activityType": "bpmn:UserTask:create",
+    "formDefinitionName": "Taak - Toelatingsadvies opstellen",
+    "viewModelEnabled": false,
+    "formDisplayType": "modal",
+    "formSize": "large",
+    "subtitles": [],
+    "processLinkType": "form"
+  },
+  {
+    "activityId": "toelatingsadvies-definitief-maken",
+    "activityType": "bpmn:UserTask:create",
+    "formDefinitionName": "Taak - Toelatingsadvies definitief maken",
+    "viewModelEnabled": false,
+    "formDisplayType": "modal",
+    "formSize": "medium",
+    "subtitles": [],
+    "processLinkType": "form"
+  }
+]

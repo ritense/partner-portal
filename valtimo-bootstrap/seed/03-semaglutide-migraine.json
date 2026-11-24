@@ -1,61 +1,65 @@
 {
+  "afgerondeTaken": [
+    {
+      "taak": "screening",
+      "door": "r.dekker@zinl.nl",
+      "antwoorden": {
+        "tsg": {
+          "screening": {
+            "goRapidReview": "ja",
+            "toelichting": "Dossier compleet genoeg voor een rapid review.",
+            "datum": "{{vandaag-3}}"
+          },
+          "planning": {
+            "prognoseAdvies": "{{vandaag+120}}"
+          }
+        }
+      }
+    },
+    {
+      "taak": "check-directe-toelating",
+      "door": "r.dekker@zinl.nl",
+      "antwoorden": {
+        "tsg": {
+          "directeToelating": {
+            "oordeel": "nee",
+            "motivering": "Nieuw werkingsmechanisme en hoge verwachte budgetimpact."
+          },
+          "rapidReview": {
+            "partijen": [
+              "farma",
+              "patienten",
+              "fms"
+            ],
+            "deadline": "{{vandaag+5}}"
+          }
+        }
+      }
+    }
+  ],
   "processDefinitionKey": "tsg-instroom",
   "request": {
     "definition": "tsg-instroom",
     "caseDefinitionKey": "tsg-instroom",
-    "caseDefinitionVersionTag": "1.0.0",
+    "caseDefinitionVersionTag": "1.1.0",
     "content": {
-      "naam": "Semaglutide – chronische migraine",
-      "soort": "Wijziging indicatie",
-      "geneesmiddel": "Semaglutide",
-      "indicatie": "Chronische migraine",
-      "werkzameStof": "semaglutide",
-      "atcCode": "A10BJ06",
-      "toedieningsvorm": "Oplossing voor injectie in voorgevulde pen",
-      "sterkte": "2,4 mg",
-      "aanvrager": "Farma BV",
-      "registratiehouder": "Farma BV",
-      "contactpersoon": "J. Jansen",
-      "ingediendOp": "2026-08-19",
-      "doelgroep": "Volwassenen met chronische migraine bij wie twee profylactica onvoldoende werkten",
-      "statusEma": "Indicatie-uitbreiding ingediend",
-      "verwachtBesluitEc": "2027-03-10",
-      "instroomroute": "Extramuraal",
-      "rapidReview": {"planning": "Gepland, week 6 van 2027", "risicoprofiel": "Volledig ingediend", "adviesRoute": "Verkorte beoordeling", "betrokkenPartijen": ["Farma BV", "Patiëntenvereniging Hoofdpijn"]},
-      "kosten": {"aantalPatienten": "Ongeveer 4.000 per jaar", "budgetimpact": "Circa € 18 miljoen per jaar na drie jaar", "prijs": "Vertrouwelijk, zie prijsafspraak"},
-      "controlActions": [
-        {"actie": "Patiëntervaringen verzamelen", "eigenaar": "Patiëntenvereniging Hoofdpijn", "status": "Lopend", "deadline": "2027-01-15"},
-        {"actie": "Voorschrijfvoorwaarden afstemmen", "eigenaar": "Zorginstituut Nederland", "status": "Gepland", "deadline": "2027-03-01"}
-      ],
-      "controlActionsIntern": [
-        {"actie": "Verdringingseffect op bestaande profylaxe toetsen", "eigenaar": "Zorginstituut Nederland", "status": "Gepland", "deadline": "2027-02-10"}
-      ],
-      "startStatus": "intake",
-      "participants": [
-        "j.jansen@farmabv.nl", "p.willems@hoofdpijnvereniging.nl"
-      ],
-      "betrokkenPartijen": [
-        { "naam": "Farma BV", "rol": "farmaceut" },
-        { "naam": "Patiëntenvereniging Hoofdpijn", "rol": "patiëntenorganisatie" }
-      ],
-      "formConfig": { "sections": ["farma", "patienten"], "taken": ["aanvullendeInformatie", "patientervaringen"] },
-      "deadlines": {
-        "aanvullendeInformatie": 3,
-        "patientervaringen": 12
-      },
-      "secties": {
-        "farma": {
-          "behandelaar": "j.jansen@farmabv.nl",
-          "plaatsbepaling": "Indicatie-uitbreiding voor chronische migraine na falen van twee profylactica.",
-          "levering": "Bestaande productielijn; geen leveringsrisico voorzien.",
-          "aandachtspunten": "De prijsafspraak voor de bestaande indicatie is bedrijfsvertrouwelijk."
+      "tsg": {
+        "bron": "handmatig",
+        "record": {
+          "stofnaam": "Semaglutide",
+          "merknaam": "Migravia",
+          "hoofdindicatie": "Migraine",
+          "indicatie": "Profylaxe van chronische migraine bij volwassenen",
+          "registratiehouder": "Farma BV",
+          "redenOpname": "nieuw-middel",
+          "registratieroute": "centraal",
+          "setting": "extramuraal",
+          "weesgeneesmiddel": "nee",
+          "verwachtAantalPatienten": 25000,
+          "kostenPerPatient": 2900,
+          "totaleKosten": 72500000
         },
-        "patienten": {
-          "behandelaar": "p.willems@hoofdpijnvereniging.nl",
-          "plaatsbepaling": "Voor patiënten die zijn uitbehandeld op de huidige profylaxe.",
-          "ervaring": "Achterban meldt forse ziektelast en weinig alternatieven.",
-          "aandachtspunten": "Wekelijkse injectie vraagt begeleiding bij zelftoediening."
-        }
+        "participants": []
       }
     }
   }

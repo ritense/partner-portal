@@ -1,0 +1,22 @@
+[
+  {
+    "activityId": "processtap-toegevoegd",
+    "activityType": "bpmn:StartEvent:start",
+    "formDefinitionName": "Startformulier - Processtap toevoegen",
+    "viewModelEnabled": false,
+    "formDisplayType": "modal",
+    "formSize": "medium",
+    "subtitles": [],
+    "processLinkType": "form"
+  },
+  {
+    "activityId": "extra-processtap-uitvoeren",
+    "activityType": "bpmn:UserTask:create",
+    "formDefinitionName": "Taak - Extra processtap uitvoeren",
+    "viewModelEnabled": false,
+    "formDisplayType": "modal",
+    "formSize": "medium",
+    "subtitles": [],
+    "processLinkType": "form"
+  }
+]

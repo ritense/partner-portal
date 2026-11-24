@@ -21,11 +21,13 @@ import tools.jackson.module.kotlin.jacksonObjectMapper
 import java.nio.file.Files
 import java.nio.file.Path
 
+/**
+ * A representative form tab: the risicoduiding form of the first TSG bundle, kept as a fixture so the
+ * mapper and access tests do not move with the shipped bundle. FormDefinitionTest checks the bundle.
+ */
 fun shippedForm(): JsonNode =
     jacksonObjectMapper().readTree(
-        Files.readString(
-            Path.of("..", "valtimo-bootstrap/case/config/case/tsg-instroom/1-0-0", "form/tsg-instroom-risicoduiding.form.json"),
-        ),
+        Files.readString(Path.of("src/test/resources/forms/risicoduiding-voorbeeld.form.json")),
     )
 
 fun shippedDefinition(): FormDefinition = FormIoDefinitionMapper.toDefinition("tsg-instroom", shippedForm())

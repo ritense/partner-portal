@@ -1,0 +1,2471 @@
+{
+  "$id": "tsg-instroom.schema",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "title": "TSG instroom geneesmiddel x indicatie",
+  "additionalProperties": false,
+  "properties": {
+    "tsg": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "bron": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "partijcontacten": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "farma": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "contactpersoon": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "email": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "behandelaar": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "additionalProperties": false
+            },
+            "fms": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "contactpersoon": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "email": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "behandelaar": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "additionalProperties": false
+            },
+            "zn": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "contactpersoon": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "email": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "behandelaar": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "additionalProperties": false
+            },
+            "patienten": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "contactpersoon": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "email": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "behandelaar": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "additionalProperties": false
+            },
+            "ziekenhuizen": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "contactpersoon": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "email": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "behandelaar": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "additionalProperties": false
+            },
+            "war": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "contactpersoon": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "email": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "behandelaar": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "additionalProperties": false
+            },
+            "acp": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "contactpersoon": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "email": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "behandelaar": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        "participants": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "record": {
+          "type": "object",
+          "properties": {
+            "stofnaam": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "merknaam": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "registratiehouder": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "portfoliohouder": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "domein": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "redenOpname": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "hoofdindicatie": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "indicatie": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "werkingsmechanisme": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "toedieningsweg": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "toedieningsvorm": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "setting": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "registratieroute": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "typeTraject": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "atmp": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "indieningsdatum": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "verwachteRegistratie": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "weesgeneesmiddel": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "registratiefase": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "therapeutischeWaarde": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "huidigeBehandelopties": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "onderbouwing": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "patientvolume": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "verwachtAantalPatienten": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "kostenPerPatient": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "totaleKosten": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "offLabel": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "indicatieuitbreidingen": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "horizonscanId": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "toelichting": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "planning": {
+          "type": "object",
+          "properties": {
+            "prognoseAdvies": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "adviesGereed": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "einddatum": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "screening": {
+          "type": "object",
+          "properties": {
+            "ontbrekend": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "goRapidReview": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "toelichting": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "datum": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "informatieverzoek": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "aan": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "vraag": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "termijn": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "datum": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "informatieverzoeken": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "aan": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "vraag": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "termijn": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "datum": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "directeToelating": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "oordeel": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "motivering": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "advies": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "sluiskandidaat": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "mogelijk": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "toelichting": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        "rapidReview": {
+          "type": "object",
+          "properties": {
+            "partijen": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": "string"
+              }
+            },
+            "deadline": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "rapportVastgesteld": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "rapportDatum": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "secties": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "farma": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "standpunt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "aanvullendeGegevens": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "criteria": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "kosten": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "gesignaleerd": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "toelichting": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "effectiviteit": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "gesignaleerd": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "toelichting": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "gepastGebruik": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "gesignaleerd": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "toelichting": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "marktaspecten": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "gesignaleerd": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "toelichting": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "additionalProperties": false
+            },
+            "zn": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "standpunt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "aanvullendeGegevens": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "criteria": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "kosten": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "gesignaleerd": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "toelichting": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "gepastGebruik": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "gesignaleerd": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "toelichting": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "marktaspecten": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "gesignaleerd": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "toelichting": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "additionalProperties": false
+            },
+            "fms": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "standpunt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "aanvullendeGegevens": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "criteria": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "effectiviteit": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "gesignaleerd": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "toelichting": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "gepastGebruik": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "gesignaleerd": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "toelichting": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "additionalProperties": false
+            },
+            "patienten": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "standpunt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "aanvullendeGegevens": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "criteria": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "effectiviteit": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "gesignaleerd": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "toelichting": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "additionalProperties": false
+            },
+            "ziekenhuizen": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "standpunt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "aanvullendeGegevens": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "criteria": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "kosten": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "gesignaleerd": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "toelichting": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "gepastGebruik": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "gesignaleerd": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "toelichting": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "marktaspecten": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "gesignaleerd": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "toelichting": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        "vertraging": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "meldingen": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "partij": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "reden": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "nieuweDatum": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "risicoprofiel": {
+          "type": "object",
+          "properties": {
+            "criteria": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "kosten": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "gesignaleerd": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "duiding": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "effectiviteit": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "gesignaleerd": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "duiding": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "gepastGebruik": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "gesignaleerd": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "duiding": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "marktaspecten": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "gesignaleerd": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "duiding": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "additionalProperties": false
+            },
+            "risicoGesignaleerd": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "gesignaleerdeCriteria": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "samenvatting": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "optiesHta": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "optiesBeheersacties": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "route": {
+          "type": "object",
+          "properties": {
+            "advies": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "htaNodig": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "beoordelaar": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "toelichting": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "additionalProperties": false
+            },
+            "htaNodig": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "beoordelaar": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "motivering": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "beoordeling": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "uitkomst": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "rapportdatum": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "samenvatting": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "triage": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "datumOverleg": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "deelnemers": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": "string"
+              }
+            },
+            "conclusie": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "voorstellen": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "titel": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "omschrijving": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "actiehouder": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "voorgesteldDoor": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "voorgesteldOp": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "besluitStatus": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "afspraakStatus": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "uitvoeringStatus": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "beheersmaatregelen": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "titel": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "omschrijving": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "actiehouder": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "voorgesteldDoor": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "voorgesteldOp": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "besluitStatus": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "besluitToelichting": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "zichtbaarExtern": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "eigenaar": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "afspraakStatus": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "afspraak": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "uitvoerenDoor": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "uitvoerenVoor": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "uitvoeringStatus": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "uitvoeringToelichting": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "uitvoeringGestartOp": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "uitvoeringAfgerondOp": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "gewijzigdOp": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "beheersmaatregelenExtern": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "titel": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "omschrijving": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "actiehouder": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "voorgesteldDoor": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "voorgesteldOp": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "besluitStatus": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "besluitToelichting": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "zichtbaarExtern": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "eigenaar": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "afspraakStatus": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "afspraak": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "uitvoerenDoor": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "uitvoerenVoor": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "uitvoeringStatus": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "uitvoeringToelichting": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "uitvoeringGestartOp": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "uitvoeringAfgerondOp": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "gewijzigdOp": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "procesafspraken": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "samenvatting": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "advies": {
+          "type": "object",
+          "properties": {
+            "uitkomst": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "samenvatting": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "voorwaarden": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "opgesteldOp": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "akkoord": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "definitief": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "definitiefOp": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "besluit": {
+          "type": "object",
+          "properties": {
+            "uitkomst": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "datum": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "toelichting": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "reviewrondes": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "onderwerp": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "processtap": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "volgorde": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "reviewers": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string"
+                }
+              },
+              "documenten": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string"
+                }
+              },
+              "deadline": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "status": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "gestartOp": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "conclusie": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "afgerondOp": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "secties": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "farma": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "oordeel": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "opmerkingen": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "fms": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "oordeel": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "opmerkingen": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "zn": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "oordeel": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "opmerkingen": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "patienten": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "oordeel": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "opmerkingen": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "ziekenhuizen": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "oordeel": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "opmerkingen": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "war": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "oordeel": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "opmerkingen": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "acp": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "oordeel": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "opmerkingen": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "reviewronde": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "nummer": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "onderwerp": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "processtap": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "volgorde": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "reviewers": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": "string"
+              }
+            },
+            "deadline": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "documenten": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": "string"
+              }
+            },
+            "conclusie": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "afgerondOp": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "secties": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "farma": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "oordeel": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "opmerkingen": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "fms": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "oordeel": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "opmerkingen": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "zn": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "oordeel": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "opmerkingen": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "patienten": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "oordeel": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "opmerkingen": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "ziekenhuizen": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "oordeel": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "opmerkingen": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "war": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "oordeel": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "opmerkingen": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "acp": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "oordeel": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "opmerkingen": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        "besluitvormingsrondes": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "besluitvraag": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "processtap": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "deadline": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "status": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "gestartOp": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "afgerondOp": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "besluitvormer": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "informeren": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string"
+                }
+              },
+              "raadplegen": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "partij": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "rol": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "besluit": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "besluitToelichting": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "standpunten": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "ronde": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "partij": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "rol": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "standpunt": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "toelichting": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "datum": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "extraStappen": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "naam": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "omschrijving": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "naProcesstap": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "uitvoerder": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "deadline": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "documenten": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string"
+                }
+              },
+              "status": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "resultaat": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "gestartOp": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "afgerondOp": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "bijlagen": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "object"
+                }
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    "overleg": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "berichten": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": {
+            "type": "object"
+          }
+        }
+      }
+    }
+  }
+}

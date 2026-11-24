@@ -1,0 +1,12 @@
+[
+  {
+    "key": "stofnaam",
+    "title": "Stofnaam",
+    "path": "doc:tsg.record.stofnaam",
+    "dataType": "text",
+    "fieldType": "single",
+    "matchType": "like",
+    "dropdownDataProvider": null,
+    "required": false
+  }
+]

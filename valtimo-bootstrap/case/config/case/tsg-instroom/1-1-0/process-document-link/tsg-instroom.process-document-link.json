@@ -1,0 +1,32 @@
+[
+  {
+    "processDefinitionKey": "tsg-instroom",
+    "canInitializeDocument": true,
+    "startableByUser": false
+  },
+  {
+    "processDefinitionKey": "tsg-beheersmaatregel-opvolgen",
+    "canInitializeDocument": false,
+    "startableByUser": true
+  },
+  {
+    "processDefinitionKey": "tsg-reviewronde",
+    "canInitializeDocument": false,
+    "startableByUser": true
+  },
+  {
+    "processDefinitionKey": "tsg-besluitvormingsronde",
+    "canInitializeDocument": false,
+    "startableByUser": true
+  },
+  {
+    "processDefinitionKey": "tsg-extra-processtap",
+    "canInitializeDocument": false,
+    "startableByUser": true
+  },
+  {
+    "processDefinitionKey": "tsg-toelatingsbesluit-registreren",
+    "canInitializeDocument": false,
+    "startableByUser": true
+  }
+]

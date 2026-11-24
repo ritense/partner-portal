@@ -1,0 +1,12 @@
+[
+  {
+    "activityId": "toelatingsbesluit-ontvangen",
+    "activityType": "bpmn:StartEvent:start",
+    "formDefinitionName": "Startformulier - Toelatingsbesluit registreren",
+    "viewModelEnabled": false,
+    "formDisplayType": "modal",
+    "formSize": "medium",
+    "subtitles": [],
+    "processLinkType": "form"
+  }
+]

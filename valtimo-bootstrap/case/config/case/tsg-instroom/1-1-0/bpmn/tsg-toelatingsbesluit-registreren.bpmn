@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="definitions-tsg-toelatingsbesluit-registreren" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Ritense" exporterVersion="1.0">
+  <bpmn:process id="tsg-toelatingsbesluit-registreren" name="Toelatingsbesluit minister (VWS) registreren" isExecutable="true" camunda:versionTag="CD:tsg-instroom:1.1.0" camunda:historyTimeToLive="180">
+    <bpmn:documentation>Registreert het besluit van de minister van VWS en laat het instroomproces doorlopen naar 'Instroom afgerond'.</bpmn:documentation>
+    <bpmn:startEvent id="toelatingsbesluit-ontvangen" name="Toelatingsbesluit ontvangen"><bpmn:outgoing>flow-toelatingsbesluit-ontvangen-toelatingsbesluit-doorgeven</bpmn:outgoing></bpmn:startEvent>
+    <bpmn:serviceTask id="toelatingsbesluit-doorgeven" name="Toelatingsbesluit doorgeven aan instroomproces" camunda:expression="${correlationService.sendCatchEventMessageToCase(&quot;toelatingsbesluit-vws-ontvangen&quot;, execution)}"><bpmn:incoming>flow-toelatingsbesluit-ontvangen-toelatingsbesluit-doorgeven</bpmn:incoming><bpmn:outgoing>flow-toelatingsbesluit-doorgeven-toelatingsbesluit-geregistreerd</bpmn:outgoing></bpmn:serviceTask>
+    <bpmn:endEvent id="toelatingsbesluit-geregistreerd" name="Toelatingsbesluit geregistreerd"><bpmn:incoming>flow-toelatingsbesluit-doorgeven-toelatingsbesluit-geregistreerd</bpmn:incoming></bpmn:endEvent>
+    <bpmn:sequenceFlow id="flow-toelatingsbesluit-ontvangen-toelatingsbesluit-doorgeven" sourceRef="toelatingsbesluit-ontvangen" targetRef="toelatingsbesluit-doorgeven"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="flow-toelatingsbesluit-doorgeven-toelatingsbesluit-geregistreerd" sourceRef="toelatingsbesluit-doorgeven" targetRef="toelatingsbesluit-geregistreerd"></bpmn:sequenceFlow>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="diagram-tsg-toelatingsbesluit-registreren">
+    <bpmndi:BPMNPlane id="plane-tsg-toelatingsbesluit-registreren" bpmnElement="tsg-toelatingsbesluit-registreren">
+      <bpmndi:BPMNShape id="toelatingsbesluit-ontvangen_di" bpmnElement="toelatingsbesluit-ontvangen"><dc:Bounds x="82.0" y="102.0" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="50.0" y="142.0" width="100" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="toelatingsbesluit-doorgeven_di" bpmnElement="toelatingsbesluit-doorgeven"><dc:Bounds x="220.0" y="80.0" width="110" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="toelatingsbesluit-geregistreerd_di" bpmnElement="toelatingsbesluit-geregistreerd"><dc:Bounds x="432.0" y="102.0" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="400.0" y="142.0" width="100" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="flow-toelatingsbesluit-ontvangen-toelatingsbesluit-doorgeven_di" bpmnElement="flow-toelatingsbesluit-ontvangen-toelatingsbesluit-doorgeven"><di:waypoint x="118.0" y="120.0" /><di:waypoint x="220.0" y="120.0" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow-toelatingsbesluit-doorgeven-toelatingsbesluit-geregistreerd_di" bpmnElement="flow-toelatingsbesluit-doorgeven-toelatingsbesluit-geregistreerd"><di:waypoint x="330.0" y="120.0" /><di:waypoint x="432.0" y="120.0" /></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

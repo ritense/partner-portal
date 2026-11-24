@@ -1,0 +1,92 @@
+[
+  {
+    "activityId": "reviewronde-toegevoegd",
+    "activityType": "bpmn:StartEvent:start",
+    "formDefinitionName": "Startformulier - Reviewronde toevoegen",
+    "viewModelEnabled": false,
+    "formDisplayType": "modal",
+    "formSize": "medium",
+    "subtitles": [],
+    "processLinkType": "form"
+  },
+  {
+    "activityId": "reviewronde-vaststellen",
+    "activityType": "bpmn:UserTask:create",
+    "formDefinitionName": "Taak - Reviewronde vaststellen",
+    "viewModelEnabled": false,
+    "formDisplayType": "modal",
+    "formSize": "large",
+    "subtitles": [],
+    "processLinkType": "form"
+  },
+  {
+    "activityId": "form-reviewronde-farma",
+    "activityType": "bpmn:UserTask:create",
+    "formDefinitionName": "tsg-instroom-reviewronde",
+    "viewModelEnabled": false,
+    "formDisplayType": "panel",
+    "formSize": "large",
+    "subtitles": [],
+    "processLinkType": "form"
+  },
+  {
+    "activityId": "form-reviewronde-fms",
+    "activityType": "bpmn:UserTask:create",
+    "formDefinitionName": "tsg-instroom-reviewronde",
+    "viewModelEnabled": false,
+    "formDisplayType": "panel",
+    "formSize": "large",
+    "subtitles": [],
+    "processLinkType": "form"
+  },
+  {
+    "activityId": "form-reviewronde-zn",
+    "activityType": "bpmn:UserTask:create",
+    "formDefinitionName": "tsg-instroom-reviewronde",
+    "viewModelEnabled": false,
+    "formDisplayType": "panel",
+    "formSize": "large",
+    "subtitles": [],
+    "processLinkType": "form"
+  },
+  {
+    "activityId": "form-reviewronde-patienten",
+    "activityType": "bpmn:UserTask:create",
+    "formDefinitionName": "tsg-instroom-reviewronde",
+    "viewModelEnabled": false,
+    "formDisplayType": "panel",
+    "formSize": "large",
+    "subtitles": [],
+    "processLinkType": "form"
+  },
+  {
+    "activityId": "form-reviewronde-ziekenhuizen",
+    "activityType": "bpmn:UserTask:create",
+    "formDefinitionName": "tsg-instroom-reviewronde",
+    "viewModelEnabled": false,
+    "formDisplayType": "panel",
+    "formSize": "large",
+    "subtitles": [],
+    "processLinkType": "form"
+  },
+  {
+    "activityId": "form-reviewronde-war",
+    "activityType": "bpmn:UserTask:create",
+    "formDefinitionName": "tsg-instroom-reviewronde",
+    "viewModelEnabled": false,
+    "formDisplayType": "panel",
+    "formSize": "large",
+    "subtitles": [],
+    "processLinkType": "form"
+  },
+  {
+    "activityId": "form-reviewronde-acp",
+    "activityType": "bpmn:UserTask:create",
+    "formDefinitionName": "tsg-instroom-reviewronde",
+    "viewModelEnabled": false,
+    "formDisplayType": "panel",
+    "formSize": "large",
+    "subtitles": [],
+    "processLinkType": "form"
+  }
+]

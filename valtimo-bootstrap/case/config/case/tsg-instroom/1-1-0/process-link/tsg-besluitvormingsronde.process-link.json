@@ -1,0 +1,32 @@
+[
+  {
+    "activityId": "besluitvormingsronde-toegevoegd",
+    "activityType": "bpmn:StartEvent:start",
+    "formDefinitionName": "Startformulier - Besluitvormingsronde toevoegen",
+    "viewModelEnabled": false,
+    "formDisplayType": "modal",
+    "formSize": "large",
+    "subtitles": [],
+    "processLinkType": "form"
+  },
+  {
+    "activityId": "standpunt-inbrengen",
+    "activityType": "bpmn:UserTask:create",
+    "formDefinitionName": "Taak - Standpunt inbrengen",
+    "viewModelEnabled": false,
+    "formDisplayType": "modal",
+    "formSize": "medium",
+    "subtitles": [],
+    "processLinkType": "form"
+  },
+  {
+    "activityId": "besluit-nemen",
+    "activityType": "bpmn:UserTask:create",
+    "formDefinitionName": "Taak - Besluit nemen",
+    "viewModelEnabled": false,
+    "formDisplayType": "modal",
+    "formSize": "large",
+    "subtitles": [],
+    "processLinkType": "form"
+  }
+]

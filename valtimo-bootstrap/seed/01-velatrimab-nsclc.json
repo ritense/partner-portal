@@ -1,12 +1,40 @@
 {
   "afgerondeTaken": [
     {
-      "taak": "aanvullendeVragen",
-      "door": "j.jansen@farmabv.nl",
+      "taak": "screening",
+      "door": "r.dekker@zinl.nl",
       "antwoorden": {
-        "antwoord": "De meerwaarde is onderbouwd met de tweede tussenanalyse van de fase 3-studie; de gevraagde subgroepanalyses zijn toegevoegd aan het dossier.",
-        "toelichting": "De volledige studierapportage volgt na de definitieve analyse.",
-        "redenVertraging": "De subgroepanalyses waren pas beschikbaar na de tweede tussenanalyse."
+        "tsg": {
+          "screening": {
+            "goRapidReview": "ja",
+            "toelichting": "Dossier compleet genoeg voor een rapid review.",
+            "datum": "{{vandaag-3}}"
+          },
+          "planning": {
+            "prognoseAdvies": "{{vandaag+120}}"
+          }
+        }
+      }
+    },
+    {
+      "taak": "check-directe-toelating",
+      "door": "r.dekker@zinl.nl",
+      "antwoorden": {
+        "tsg": {
+          "directeToelating": {
+            "oordeel": "nee",
+            "motivering": "Nieuw werkingsmechanisme en hoge verwachte budgetimpact."
+          },
+          "rapidReview": {
+            "partijen": [
+              "farma",
+              "fms",
+              "zn",
+              "ziekenhuizen"
+            ],
+            "deadline": "{{vandaag+10}}"
+          }
+        }
       }
     }
   ],
@@ -14,72 +42,26 @@
   "request": {
     "definition": "tsg-instroom",
     "caseDefinitionKey": "tsg-instroom",
-    "caseDefinitionVersionTag": "1.0.0",
+    "caseDefinitionVersionTag": "1.1.0",
     "content": {
-      "naam": "Velatrimab – niet-kleincellig longcarcinoom",
-      "soort": "Horizonscan",
-      "geneesmiddel": "Velatrimab",
-      "indicatie": "Niet-kleincellig longcarcinoom (NSCLC)",
-      "werkzameStof": "velatrimab",
-      "atcCode": "L01FX31",
-      "toedieningsvorm": "Concentraat voor oplossing voor infusie",
-      "sterkte": "20 mg/ml",
-      "aanvrager": "Farma BV",
-      "registratiehouder": "Farma BV",
-      "contactpersoon": "J. Jansen",
-      "ingediendOp": "2026-09-02",
-      "doelgroep": "Volwassenen met gemetastaseerd NSCLC na eerdere platinumbevattende chemotherapie",
-      "statusEma": "Positief CHMP-advies",
-      "verwachtBesluitEc": "2026-12-15",
-      "instroomroute": "Intramuraal",
-      "horizonScan": {"nummer": "HS-2026-0412"},
-      "rapidReview": {"planning": "Gepland, week 2 van 2027", "risicoprofiel": "2 van 3 delen ingediend", "adviesRoute": "Niet bekend", "betrokkenPartijen": ["Farma BV", "Beroepsvereniging Neurologie", "Zorgverzekeraars Nederland"]},
-      "kosten": {"aantalPatienten": "Ongeveer 1.200 per jaar", "budgetimpact": "Circa € 45 miljoen per jaar na drie jaar", "prijs": "Vertrouwelijk, zie prijsafspraak"},
-      "controlActions": [
-        {"actie": "Start- en stopcriteria opstellen", "eigenaar": "Beroepsvereniging Neurologie", "status": "Gepland", "deadline": "2027-02-28"},
-        {"actie": "Uitkomstenregistratie inrichten", "eigenaar": "Zorgverzekeraars Nederland", "status": "Gepland", "deadline": "2027-04-30"}
-      ],
-      "controlActionsIntern": [
-        {"actie": "Financieel arrangement verkennen", "eigenaar": "Zorginstituut Nederland", "status": "Lopend", "deadline": "2027-01-31"},
-        {"actie": "Onderhandelingsmandaat voorbereiden", "eigenaar": "Zorginstituut Nederland", "status": "Lopend", "deadline": "2027-01-15"}
-      ],
-      "startStatus": "beoordeling",
-      "participants": [
-        "j.jansen@farmabv.nl", "m.devries@neurologie.nl", "s.bakker@zn.nl"
-      ],
-      "betrokkenPartijen": [
-        { "naam": "Farma BV", "rol": "farmaceut" },
-        { "naam": "Beroepsvereniging Neurologie", "rol": "beroepsgroep" },
-        { "naam": "Zorgverzekeraars Nederland", "rol": "zorgverzekeraar" }
-      ],
-      "formConfig": { "sections": ["fms", "zn", "farma"], "taken": ["productinformatie", "stabiliteitsdata", "bijsluiter", "aanvullendeVragen", "startStopcriteria", "budgetimpact"] },
-      "deadlines": {
-        "productinformatie": -7,
-        "stabiliteitsdata": 10,
-        "bijsluiter": 17,
-        "aanvullendeVragen": -21,
-        "startStopcriteria": 14,
-        "budgetimpact": 21
-      },
-      "secties": {
-        "fms": {
-          "behandelaar": "m.devries@neurologie.nl",
-          "plaatsbepaling": "Tweedelijns, na platinumbevattende chemotherapie; niet als eerstelijnsbehandeling.",
-          "ervaring": "Beperkte praktijkervaring: drie centra behandelden patiënten binnen studieverband.",
-          "aandachtspunten": "Monitoring van immuungerelateerde bijwerkingen vraagt extra capaciteit."
+      "tsg": {
+        "bron": "handmatig",
+        "record": {
+          "stofnaam": "Velatrimab",
+          "merknaam": "Velatrix",
+          "hoofdindicatie": "Longkanker",
+          "indicatie": "Volwassenen met gemetastaseerd niet-kleincellig longcarcinoom na platinumbevattende chemotherapie",
+          "registratiehouder": "Farma BV",
+          "redenOpname": "nieuw-middel",
+          "registratieroute": "centraal",
+          "setting": "intramuraal",
+          "weesgeneesmiddel": "nee",
+          "verwachtAantalPatienten": 1200,
+          "kostenPerPatient": 37500,
+          "totaleKosten": 45000000,
+          "horizonscanId": "HS-2026-0412"
         },
-        "zn": {
-          "behandelaar": "s.bakker@zn.nl",
-          "plaatsbepaling": "Inkoop loopt via het add-on geneesmiddelenkader.",
-          "uitvoerbaarheid": "Uitvoerbaar mits de uitkomstenregistratie vóór instroom is ingericht.",
-          "aandachtspunten": "Gefaseerde instroom heeft de voorkeur gezien de budgetimpact."
-        },
-        "farma": {
-          "behandelaar": "j.jansen@farmabv.nl",
-          "plaatsbepaling": "Geregistreerd voor gemetastaseerd NSCLC na platinumfalen.",
-          "levering": "Leveringszekerheid is geborgd; productiecapaciteit dekt 1.800 patiënten per jaar.",
-          "aandachtspunten": "Prijsstelling en kortingsafspraken zijn bedrijfsvertrouwelijk."
-        }
+        "participants": []
       }
     }
   }

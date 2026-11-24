@@ -31,24 +31,29 @@ data class FormBundle(
     val forms: Map<String, JsonNode>,
 ) {
     companion object {
-        private val root = Path.of("..", "valtimo-bootstrap/case/config/case/tsg-instroom/1-0-0")
+        /** The case's one version directory: the bundle is built elsewhere and copied in whole. */
+        private val root: Path =
+            Files.list(Path.of("..", "valtimo-bootstrap/case/config/case/tsg-instroom")).use { versions ->
+                versions.toList().single()
+            }
 
         fun shipped(): FormBundle {
             val mapper = jacksonObjectMapper()
+            // Every process of the case, not just the main one: a form task in a side process (the
+            // reviewronde) opens a form tab just the same.
+            fun each(dir: String) = Files.list(root.resolve(dir)).use { files -> files.toList().sorted().map(Files::readString) }
             return FormBundle(
                 schema =
                     mapper.readTree(
                         Files.readString(root.resolve("document/definition/tsg-instroom.schema.document-definition.json")),
                     ),
                 formTaskIds =
-                    Regex("""<bpmn:userTask id="(form-[^"]+)"""")
-                        .findAll(Files.readString(root.resolve("bpmn/tsg-instroom.bpmn")))
-                        .map { it.groupValues[1] }
+                    each("bpmn")
+                        .flatMap { bpmn -> Regex("""<bpmn:userTask id="(form-[^"]+)"""").findAll(bpmn).map { it.groupValues[1] } }
                         .toSet(),
                 links =
-                    mapper
-                        .readTree(Files.readString(root.resolve("process-link/tsg-instroom.process-link.json")))
-                        .toList()
+                    each("process-link")
+                        .flatMap { mapper.readTree(it).toList() }
                         .associate { it.path("activityId").asString() to it.path("formDefinitionName").asString() },
                 forms =
                     Files.list(root.resolve("form")).use { files ->

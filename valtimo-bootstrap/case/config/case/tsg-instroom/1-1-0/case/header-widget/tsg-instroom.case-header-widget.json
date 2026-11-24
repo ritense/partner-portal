@@ -1,0 +1,102 @@
+{
+  "type": "fields",
+  "highContrast": false,
+  "properties": {
+    "columns": [
+      [
+        {
+          "key": "kenmerk",
+          "title": "Kenmerk",
+          "value": "case:sequence",
+          "sortable": false,
+          "displayProperties": {
+            "type": "text"
+          }
+        },
+        {
+          "key": "stofnaam",
+          "title": "Werkzame stof",
+          "value": "doc:tsg.record.stofnaam",
+          "sortable": false,
+          "displayProperties": {
+            "type": "text"
+          }
+        },
+        {
+          "key": "merknaam",
+          "title": "Merknaam",
+          "value": "doc:tsg.record.merknaam",
+          "sortable": false,
+          "displayProperties": {
+            "type": "text",
+            "hideWhenEmpty": true
+          }
+        },
+        {
+          "key": "hoofdindicatie",
+          "title": "Hoofdindicatie",
+          "value": "doc:tsg.record.hoofdindicatie",
+          "sortable": false,
+          "displayProperties": {
+            "type": "text",
+            "hideWhenEmpty": true
+          }
+        }
+      ],
+      [
+        {
+          "key": "registratiehouder",
+          "title": "Fabrikant",
+          "value": "doc:tsg.record.registratiehouder",
+          "sortable": false,
+          "displayProperties": {
+            "type": "text"
+          }
+        },
+        {
+          "key": "setting",
+          "title": "Bekostigingskader",
+          "value": "doc:tsg.record.setting",
+          "sortable": false,
+          "displayProperties": {
+            "type": "enum",
+            "values": {
+              "intramuraal": "Intramuraal (MSZ)",
+              "extramuraal": "Extramuraal (GVS)"
+            }
+          }
+        },
+        {
+          "key": "prognose",
+          "title": "Prognose advies",
+          "value": "doc:tsg.planning.prognoseAdvies",
+          "sortable": false,
+          "displayProperties": {
+            "type": "date",
+            "hideWhenEmpty": true,
+            "format": "DD-MM-YYYY"
+          }
+        },
+        {
+          "key": "behandelaar",
+          "title": "Behandelaar",
+          "value": "case:assigneeFullName",
+          "sortable": false,
+          "displayProperties": {
+            "type": "text",
+            "hideWhenEmpty": true
+          }
+        },
+        {
+          "key": "aangemaakt",
+          "title": "Aangemaakt op",
+          "value": "case:createdOn",
+          "sortable": false,
+          "displayProperties": {
+            "type": "date"
+          }
+        }
+      ]
+    ]
+  }
+}
