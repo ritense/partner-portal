@@ -1016,6 +1016,81 @@
       ]
     },
     {
+      "username": "h.mulder@ziekenhuizen.test",
+      "email": "h.mulder@ziekenhuizen.test",
+      "firstName": "Hans",
+      "lastName": "Mulder",
+      "emailVerified": true,
+      "enabled": true,
+      "attributes": {
+        "organisatie": [
+          "Inkooporganisaties (ziekenhuizen)"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "demo",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "ROLE_EXTERNAL_PARTNER",
+        "ROLE_USER",
+        "default-roles-valtimo"
+      ]
+    },
+    {
+      "username": "w.hendriks@war.test",
+      "email": "w.hendriks@war.test",
+      "firstName": "Wim",
+      "lastName": "Hendriks",
+      "emailVerified": true,
+      "enabled": true,
+      "attributes": {
+        "organisatie": [
+          "Wetenschappelijke Adviesraad (WAR)"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "demo",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "ROLE_EXTERNAL_PARTNER",
+        "ROLE_USER",
+        "default-roles-valtimo"
+      ]
+    },
+    {
+      "username": "a.kok@acp.test",
+      "email": "a.kok@acp.test",
+      "firstName": "Anouk",
+      "lastName": "Kok",
+      "emailVerified": true,
+      "enabled": true,
+      "attributes": {
+        "organisatie": [
+          "Adviescommissie Pakket (ACP)"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "demo",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "ROLE_EXTERNAL_PARTNER",
+        "ROLE_USER",
+        "default-roles-valtimo"
+      ]
+    },
+    {
       "username": "r.dekker@zinl.nl",
       "email": "r.dekker@zinl.nl",
       "firstName": "Ruben",

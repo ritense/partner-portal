@@ -2,5 +2,8 @@
   { "key": "farma", "title": "Farma BV", "members": ["j.jansen@farmabv.nl"] },
   { "key": "fms", "title": "Beroepsvereniging Neurologie", "members": ["m.devries@neurologie.nl"] },
   { "key": "zn", "title": "Zorgverzekeraars Nederland", "members": ["s.bakker@zn.nl"] },
-  { "key": "patienten", "title": "Patiëntenvereniging Hoofdpijn", "members": ["p.willems@hoofdpijnvereniging.nl"] }
+  { "key": "patienten", "title": "Patiëntenvereniging Hoofdpijn", "members": ["p.willems@hoofdpijnvereniging.nl"] },
+  { "key": "ziekenhuizen", "title": "Inkooporganisaties (ziekenhuizen)", "members": ["h.mulder@ziekenhuizen.test"] },
+  { "key": "war", "title": "Wetenschappelijke Adviesraad (WAR)", "members": ["w.hendriks@war.test"] },
+  { "key": "acp", "title": "Adviescommissie Pakket (ACP)", "members": ["a.kok@acp.test"] }
 ]

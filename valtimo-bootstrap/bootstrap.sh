@@ -344,6 +344,24 @@ kc_create "the coordinator persona" "$KEYCLOAK/admin/realms/valtimo/users" \
     "attributes":{"organisatie":["Zorginstituut Nederland"]},
     "credentials":[{"type":"password","value":"demo","temporary":false}]}'
 
+# The partners the TSG case adds to the first four. realm.json has them too, but an existing
+# Keycloak never re-imports it.
+kc_create "the ziekenhuizen persona" "$KEYCLOAK/admin/realms/valtimo/users" \
+  '{"username":"h.mulder@ziekenhuizen.test","email":"h.mulder@ziekenhuizen.test","firstName":"Hans",
+    "lastName":"Mulder","enabled":true,"emailVerified":true,
+    "attributes":{"organisatie":["Inkooporganisaties (ziekenhuizen)"]},
+    "credentials":[{"type":"password","value":"demo","temporary":false}]}'
+kc_create "the war persona" "$KEYCLOAK/admin/realms/valtimo/users" \
+  '{"username":"w.hendriks@war.test","email":"w.hendriks@war.test","firstName":"Wim",
+    "lastName":"Hendriks","enabled":true,"emailVerified":true,
+    "attributes":{"organisatie":["Wetenschappelijke Adviesraad (WAR)"]},
+    "credentials":[{"type":"password","value":"demo","temporary":false}]}'
+kc_create "the acp persona" "$KEYCLOAK/admin/realms/valtimo/users" \
+  '{"username":"a.kok@acp.test","email":"a.kok@acp.test","firstName":"Anouk",
+    "lastName":"Kok","enabled":true,"emailVerified":true,
+    "attributes":{"organisatie":["Adviescommissie Pakket (ACP)"]},
+    "credentials":[{"type":"password","value":"demo","temporary":false}]}'
+
 # The portal reads a coordinator's role off the ID token, because that is the only token it holds
 # as claims: it makes no userinfo call. Keycloak's stock `realm roles` mapper writes
 # realm_access.roles into the *access* token alone, so the portal's own client needs a second
@@ -367,7 +385,7 @@ for u in json.load(sys.stdin):
     print(u["id"], u["username"])' \
   | while read -r uid username; do
       case "$username" in
-        *@farmabv.nl|*@neurologie.nl|*@zn.nl|*@hoofdpijnvereniging.nl)
+        *@farmabv.nl|*@neurologie.nl|*@zn.nl|*@hoofdpijnvereniging.nl|*@ziekenhuizen.test|*@war.test|*@acp.test)
           portal_role=$ROLE_EXTERNAL_PARTNER_JSON ;;
         *@zinl.nl)
           portal_role=$ROLE_ZIN_COORDINATOR_JSON ;;
@@ -523,11 +541,20 @@ for f in seed/*.json; do
   key=${base#*-}                    # velatrimab-nsclc
   echo "   $base"
   python3 - "$f" "$seed_done" > "$seed_body" <<'PY'
-import datetime, json, sys
-seed = json.load(open(sys.argv[1]))
+import datetime, json, re, sys
+today = datetime.date.today()
+# "{{vandaag+10}}" anywhere in a seed, a completed task's answers included, is a date that many
+# days from today, so a deadline a seed sets through a task form does not go stale either.
+def dated(node):
+    if isinstance(node, dict):
+        return {k: dated(v) for k, v in node.items()}
+    if isinstance(node, list):
+        return [dated(v) for v in node]
+    m = re.fullmatch(r"\{\{vandaag([+-]\d+)?\}\}", node) if isinstance(node, str) else None
+    return (today + datetime.timedelta(days=int(m.group(1) or 0))).isoformat() + "T00:00:00Z" if m else node
+seed = dated(json.load(open(sys.argv[1])))
 json.dump(seed.pop("afgerondeTaken", []), open(sys.argv[2], "w"))
 deadlines = seed["request"]["content"].get("deadlines", {})
-today = datetime.date.today()
 for task, value in deadlines.items():
     if isinstance(value, int):
         deadlines[task] = (today + datetime.timedelta(days=value)).isoformat()
@@ -570,7 +597,9 @@ def call(method, path, body=None):
     return json.loads(raw) if raw else None
 payload = tok.split(".")[1]
 sub = json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))["sub"]
-tasks = call("GET", "/api/v2/task?filter=TEAM&size=200")["content"]
+# A partner's task is offered to their team; a coordinator's to their role, which only OPEN lists,
+# or already to them (the case assigns its next tasks to whoever worked the last one), which MINE lists.
+tasks = [t for f in ("TEAM", "OPEN", "MINE") for t in call("GET", f"/api/v2/task?filter={f}&size=200")["content"]]
 task = next((t for t in tasks if t.get("taskDefinitionKey") == entry["taak"]
              and t.get("businessKey") == entry["doc"]), None)
 if task is None:

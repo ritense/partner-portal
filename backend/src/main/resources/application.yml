@@ -88,22 +88,21 @@ partnerportal:
         # The keys of the list columns configured in Valtimo's case-list config. The PP renders
         # whatever those columns contain; these names are the only coupling between the two.
         #
-        # Overridable one by one, because a bundle names its own columns and the defaults below
-        # are this repository's. The TSG 0.0.3 bundle spells the same four values `stofnaam`,
-        # `kenmerk`, `aangemaakt` and `gewijzigd`, and has no counterpart for `soort` at all.
+        # Overridable one by one, because a bundle names its own columns. The defaults below are
+        # the TSG bundle's (valtimo-bootstrap/case), which has no counterpart for `soort` at all.
         #
         # A column a bundle does not have is empty rather than fatal — except `created-on`, which
         # both the zaaknummer's year and the `bijgewerkt` fallback need, and whose absence throws
         # and takes the whole Dossiers list with it. One mapping serves every case the portal
         # lists, so a definition with cases from two bundles cannot be satisfied by any setting.
         columns:
-            naam: ${PP_CASE_COLUMN_NAAM:naam}
-            sequence: ${PP_CASE_COLUMN_SEQUENCE:sequence}
+            naam: ${PP_CASE_COLUMN_NAAM:stofnaam}
+            sequence: ${PP_CASE_COLUMN_SEQUENCE:kenmerk}
             soort: ${PP_CASE_COLUMN_SOORT:soort}
             status: ${PP_CASE_COLUMN_STATUS:status}
-            created-on: ${PP_CASE_COLUMN_CREATED_ON:created-on}
-            modified-on: ${PP_CASE_COLUMN_MODIFIED_ON:modified-on}
-            # Carries the `$.participants` array the Betrokken line names. A list column is the
+            created-on: ${PP_CASE_COLUMN_CREATED_ON:aangemaakt}
+            modified-on: ${PP_CASE_COLUMN_MODIFIED_ON:gewijzigd}
+            # Carries the `$.tsg.participants` array the Betrokken line names. A list column is the
             # only way to get at it: a document's content is absent from every other Valtimo
             # REST representation, and the column really does come back as a JSON array.
             participants: ${PP_CASE_COLUMN_PARTICIPANTS:participants}
@@ -155,6 +154,12 @@ partnerportal:
             { organisation: "Zorgverzekeraars Nederland", role: "zorgverzekeraars", name: "S. Bakker" }
         "[p.willems@hoofdpijnvereniging.nl]":
             { organisation: "Patiëntenvereniging Hoofdpijn", role: "patiëntenorganisatie", name: "P. Willems" }
+        "[h.mulder@ziekenhuizen.test]":
+            { organisation: "Inkooporganisaties (ziekenhuizen)", role: "inkooporganisatie", name: "H. Mulder" }
+        "[w.hendriks@war.test]":
+            { organisation: "Wetenschappelijke Adviesraad (WAR)", role: "adviesraad", name: "W. Hendriks" }
+        "[a.kok@acp.test]":
+            { organisation: "Adviescommissie Pakket (ACP)", role: "adviescommissie", name: "A. Kok" }
         # Not on any case's `$.participants` — a coordinator sees every case of the definition
         # through their role instead, so this entry only ever names them, in the presence bar and
         # in a gereedmelding. The `Betrokken:` line is unaffected: it reads the document.
