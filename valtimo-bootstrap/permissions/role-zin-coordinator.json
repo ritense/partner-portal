@@ -20,5 +20,7 @@
   { "resourceType": "com.ritense.team.domain.Team",
     "actions": ["view", "view_list", "assign"], "conditions": [] },
   { "resourceType": "com.ritense.valtimo.operaton.domain.OperatonExecution",
-    "actions": ["create"], "conditions": [] }
+    "actions": ["create"], "conditions": [] },
+  { "resourceType": "com.ritense.dashboard.domain.Dashboard",
+    "actions": ["view", "view_list"], "conditions": [] }
 ]

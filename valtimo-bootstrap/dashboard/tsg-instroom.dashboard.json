@@ -1,0 +1,219 @@
+{
+  "key": "tsg_instroom",
+  "title": "TSG-instroom",
+  "order": 0,
+  "description": "Instroom van geneesmiddelen: waar de dossiers staan en waar risico's zitten",
+  "widgetConfigurations": [
+    {
+      "key": "lopend",
+      "title": "Lopende dossiers",
+      "dataSourceKey": "case-count",
+      "dataSourceProperties": {
+        "documentDefinition": "tsg-instroom",
+        "queryConditions": [
+          {
+            "queryPath": "case:internalStatus",
+            "queryOperator": "!=",
+            "queryValue": "afgerond"
+          }
+        ]
+      },
+      "displayType": "number",
+      "displayTypeProperties": {
+        "title": "Lopende dossiers",
+        "subtitle": "Nog niet afgerond",
+        "label": "dossiers"
+      },
+      "url": "/cases/tsg-instroom"
+    },
+    {
+      "key": "wacht-op-partijen",
+      "title": "Wachten op partijen",
+      "dataSourceKey": "case-count",
+      "dataSourceProperties": {
+        "documentDefinition": "tsg-instroom",
+        "queryConditions": [
+          {
+            "queryPath": "case:internalStatus",
+            "queryOperator": "==",
+            "queryValue": "rapid-review-inbreng"
+          }
+        ]
+      },
+      "displayType": "number",
+      "displayTypeProperties": {
+        "title": "Wachten op partijen",
+        "subtitle": "Inbreng rapid review",
+        "label": "dossiers",
+        "useKPI": true,
+        "lowSeverityThreshold": 2,
+        "mediumSeverityThreshold": 3,
+        "highSeverityThreshold": 5
+      },
+      "url": "/cases/tsg-instroom"
+    },
+    {
+      "key": "open-taken",
+      "title": "Open taken",
+      "dataSourceKey": "task-count",
+      "dataSourceProperties": {
+        "caseDefinitionName": "tsg-instroom"
+      },
+      "displayType": "number",
+      "displayTypeProperties": {
+        "title": "Open taken",
+        "subtitle": "Alle open taken in TSG-instroom",
+        "label": "taken"
+      },
+      "url": "/tasks"
+    },
+    {
+      "key": "rapid-review",
+      "title": "Met rapid review",
+      "dataSourceKey": "case-count",
+      "dataSourceProperties": {
+        "documentDefinition": "tsg-instroom",
+        "queryConditions": [
+          {
+            "queryPath": "doc:tsg.screening.goRapidReview",
+            "queryOperator": "==",
+            "queryValue": "ja"
+          }
+        ]
+      },
+      "displayType": "gauge",
+      "displayTypeProperties": {
+        "title": "Met rapid review",
+        "subtitle": "Aandeel dossiers met een go voor rapid review",
+        "label": "dossiers"
+      },
+      "url": "/cases/tsg-instroom"
+    },
+    {
+      "key": "per-fase",
+      "title": "Dossiers per fase",
+      "dataSourceKey": "case-group-by",
+      "dataSourceProperties": {
+        "documentDefinition": "tsg-instroom",
+        "path": "case:internalStatus",
+        "enum": {
+          "nieuw": "Nieuw",
+          "screening": "Screening",
+          "wachten-op-informatie": "Wachten op informatie fabrikant",
+          "check-directe-toelating": "Check directe toelating",
+          "rapid-review-inbreng": "Wachten op inbreng partijen",
+          "wachten-op-reviewer": "Wachten op input reviewer",
+          "rapid-review-analyse": "Rapid review-analyse",
+          "rapid-review-rapport": "Rapid review-rapport",
+          "beoordeling-en-beheersacties": "Beoordeling en beheersacties",
+          "toelatingsadvies": "Toelatingsadvies",
+          "wachten-op-besluit-vws": "Wachten op besluit minister (VWS)",
+          "afgerond": "Afgerond"
+        }
+      },
+      "displayType": "donut",
+      "displayTypeProperties": {
+        "title": "Dossiers per fase",
+        "subtitle": "Interne status",
+        "label": "dossiers"
+      },
+      "url": "/cases/tsg-instroom"
+    },
+    {
+      "key": "risicos",
+      "title": "Gesignaleerde risico's",
+      "dataSourceKey": "case-counts",
+      "dataSourceProperties": {
+        "documentDefinition": "tsg-instroom",
+        "queryItems": [
+          {
+            "label": "Kosten",
+            "queryConditions": [
+              {
+                "queryPath": "doc:tsg.risicoprofiel.criteria.kosten.gesignaleerd",
+                "queryOperator": "==",
+                "queryValue": "ja"
+              }
+            ]
+          },
+          {
+            "label": "Effectiviteit",
+            "queryConditions": [
+              {
+                "queryPath": "doc:tsg.risicoprofiel.criteria.effectiviteit.gesignaleerd",
+                "queryOperator": "==",
+                "queryValue": "ja"
+              }
+            ]
+          },
+          {
+            "label": "Gepast gebruik",
+            "queryConditions": [
+              {
+                "queryPath": "doc:tsg.risicoprofiel.criteria.gepastGebruik.gesignaleerd",
+                "queryOperator": "==",
+                "queryValue": "ja"
+              }
+            ]
+          },
+          {
+            "label": "Marktaspecten",
+            "queryConditions": [
+              {
+                "queryPath": "doc:tsg.risicoprofiel.criteria.marktaspecten.gesignaleerd",
+                "queryOperator": "==",
+                "queryValue": "ja"
+              }
+            ]
+          }
+        ]
+      },
+      "displayType": "meter",
+      "displayTypeProperties": {
+        "title": "Gesignaleerde risico's",
+        "subtitle": "Dossiers met een risico in het risicoprofiel",
+        "label": "dossiers"
+      },
+      "url": "/cases/tsg-instroom"
+    },
+    {
+      "key": "bekostiging",
+      "title": "Per bekostigingskader",
+      "dataSourceKey": "case-group-by",
+      "dataSourceProperties": {
+        "documentDefinition": "tsg-instroom",
+        "path": "doc:tsg.record.setting",
+        "enum": {
+          "intramuraal": "Intramuraal (MSZ)",
+          "extramuraal": "Extramuraal (GVS)"
+        }
+      },
+      "displayType": "bar-chart",
+      "displayTypeProperties": {
+        "title": "Per bekostigingskader",
+        "label": "dossiers"
+      },
+      "url": "/cases/tsg-instroom"
+    },
+    {
+      "key": "beoordelaar",
+      "title": "Per beoordelaar",
+      "dataSourceKey": "case-group-by",
+      "dataSourceProperties": {
+        "documentDefinition": "tsg-instroom",
+        "path": "doc:tsg.route.beoordelaar",
+        "enum": {
+          "ZIN": "Zorginstituut Nederland (ZIN)",
+          "ZN": "Zorgverzekeraars Nederland (ZN)"
+        }
+      },
+      "displayType": "donut",
+      "displayTypeProperties": {
+        "title": "Per beoordelaar",
+        "subtitle": "Aanvullende beoordeling",
+        "label": "dossiers"
+      },
+      "url": "/cases/tsg-instroom"
+    }
+  ]
+}

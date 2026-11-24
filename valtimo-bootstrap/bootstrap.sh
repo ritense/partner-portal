@@ -397,14 +397,15 @@ for u in json.load(sys.stdin):
       echo "   $username"
     done
 
-# 3c. Team management for the admin.
+# 3c. Team management and case widgets for the admin.
 #
 #     The image's default PBAC (config/pbac/all.permission.json) gives ROLE_ADMIN no rows on
-#     Team at all, so even the admin gets 403 on POST /api/v1/team. ROLE_ADMIN's rows are a full
+#     Team at all, so even the admin gets 403 on POST /api/v1/team. Nor on CaseWidgetTabWidget:
+#     the admin sees a case's widget tabs but every widget on them answers 403. ROLE_ADMIN's rows are a full
 #     replace like any role's, so read them, append what is missing and write the whole set back
 #     — and only when something was missing, so a re-run changes nothing. The shape is checked
 #     before writing: a PUT of anything unexpected would strip the admin of its permissions.
-echo "→ ensuring team management for ROLE_ADMIN"
+echo "→ ensuring team management and case widgets for ROLE_ADMIN"
 api "$VALTIMO/api/management/v1/roles/ROLE_ADMIN/permissions" > /tmp/$KEY.admin-permissions.json
 python3 - /tmp/$KEY.admin-permissions.json <<'PY'
 import json, sys
@@ -413,13 +414,17 @@ rows = json.load(open(path))
 if not isinstance(rows, list) or not rows or not all(
         isinstance(r, dict) and "resourceType" in r and r.get("actions") for r in rows):
     sys.exit("   unexpected ROLE_ADMIN permission format, not touching it: %s" % json.dumps(rows)[:200])
-team = "com.ritense.team.domain.Team"
-have = {a for r in rows if r["resourceType"] == team for a in r["actions"]}
-missing = [a for a in ("view", "view_list", "create", "modify", "delete", "assign") if a not in have]
-if missing:
-    rows.append({"resourceType": team, "actions": missing, "conditions": []})
-json.dump(rows if missing else None, open(path, "w"))
-print("   adding %s" % ", ".join(missing) if missing else "   already in place")
+wanted = {"com.ritense.team.domain.Team": ("view", "view_list", "create", "modify", "delete", "assign"),
+          "com.ritense.case_.domain.tab.CaseWidgetTabWidget": ("view",)}
+added = []
+for resource, actions in wanted.items():
+    have = {a for r in rows if r["resourceType"] == resource and not r.get("conditions") for a in r["actions"]}
+    missing = [a for a in actions if a not in have]
+    if missing:
+        rows.append({"resourceType": resource, "actions": missing, "conditions": []})
+        added.append("%s %s" % (resource.rsplit(".", 1)[1], ", ".join(missing)))
+json.dump(rows if added else None, open(path, "w"))
+print("   adding %s" % "; ".join(added) if added else "   already in place")
 PY
 if [ "$(cat /tmp/$KEY.admin-permissions.json)" != "null" ]; then
   api -X PUT -H 'Content-Type: application/json' \
@@ -468,6 +473,39 @@ for t in json.load(open(teams_file)):
                 sys.exit("   could not add %s to team %s (HTTP %s)" % (username, t["key"], status))
     print("   %s (%s): %s" % (t["key"], t["title"], ", ".join(t["members"])))
 PY
+
+# 3e. Dashboards, from dashboard/*.dashboard.json (Valtimo's own dashboard deploy format). The
+#     stock image reads no classpath of ours, so they go in through the management API instead:
+#     a dashboard's key is derived from its title, and a re-run replaces it whole rather than
+#     patching widget by widget.
+echo "→ ensuring the dashboards"
+for f in dashboard/*.dashboard.json; do
+  [ -e "$f" ] || continue
+  python3 - "$f" "$VALTIMO" "$ADMIN" <<'PY'
+import json, sys, urllib.error, urllib.request
+spec, valtimo, tok = json.load(open(sys.argv[1])), sys.argv[2], sys.argv[3]
+def call(method, path, body=None):
+    req = urllib.request.Request(valtimo + "/api/management/v1/dashboard" + path, method=method,
+        data=None if body is None else json.dumps(body).encode(),
+        headers={"Authorization": "Bearer " + tok, "Content-Type": "application/json"})
+    try:
+        raw = urllib.request.urlopen(req).read()
+        return 200, json.loads(raw) if raw else None
+    except urllib.error.HTTPError as e:
+        return e.code, e.read().decode()[:300]
+if call("GET", "/" + spec["key"])[0] == 200:
+    call("DELETE", "/" + spec["key"])
+code, made = call("POST", "", {"title": spec["title"], "description": spec.get("description", "")})
+if code != 200 or made["key"] != spec["key"]:
+    sys.exit("   could not create dashboard %s: %s %s" % (spec["key"], code, made))
+for w in spec["widgetConfigurations"]:
+    body = {k: w[k] for k in ("title", "dataSourceKey", "dataSourceProperties", "displayType", "displayTypeProperties", "url") if k in w}
+    code, answer = call("POST", "/%s/widget-configuration" % spec["key"], body)
+    if code != 200:
+        sys.exit("   could not add widget %s to %s: %s %s" % (w["key"], spec["key"], code, answer))
+print("   %s (%d widgets)" % (spec["title"], len(spec["widgetConfigurations"])))
+PY
+done
 
 # 4. Reset: delete any documents already seeded for this case definition, so re-running this
 #    script (the demo reset) always ends on the same four cases instead of accumulating more
