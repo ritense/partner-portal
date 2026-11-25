@@ -101,8 +101,8 @@ partnerportal:
             sequence: ${PP_CASE_COLUMN_SEQUENCE:sequence}
             soort: ${PP_CASE_COLUMN_SOORT:soort}
             status: ${PP_CASE_COLUMN_STATUS:status}
-            created-on: ${PP_CASE_COLUMN_CREATED_ON:created-on}
-            modified-on: ${PP_CASE_COLUMN_MODIFIED_ON:modified-on}
+            created-on: ${PP_CASE_COLUMN_CREATED_ON:createdOn}
+            modified-on: ${PP_CASE_COLUMN_MODIFIED_ON:modifiedOn}
             # Carries the `$.participants` array the Betrokken line names. A list column is the
             # only way to get at it: a document's content is absent from every other Valtimo
             # REST representation, and the column really does come back as a JSON array.
