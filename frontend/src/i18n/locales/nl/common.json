@@ -62,6 +62,7 @@
       "empty": "Er is in dit onderdeel nog niets ingericht.",
       "unsupported": "Dit onderdeel kan het Partnerportaal (nog) niet tonen.",
       "unreadable": "Dit onderdeel kon niet worden gelezen.",
+      "failed": "Dit onderdeel kon niet worden geladen.",
       "yes": "Ja",
       "no": "Nee",
       "invalidValue": "Ongeldige waarde",

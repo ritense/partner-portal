@@ -28,6 +28,7 @@ import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.springframework.http.HttpStatus
 import org.springframework.web.client.HttpClientErrorException
+import org.springframework.web.client.HttpServerErrorException
 import tools.jackson.databind.ObjectMapper
 
 class CaseWidgetServiceTest {
@@ -104,5 +105,54 @@ class CaseWidgetServiceTest {
             .thenThrow(HttpClientErrorException(HttpStatus.FORBIDDEN))
 
         shouldThrow<CaseNotFoundException> { service.widgetTab("doc-x", "gegevens") }
+    }
+
+    private val twoWidgetTab =
+        mapper.readTree(
+            """
+            {
+              "key": "gegevens",
+              "widgets": [
+                { "type": "metroline", "key": "voortgang", "title": "Voortgang", "width": 4,
+                  "properties": { "orientation": "HORIZONTAL", "mode": "ZAAKSTATUS" } },
+                { "type": "fields", "key": "geneesmiddel", "title": "Geneesmiddel", "width": 2,
+                  "properties": { "columns": [] } }
+              ]
+            }
+            """.trimIndent(),
+        )
+
+    @Test
+    fun `marks only the widget whose data Valtimo failed on with a 5xx`() {
+        whenever(valtimo.widgetTabConfig("doc-1", "gegevens")).thenReturn(twoWidgetTab)
+        whenever(valtimo.widgetData("doc-1", "gegevens", "voortgang"))
+            .thenThrow(HttpServerErrorException(HttpStatus.INTERNAL_SERVER_ERROR))
+        whenever(valtimo.widgetData("doc-1", "gegevens", "geneesmiddel"))
+            .thenReturn(mapper.readTree("""{ "naam": "Velatrimab" }"""))
+
+        val (failed, intact) = service.widgetTab("doc-1", "gegevens").widgets
+
+        failed.dataError shouldBe true
+        failed.data shouldBe "null"
+        intact.dataError shouldBe null
+        mapper.readTree(intact.data).path("naam").asString() shouldBe "Velatrimab"
+    }
+
+    @Test
+    fun `maps a Valtimo 403 on widget data to a neutral not-found`() {
+        whenever(valtimo.widgetTabConfig("doc-1", "gegevens")).thenReturn(twoWidgetTab)
+        whenever(valtimo.widgetData("doc-1", "gegevens", "voortgang"))
+            .thenThrow(HttpClientErrorException(HttpStatus.FORBIDDEN))
+
+        shouldThrow<CaseNotFoundException> { service.widgetTab("doc-1", "gegevens") }
+    }
+
+    @Test
+    fun `maps a Valtimo 404 on widget data to a neutral not-found`() {
+        whenever(valtimo.widgetTabConfig("doc-1", "gegevens")).thenReturn(twoWidgetTab)
+        whenever(valtimo.widgetData("doc-1", "gegevens", "voortgang"))
+            .thenThrow(HttpClientErrorException(HttpStatus.NOT_FOUND))
+
+        shouldThrow<CaseNotFoundException> { service.widgetTab("doc-1", "gegevens") }
     }
 }

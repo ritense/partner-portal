@@ -62,6 +62,14 @@ export function CaseWidget({caseId, widget}: {caseId: string; widget: CaseWidget
         )
     }
 
+    if (widget.dataError) {
+        return (
+            <WidgetCard widget={widget}>
+                <p className="widget-card__notice">{t('caseDetail.widgets.failed')}</p>
+            </WidgetCard>
+        )
+    }
+
     if (!SUPPORTED.has(widget.widgetType)) {
         return (
             <WidgetCard widget={widget}>
