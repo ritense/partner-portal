@@ -26,8 +26,10 @@ import {TasksTab} from '@/pages/case-detail/TasksTab'
 import type {DisplayProperties} from '@/pages/case-detail/widgets/formatValue'
 import {HighlightWidget} from '@/pages/case-detail/widgets/HighlightWidget'
 import {highlightValue} from '@/pages/case-detail/widgets/highlight'
+import {MetrolineWidget} from '@/pages/case-detail/widgets/MetrolineWidget'
+import {asMetrolineConfig, asMetrolineItems, metrolineSteps} from '@/pages/case-detail/widgets/metroline'
 
-const SUPPORTED = new Set(['fields', 'table', 'collection', 'text'])
+const SUPPORTED = new Set(['fields', 'table', 'collection', 'text', 'metroline'])
 
 export interface ParsedWidget {
     properties: unknown
@@ -151,6 +153,17 @@ function renderBody(type: string, {properties, data}: ParsedWidget) {
                     titleDisplay={asRecord(props.title)?.displayProperties as DisplayProperties | undefined}
                     fields={props.fields as CollectionField[]}
                     page={page}
+                />
+            )
+        }
+        case 'metroline': {
+            const config = asMetrolineConfig(properties)
+            const items = asMetrolineItems(data)
+            if (!config || !items) return null
+            return (
+                <MetrolineWidget
+                    steps={metrolineSteps(items, config.mode)}
+                    vertical={config.orientation === 'VERTICAL'}
                 />
             )
         }

@@ -1701,6 +1701,54 @@
   }
 }
 
+// Metroline widget — Valtimo's read-only Carbon progress line; horizontal lines scroll sideways.
+.metroline-widget {
+  overflow-x: auto;
+
+  .cds--progress-step {
+    min-width: 10rem;
+  }
+
+  .cds--progress-label,
+  .cds--progress-optional {
+    max-width: 8.75rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &--vertical {
+    overflow-x: visible;
+
+    .cds--progress-step {
+      min-width: 0;
+    }
+
+    .cds--progress-label,
+    .cds--progress-optional {
+      max-width: none;
+      overflow: visible;
+      white-space: normal;
+    }
+  }
+
+  &__text {
+    flex: 1;
+    min-width: 0;
+  }
+
+  &__label-row {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+
+  &__info {
+    display: inline-flex;
+    flex-shrink: 0;
+  }
+}
+
 // Fields widget — the design's label/value rows, one ruled column per configured column.
 .fields-widget {
   display: grid;
