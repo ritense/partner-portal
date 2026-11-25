@@ -16,4 +16,5 @@ export interface CaseWidgetDto {
     isCompact?: boolean
     properties: string
     data: string
+    dataError?: boolean
 }

@@ -62,6 +62,14 @@
       "empty": "Er is in dit onderdeel nog niets ingericht.",
       "unsupported": "Dit onderdeel kan het Partnerportaal (nog) niet tonen.",
       "unreadable": "Dit onderdeel kon niet worden gelezen.",
+      "failed": "Dit onderdeel kon niet worden geladen.",
+      "noValue": "Geen waarde",
+      "metroline": {
+        "current": "Huidige stap",
+        "complete": "Afgeronde stap",
+        "incomplete": "Nog niet bereikte stap",
+        "moreInfo": "Meer informatie"
+      },
       "yes": "Ja",
       "no": "Nee",
       "invalidValue": "Ongeldige waarde",

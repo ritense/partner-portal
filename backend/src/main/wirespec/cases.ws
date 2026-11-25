@@ -80,7 +80,8 @@ type CaseWidgetDto {
     icon: String?,
     isCompact: Boolean?,
     properties: String,
-    data: String
+    data: String,
+    dataError: Boolean?
 }
 
 type CaseWidgetTabDto {

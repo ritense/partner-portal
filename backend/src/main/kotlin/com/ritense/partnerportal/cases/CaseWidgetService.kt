@@ -20,6 +20,7 @@ import com.ritense.partnerportal.api.generated.model.CaseWidgetDto
 import com.ritense.partnerportal.api.generated.model.CaseWidgetTabDto
 import com.ritense.partnerportal.exceptions.CaseNotFoundException
 import com.ritense.partnerportal.valtimo.ValtimoClient
+import io.github.oshai.kotlinlogging.KotlinLogging
 import org.springframework.stereotype.Service
 import org.springframework.web.client.RestClientResponseException
 
@@ -45,6 +46,9 @@ class CaseWidgetService(
                     val widget = widgetsNode.get(i)
                     val key = widget.path("key").asString()
                     val type = widget.path("type").asString()
+                    // Valtimo has no data provider for these types and answers 404 on their
+                    // data endpoint, which must not read as an inaccessible case.
+                    val data = if (type in TYPES_WITHOUT_DATA) "null" else widgetData(documentId, tabKey, key)
                     CaseWidgetDto(
                         key = key,
                         widgetType = type,
@@ -55,9 +59,8 @@ class CaseWidgetService(
                         icon = widget.path("icon").takeUnless { it.isMissingNode || it.isNull }?.asString(),
                         isCompact = widget.path("isCompact").takeUnless { it.isMissingNode || it.isNull }?.asBoolean(),
                         properties = widget.path("properties").toString(),
-                        // Valtimo has no data provider for these types and answers 404 on their
-                        // data endpoint, which must not read as an inaccessible case.
-                        data = if (type in TYPES_WITHOUT_DATA) "null" else valtimo.widgetData(documentId, tabKey, key).toString(),
+                        data = data ?: "null",
+                        dataError = if (data == null) true else null,
                     )
                 }
             CaseWidgetTabDto(key = config.path("key").asString(), widgets = widgets)
@@ -69,6 +72,28 @@ class CaseWidgetService(
             }
             throw exception
         }
+
+    /**
+     * One widget's resolved data, or `null` when Valtimo failed on it with a 5xx: that widget alone
+     * is marked failed, so one broken widget does not take the whole tab down. A 403/404 is rethrown
+     * to collapse into the neutral not-found.
+     */
+    private fun widgetData(
+        documentId: String,
+        tabKey: String,
+        widgetKey: String,
+    ): String? =
+        try {
+            valtimo.widgetData(documentId, tabKey, widgetKey).toString()
+        } catch (exception: RestClientResponseException) {
+            if (!exception.statusCode.is5xxServerError) throw exception
+            logger.warn { "Valtimo failed on widget $widgetKey of tab $tabKey for document $documentId: ${exception.statusCode}" }
+            null
+        }
+
+    companion object {
+        private val logger = KotlinLogging.logger {}
+    }
 }
 
 private val TYPES_WITHOUT_DATA = setOf("divider", "text", "custom")

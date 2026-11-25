@@ -146,8 +146,9 @@ from the full result set — so choosing a filter never empties the dropdown tha
 
 Still in Jansen's window. Clear the search and click **Velatrimab**.
 
-The case opens on **Gegevens**: *Aanvraag* and *Risicoduiding*, five cards, a table of
-beheersacties. None of that layout is in the portal's code. The tabs, the cards, their icons and
+The case opens on **Gegevens**: a *Voortgang* line with the case's status, two highlight tiles
+(the number of beheersacties and the EMA status), then *Aanvraag* and *Risicoduiding*, five cards,
+a read-only *Kenmerken* form and a table of beheersacties. None of that layout is in the portal's code. The tabs, the cards, their icons and
 widths, every label and every date format are Valtimo widget configuration; the portal asks Valtimo
 for the case's widgets and their values, and draws what comes back.
 
@@ -741,6 +742,12 @@ Say these before you're caught by them. Each was a decision, not an omission.
   `standard` Documenten tab, the portal's own `custom` Risicoduiding tab and an `external_plugin`
   tab. Anything else (*Samenvatting*, a `formio` tab) says "niet beschikbaar in het
   Partnerportaal" rather than pretending.
+- **Voortgang shows one step.** The Metroline draws Valtimo's internal case status history. Each
+  case gets its status once, when it starts, and nothing moves it on, so every case shows a single
+  step — *Intake* on Semaglutide, *Beoordeling* on Velatrimab. The portal does not invent the steps
+  still to come.
+- **Widgets show, they don't act.** A widget's Valtimo action buttons (start a process, open a link)
+  are not drawn, and a Form.io widget's form is read-only: no buttons, no submit.
 - **Case detail itself stays read-only.** A case is acted on through its documents and its tasks;
   there is no "Iets melden" and no editing the case's data directly.
 - **No document deletion, renaming, folders, or per-file sharing.** Visibility follows the case.

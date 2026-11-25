@@ -1656,6 +1656,96 @@
   }
 }
 
+// Highlight widget — Valtimo's one-value tile, its accent on the left border and icon.
+.highlight-widget {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  border-left: 3px solid var(--widget-accent-color, var(--pp-border));
+  overflow: hidden;
+
+  &__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  &__title {
+    margin: 0;
+    color: var(--pp-text-muted);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1.5rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  &__icon {
+    display: inline-flex;
+    color: var(--widget-accent-color, var(--pp-text));
+  }
+
+  &__value {
+    margin: 0;
+    color: var(--pp-text);
+    font-size: 2.25rem;
+    font-weight: 300;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+
+    &--empty {
+      color: var(--pp-text-muted);
+    }
+  }
+}
+
+// Metroline widget — Valtimo's read-only Carbon progress line. Steps shrink to fit the card (labels
+// ellipsize) instead of scrolling, and the date sits in flow rather than Carbon's absolute offset.
+.metroline-widget {
+  .cds--progress-step,
+  .cds--progress-line {
+    min-inline-size: 0;
+  }
+
+  .cds--progress-optional {
+    position: static;
+    margin: 0;
+  }
+
+  .cds--progress-label,
+  .cds--progress-optional {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &--vertical {
+    .cds--progress-label,
+    .cds--progress-optional {
+      overflow: visible;
+      white-space: normal;
+    }
+  }
+
+  &__text {
+    flex: 1;
+    min-width: 0;
+  }
+
+  &__label-row {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+
+  &__info {
+    display: inline-flex;
+    flex-shrink: 0;
+  }
+}
+
 // Fields widget — the design's label/value rows, one ruled column per configured column.
 .fields-widget {
   display: grid;

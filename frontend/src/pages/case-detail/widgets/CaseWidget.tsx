@@ -24,8 +24,14 @@ import {CollectionWidget, type CollectionField} from '@/pages/case-detail/widget
 import {asPage} from '@/pages/case-detail/widgets/page'
 import {TasksTab} from '@/pages/case-detail/TasksTab'
 import type {DisplayProperties} from '@/pages/case-detail/widgets/formatValue'
+import {HighlightWidget} from '@/pages/case-detail/widgets/HighlightWidget'
+import {highlightValue} from '@/pages/case-detail/widgets/highlight'
+import {MetrolineWidget} from '@/pages/case-detail/widgets/MetrolineWidget'
+import {FormioWidget} from '@/pages/case-detail/widgets/FormioWidget'
+import {parseTaskForm} from '@/pages/taken/taskFormDefinition'
+import {asMetrolineConfig, asMetrolineItems, metrolineSteps} from '@/pages/case-detail/widgets/metroline'
 
-const SUPPORTED = new Set(['fields', 'table', 'collection', 'text'])
+const SUPPORTED = new Set(['fields', 'table', 'collection', 'text', 'metroline', 'formio'])
 
 export interface ParsedWidget {
     properties: unknown
@@ -62,6 +68,27 @@ export function CaseWidget({caseId, widget}: {caseId: string; widget: CaseWidget
         )
     }
 
+    if (widget.dataError) {
+        return (
+            <WidgetCard widget={widget}>
+                <p className="widget-card__notice">{t('caseDetail.widgets.failed')}</p>
+            </WidgetCard>
+        )
+    }
+
+    if (widget.widgetType === 'highlight') {
+        const parsed = parseWidget(widget)
+        const value = parsed
+            ? highlightValue(parsed.data, (yes) => t(yes ? 'caseDetail.widgets.yes' : 'caseDetail.widgets.no'))
+            : undefined
+        if (value !== undefined) return <HighlightWidget widget={widget} value={value} />
+        return (
+            <WidgetCard widget={widget}>
+                <p className="widget-card__notice">{t('caseDetail.widgets.unreadable')}</p>
+            </WidgetCard>
+        )
+    }
+
     if (!SUPPORTED.has(widget.widgetType)) {
         return (
             <WidgetCard widget={widget}>
@@ -71,7 +98,7 @@ export function CaseWidget({caseId, widget}: {caseId: string; widget: CaseWidget
     }
 
     const parsed = parseWidget(widget)
-    const body = parsed && renderBody(widget.widgetType, parsed)
+    const body = parsed && renderBody(widget.widgetType, parsed, widget.data)
     if (body === null) {
         return (
             <WidgetCard widget={widget}>
@@ -96,7 +123,7 @@ function asRecord(value: unknown): Record<string, unknown> | null {
 }
 
 /** The widget body, `undefined` for a type whose body is still to come, or `null` when the payload does not fit. */
-function renderBody(type: string, {properties, data}: ParsedWidget) {
+function renderBody(type: string, {properties, data}: ParsedWidget, rawData: string) {
     switch (type) {
         case 'fields': {
             const columns = asRecord(properties)?.columns
@@ -131,6 +158,19 @@ function renderBody(type: string, {properties, data}: ParsedWidget) {
                 />
             )
         }
+        case 'metroline': {
+            const config = asMetrolineConfig(properties)
+            const items = asMetrolineItems(data)
+            if (!config || !items) return null
+            return (
+                <MetrolineWidget
+                    steps={metrolineSteps(items, config.mode)}
+                    vertical={config.orientation === 'VERTICAL'}
+                />
+            )
+        }
+        case 'formio':
+            return parseTaskForm(rawData) ? <FormioWidget definition={rawData} /> : null
         default:
             return undefined
     }

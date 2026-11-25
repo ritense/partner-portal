@@ -4,6 +4,47 @@
         "widgetLayout": "MUURI_GAP_FREE",
         "widgets": [
             {
+                "key": "voortgang",
+                "type": "metroline",
+                "title": "Voortgang",
+                "width": 4,
+                "highContrast": false,
+                "properties": {
+                    "orientation": "HORIZONTAL",
+                    "mode": "INTERNAL_CASE_STATUS"
+                }
+            },
+            {
+                "key": "beheersacties-aantal",
+                "type": "highlight",
+                "title": "Beheersacties",
+                "icon": "clipboard-check",
+                "color": "BLUE",
+                "width": 1,
+                "highContrast": false,
+                "properties": {
+                    "value": "doc:controlActions",
+                    "displayProperties": {
+                        "type": "array-count"
+                    }
+                }
+            },
+            {
+                "key": "status-ema",
+                "type": "highlight",
+                "title": "Status EMA",
+                "icon": "information",
+                "color": "GREEN",
+                "width": 1,
+                "highContrast": false,
+                "properties": {
+                    "value": "doc:statusEma",
+                    "displayProperties": {
+                        "type": "text"
+                    }
+                }
+            },
+            {
                 "key": "aanvraag",
                 "type": "divider",
                 "title": "Aanvraag",
@@ -273,6 +314,16 @@
                             }
                         ]
                     ]
+                }
+            },
+            {
+                "key": "kenmerken",
+                "type": "formio",
+                "title": "Kenmerken",
+                "width": 4,
+                "highContrast": false,
+                "properties": {
+                    "formDefinitionName": "tsg-instroom-kenmerken"
                 }
             },
             {
