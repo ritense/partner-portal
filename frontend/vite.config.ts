@@ -31,6 +31,8 @@ export default defineConfig({
     preprocessorOptions: {
       scss: {
         silenceDeprecations: ['import', 'global-builtin'],
+        // Bootstrap 4 (scoped into Valtimo task forms) predates the modern Sass module syntax.
+        quietDeps: true,
       },
     },
   },

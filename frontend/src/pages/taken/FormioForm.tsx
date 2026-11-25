@@ -16,6 +16,11 @@
 import {useEffect, useRef} from 'react'
 import {Formio} from 'formiojs'
 import type {FormDefinition} from '@/pages/taken/taskFormDefinition'
+import 'flatpickr/dist/flatpickr.min.css'
+
+// The date picker's stylesheet ships with the bundle; FormIO would fetch it from its CDN, which the
+// CSP blocks.
+Formio.libraries['flatpickr-css'] = {ready: Promise.resolve()}
 
 /** The live formiojs form, as far as the portal drives it. */
 export interface FormioInstance {
