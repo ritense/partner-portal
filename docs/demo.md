@@ -747,7 +747,9 @@ Say these before you're caught by them. Each was a decision, not an omission.
   step — *Intake* on Semaglutide, *Beoordeling* on Velatrimab. The portal does not invent the steps
   still to come.
 - **Widgets show, they don't act.** A widget's Valtimo action buttons (start a process, open a link)
-  are not drawn, and a Form.io widget's form is read-only: no buttons, no submit.
+  are not drawn, and a Form.io widget's form is read-only: no buttons, no submit. A form's own
+  JavaScript (templates, calculated values) does run, as in Valtimo — the portal's CSP allows
+  `unsafe-eval` for it.
 - **Case detail itself stays read-only.** A case is acted on through its documents and its tasks;
   there is no "Iets melden" and no editing the case's data directly.
 - **No document deletion, renaming, folders, or per-file sharing.** Visibility follows the case.
