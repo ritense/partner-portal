@@ -193,8 +193,13 @@ class SecurityConfig(
                     .authenticated()
                     .anyRequest()
                     .denyAll()
-            }.oauth2Login { login -> login.defaultSuccessUrl(publicUrl, true) }
-            .logout { logout -> logout.logoutSuccessHandler(oidcLogoutSuccessHandler()) }
+            }.oauth2Login { login ->
+                login
+                    // Several authorization requests may be in flight for one session — see
+                    // SessionAuthorizationRequestRepository for the sign-in this fixes.
+                    .authorizationEndpoint { it.authorizationRequestRepository(SessionAuthorizationRequestRepository()) }
+                    .defaultSuccessUrl(publicUrl, true)
+            }.logout { logout -> logout.logoutSuccessHandler(oidcLogoutSuccessHandler()) }
             // An expired session on an XHR must be a 401 the SPA can act on, not a 302 to
             // Keycloak that fetch() would silently follow and fail to parse.
             .exceptionHandling {

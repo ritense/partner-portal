@@ -281,6 +281,43 @@ class FormServiceTest {
         compartment("fms").eigenaar shouldBe "Beroepsvereniging Neurologie"
     }
 
+    /**
+     * The behandelaar a real definition names is whoever the dossier says, not one of five
+     * personas — `Voorbehouden aan h.mulder@ziekenhuizen.test` is what the locked note used to say.
+     */
+    @Test
+    fun `a behandelaar the configuration does not know is named by their team`() {
+        givenTab(
+            tabOf(
+                definition,
+                sections =
+                    mapOf(
+                        "fms" to
+                            holder(
+                                assignee = "h.mulder@ziekenhuizen.test",
+                                team = ValtimoTeamRef("ziekenhuizen", "Inkooporganisaties (ziekenhuizen)"),
+                            ),
+                    ),
+            ),
+        )
+
+        compartment("fms").eigenaar shouldBe "Inkooporganisaties (ziekenhuizen)"
+    }
+
+    @Test
+    fun `a behandelaar with no team is named by the party their domain belongs to`() {
+        givenTab(tabOf(definition, sections = mapOf("fms" to holder(assignee = "h.mulder@ziekenhuizen.test"))))
+
+        compartment("fms").eigenaar shouldBe "Inkooporganisaties (ziekenhuizen)"
+    }
+
+    @Test
+    fun `a behandelaar nothing at all is known about is named as a person, never as an address`() {
+        givenTab(tabOf(definition, sections = mapOf("fms" to holder(assignee = "i.jansen@onbekend.test"))))
+
+        compartment("fms").eigenaar shouldBe "I. Jansen"
+    }
+
     @Test
     fun `a compartment nobody holds names nobody`() {
         givenTab(tabOf(definition, sections = mapOf("fms" to holder())))

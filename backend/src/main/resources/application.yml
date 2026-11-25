@@ -72,6 +72,9 @@ partnerportal:
         bootstrap-script: ${PP_BOOTSTRAP_SCRIPT:/valtimo-bootstrap/bootstrap.sh}
     valtimo:
         base-url: ${VALTIMO_BASE_URL:http://localhost:8080}
+        # How much of a paged Valtimo endpoint is asked for at a time, not how much is read:
+        # every page is fetched until the reported total is in. See ValtimoClient.everyPage for
+        # why that matters more to the coördinator than to anybody else.
         page-size: 200
         # TEAM = tasks offered to your organisation's team, claimed or not.
         task-filter: TEAM
@@ -146,6 +149,12 @@ partnerportal:
     # its own bearer and Valtimo has no user directory. Spelled exactly as Keycloak's
     # given_name/family_name render in the header, so one person reads the same in the masthead,
     # the presence bar and the Opmerkingen panel.
+    #
+    # Nobody has to be in here. A real case definition hands a section to whichever contact the
+    # dossier names, so a username with no entry is resolved by `participant-domains` below and,
+    # failing that, named from its local part (`h.mulder@…` → `H. Mulder`) — never printed as the
+    # address it is. See ParticipantLabels. This map is what makes the five personas read as
+    # themselves, with a `name` the three other screens spell the same way.
     participants:
         "[j.jansen@farmabv.nl]":
             { organisation: "Farma BV", role: "farmaceut", name: "J. Jansen" }
@@ -160,6 +169,23 @@ partnerportal:
         # in a gereedmelding. The `Betrokken:` line is unaffected: it reads the document.
         "[r.dekker@zinl.nl]":
             { organisation: "Zorginstituut Nederland", role: "coördinator", name: "R. Dekker" }
+    # The same display question for everybody the map above cannot list: a definition takes its
+    # contacts from the dossier (`tsg.partijcontacten.<partij>.behandelaar`), so involving the WAR
+    # puts `w.hendriks@war.test` on `$.participants` and `Betrokken:` has to say *Wetenschappelijke
+    # Adviesraad (WAR)* rather than *W. Hendriks* — the line names parties, not people. A contact
+    # who holds no section task has no team on the case for the portal to read their party off;
+    # their address domain is what has it, and one entry per party covers every contact that party
+    # ever sends. `role` is left out where the title already says what the party is.
+    participant-domains:
+        "[farmabv.nl]": { organisation: "Farma BV", role: "farmaceut" }
+        "[neurologie.nl]": { organisation: "Beroepsvereniging Neurologie", role: "beroepsgroep" }
+        "[zn.nl]": { organisation: "Zorgverzekeraars Nederland", role: "zorgverzekeraars" }
+        "[hoofdpijnvereniging.nl]":
+            { organisation: "Patiëntenvereniging Hoofdpijn", role: "patiëntenorganisatie" }
+        "[ziekenhuizen.test]": { organisation: "Inkooporganisaties (ziekenhuizen)", role: "" }
+        "[war.test]": { organisation: "Wetenschappelijke Adviesraad (WAR)", role: "" }
+        "[acp.test]": { organisation: "Adviescommissie Pakket (ACP)", role: "" }
+        "[zinl.nl]": { organisation: "Zorginstituut Nederland", role: "coördinator" }
 
 management:
     endpoints:

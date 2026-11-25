@@ -48,8 +48,20 @@ export function readCsrfToken(): string | undefined {
  * "This session is over": start the authorization-code flow again. There is no client-side auth
  * state to clear. Exported for the WebSocket too — a 4401 close is this same event on another
  * transport.
+ *
+ * Once per page, however many callers ask. A cold load of Dossiers fires three queries at once —
+ * the masthead's user, the side nav's badge and the list — so a missing session arrives as three
+ * 401s, and three assignments to `location.href` are three GETs of the authorization endpoint
+ * before the browser has left. Each one used to replace the request the session held, so the
+ * browser came back from Keycloak with a `state` the backend no longer knew and the sign-in died
+ * on `/login?error`. The backend now keeps every request in flight, so this guard is the cheaper
+ * half of the same fix: one navigation is also one round trip rather than three.
  */
+let reauthenticating = false
+
 export function reauthenticate(): void {
+    if (reauthenticating) return
+    reauthenticating = true
     window.location.href = '/oauth2/authorization/keycloak'
 }
 

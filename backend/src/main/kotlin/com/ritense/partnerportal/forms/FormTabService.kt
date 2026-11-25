@@ -20,6 +20,7 @@ import com.ritense.partnerportal.config.PartnerPortalProperties
 import com.ritense.partnerportal.valtimo.ValtimoClient
 import com.ritense.partnerportal.valtimo.ValtimoTask
 import com.ritense.partnerportal.valtimo.ValtimoTeamRef
+import io.github.oshai.kotlinlogging.KotlinLogging
 import org.springframework.stereotype.Service
 import tools.jackson.databind.JsonNode
 import tools.jackson.databind.node.ObjectNode
@@ -102,7 +103,15 @@ class FormTabService(
 
         return byTab.toSortedMap().mapNotNull { (tab, tasks) ->
             val held = tasks.map { it.first }.filter { it.assignee == username || holderOf(it).offeredToMe }
-            val source = held.firstOrNull() ?: tasks.first().first.takeIf { coordinator } ?: return@mapNotNull null
+            val source = held.firstOrNull() ?: tasks.first().first.takeIf { coordinator }
+            if (source == null) {
+                // The one line that says *why* a tab is missing, which is otherwise a 404 with no
+                // story: either this caller holds none of its tasks or they are not the coördinator.
+                logger.debug {
+                    "Form tab $tab on case $caseId is not $username's: ${tasks.size} task(s), none held, coördinator=$coordinator"
+                }
+                return@mapNotNull null
+            }
             val form = calls.form(source.id) ?: error("Form task ${source.id} on case $caseId has no linked form")
             val definition = FormIoDefinitionMapper.toDefinition(props.case.definitionKey, form)
             FormTab(
@@ -141,5 +150,7 @@ class FormTabService(
 
     private companion object {
         const val ALL = "ALL"
+
+        private val logger = KotlinLogging.logger {}
     }
 }
