@@ -169,6 +169,49 @@ class TaskActionServiceTest {
     }
 
     @Test
+    fun `dotted keys are read and forwarded as nested paths, and only the form's own`() {
+        mySubmittableTask(DOTTED_FORM)
+        whenever(uploads.findAllByTaskIdAndUsername("t-1", ME)).thenReturn(listOf(staged(RES)))
+
+        service.submit(
+            "t-1",
+            """
+            {"pv": {"besluitStatusKeuze": "vastgesteld", "injected": "x",
+                    "maatregel": {"titel": "T", "besluitStatus": "vastgesteld", "eigenaar": "x"},
+                    "bijlagen": [{"data": {"resourceId": "$RES"}}]},
+             "deadline": "1999-01-01"}
+            """.trimIndent(),
+        )
+
+        val sent =
+            argumentCaptor<JsonNode>()
+                .also { verify(valtimo).submitTaskForm(eq("pl-1"), eq("case-1"), eq("t-1"), it.capture()) }
+                .firstValue
+        sent shouldBe
+            JsonMapper.builder().build().readTree(
+                """
+                {"pv": {"besluitStatusKeuze": "vastgesteld",
+                        "maatregel": {"titel": "T", "besluitStatus": "vastgesteld"},
+                        "bijlagen": [{"data": {"resourceId": "$RES"}}]}}
+                """.trimIndent(),
+            )
+    }
+
+    @Test
+    fun `a dotted file field naming a file not staged by me is refused`() {
+        mySubmittableTask(DOTTED_FORM)
+        whenever(uploads.findAllByTaskIdAndUsername("t-1", ME)).thenReturn(listOf(staged(RES)))
+
+        shouldThrow<IllegalArgumentException> {
+            service.submit(
+                "t-1",
+                """{"pv": {"bijlagen": [{"data": {"resourceId": "11111111-1111-1111-1111-111111111111"}}]}}""",
+            )
+        }
+        verify(valtimo, never()).submitTaskForm(any(), any(), any(), any())
+    }
+
+    @Test
     fun `a file that was not staged for this task by me is refused before Valtimo sees it`() {
         mySubmittableTask()
         whenever(uploads.findAllByTaskIdAndUsername("t-1", ME)).thenReturn(listOf(staged(RES)))
@@ -219,12 +262,12 @@ class TaskActionServiceTest {
         shouldThrow<TaskSubmissionRefusedException> { service.submit("t-1", """{"toelichting": "x"}""") }
     }
 
-    private fun mySubmittableTask() {
+    private fun mySubmittableTask(form: String = FORM) {
         whenever(tasks.find("t-1")).thenReturn(task(assignee = ME))
         whenever(valtimo.taskForm("t-1")).thenReturn(
             ValtimoTaskForm(
                 processLinkId = "pl-1",
-                properties = ValtimoTaskFormProperties(prefilledForm = JsonMapper.builder().build().readTree(FORM)),
+                properties = ValtimoTaskFormProperties(prefilledForm = JsonMapper.builder().build().readTree(form)),
             ),
         )
     }
@@ -307,6 +350,18 @@ class TaskActionServiceTest {
               {"type": "columns", "key": "cols", "input": false, "columns": [
                 {"components": [{"type": "textfield", "key": "nested", "input": true}]}]},
               {"type": "textarea", "key": "toelichting", "input": true},
+              {"type": "button", "key": "submit", "input": true}
+            ]}
+            """.trimIndent()
+
+        private val DOTTED_FORM =
+            """
+            {"display": "form", "components": [
+              {"type": "htmlelement", "key": "html57", "input": false},
+              {"type": "textfield", "key": "pv.maatregel.titel", "input": true, "disabled": true},
+              {"type": "select", "key": "pv.besluitStatusKeuze", "input": true},
+              {"type": "hidden", "key": "pv.maatregel.besluitStatus", "input": true},
+              {"type": "file", "key": "pv.bijlagen", "input": true},
               {"type": "button", "key": "submit", "input": true}
             ]}
             """.trimIndent()
