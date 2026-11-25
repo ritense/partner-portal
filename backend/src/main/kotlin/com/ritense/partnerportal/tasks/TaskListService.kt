@@ -38,7 +38,7 @@ class TaskListService(
         val cases = valtimo.visibleTaskCases(props)
         val today = LocalDate.now(clock)
         val open =
-            valtimo.openTasksForMe(props, me).mapNotNull { task ->
+            valtimo.openTasksForMe(me).mapNotNull { task ->
                 cases[task.caseDocumentId]?.let { task.toRow(it, me, claimable = true, today, props) }
             }
         val afgerond =

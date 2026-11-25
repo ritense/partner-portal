@@ -42,14 +42,17 @@ internal fun ValtimoClient.visibleTaskCases(props: PartnerPortalProperties): Map
 internal fun ValtimoTask.isSectionTask(props: PartnerPortalProperties): Boolean =
     FormTaskKey.parse(taskDefinitionKey, props.tasks.formTaskPrefix) != null
 
-/** The tasks offered to my team, plus the section tasks Valtimo assigned to me personally. */
-internal fun ValtimoClient.openTasksForMe(
-    props: PartnerPortalProperties,
-    me: String,
-): List<ValtimoTask> {
+/**
+ * The tasks offered to my team, plus every open task Valtimo assigned to me personally.
+ *
+ * The second half is not limited to section tasks: a coördinator is on no team, so a task handed
+ * to them by name is the only kind they ever hold, and filtering it out left their Taken page
+ * empty while Valtimo listed the task.
+ */
+internal fun ValtimoClient.openTasksForMe(me: String): List<ValtimoTask> {
     val team = myOpenTasks()
     val teamIds = team.map { it.id }.toSet()
-    return team + tasks(ALL_TASKS).filter { it.isSectionTask(props) && it.assignee == me && it.id !in teamIds }
+    return team + tasks(ALL_TASKS).filter { it.assignee == me && it.id !in teamIds }
 }
 
 /**
