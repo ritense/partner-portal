@@ -256,6 +256,39 @@
         white-space: pre-wrap;
     }
 
+    // A form's own HTML (an htmlelement) may use Bootstrap's table classes, as Valtimo's forms do;
+    // without Bootstrap's stylesheet they are drawn here like Valtimo shows them.
+    .table {
+        width: 100%;
+        margin: 0 0 0.5rem;
+        border-collapse: collapse;
+        font-size: 0.875rem;
+
+        th,
+        td {
+            padding: 0.75rem 0.625rem;
+            border-bottom: 1px solid var(--pp-border);
+            text-align: left;
+            vertical-align: top;
+        }
+
+        thead th {
+            background-color: var(--cds-layer-accent-01, #e0e0e0);
+            font-weight: 600;
+        }
+    }
+
+    .table-sm {
+        th,
+        td {
+            padding: 0.625rem;
+        }
+    }
+
+    .table-striped tbody tr {
+        background-color: var(--pp-page-bg);
+    }
+
     .card.card-body {
         margin: 0;
         padding: 0;
