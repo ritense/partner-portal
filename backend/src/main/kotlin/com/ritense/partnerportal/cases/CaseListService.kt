@@ -42,7 +42,7 @@ class CaseListService(
         val documents = valtimo.searchCases()
         val openByCase =
             valtimo
-                .openTasksForMe(props, CurrentUser.username())
+                .openTasksForMe(CurrentUser.username())
                 .mapNotNull { it.caseDocumentId }
                 .groupingBy { it }
                 .eachCount()

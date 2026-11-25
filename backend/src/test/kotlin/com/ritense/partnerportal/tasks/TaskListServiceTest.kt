@@ -232,6 +232,40 @@ class TaskListServiceTest {
         }
     }
 
+    /** The coördinator's case: on no team, so a task handed to them by name is all they hold. */
+    @Test
+    fun `lists a task assigned to me by name, and no other team's work`() {
+        whenever(valtimo.myOpenTasks()).thenReturn(emptyList())
+        whenever(valtimo.tasks("ALL")).thenReturn(
+            listOf(
+                ValtimoTask(
+                    id = "t-assigned",
+                    caseDocumentId = "case-1",
+                    name = "Budgetimpact beoordelen",
+                    assignee = "j.jansen@farmabv.nl",
+                    taskDefinitionKey = "budgetimpact",
+                    assignedTeam = zn,
+                ),
+                ValtimoTask(
+                    id = "t-not-mine",
+                    caseDocumentId = "case-1",
+                    name = "Productinformatie aanvullen",
+                    taskDefinitionKey = "productinformatie",
+                    assignedTeam = farma,
+                ),
+            ),
+        )
+
+        val result = service.mine(TaskListFilter(status = "open", soort = null, voor = null, q = null))
+
+        result.rows.map { it.id } shouldContainExactly listOf("t-assigned")
+        result.rows.single().run {
+            sectionTask shouldBe false
+            canSubmit shouldBe true
+            canClaim shouldBe false
+        }
+    }
+
     private fun task(
         id: String,
         caseId: String,
