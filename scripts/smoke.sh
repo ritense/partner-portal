@@ -320,6 +320,18 @@ sys.exit(0 if any(x["widgetType"] == "custom" and json.loads(x["properties"]).ge
         failures=$((failures + 1))
     fi
 
+    # The Metroline, Highlight and Form.io demo widgets each arrive with their data, none failed.
+    if [ "$owner_widget_status" = "200" ] && python3 -c 'import sys, json
+w = json.load(open(sys.argv[1]))["widgets"]
+types = {x["widgetType"] for x in w}
+sys.exit(0 if {"metroline", "highlight", "formio"} <= types and not any(x.get("dataError") for x in w) else 1)' \
+        "$jar_dir/last.json"; then
+        echo "✓ gegevens holds metroline, highlight and formio widgets with their data"
+    else
+        echo "✗ gegevens lacks a metroline, highlight or formio widget, or one failed to load"
+        failures=$((failures + 1))
+    fi
+
     other_widget_status=$(fetch_status "$detail_other" "$widget_path")
     if [ "$other_widget_status" = "404" ]; then
         echo "✓ $detail_other gets 404 on the same widgets tab"

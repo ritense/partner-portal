@@ -1,0 +1,55 @@
+{
+  "display": "form",
+  "components": [
+    {
+      "type": "textfield",
+      "key": "geneesmiddel",
+      "label": "Geneesmiddel",
+      "input": true,
+      "disabled": true,
+      "properties": {
+        "sourceKey": "doc:/geneesmiddel"
+      }
+    },
+    {
+      "type": "textfield",
+      "key": "statusEma",
+      "label": "Status EMA",
+      "input": true,
+      "disabled": true,
+      "properties": {
+        "sourceKey": "doc:/statusEma"
+      }
+    },
+    {
+      "type": "textfield",
+      "key": "verwachtBesluitEc",
+      "label": "Verwacht besluit EC",
+      "input": true,
+      "disabled": true,
+      "properties": {
+        "sourceKey": "doc:/verwachtBesluitEc"
+      }
+    },
+    {
+      "type": "textfield",
+      "key": "instroomroute",
+      "label": "Instroomroute",
+      "input": true,
+      "disabled": true,
+      "properties": {
+        "sourceKey": "doc:/instroomroute"
+      }
+    },
+    {
+      "type": "textfield",
+      "key": "adviesRoute",
+      "label": "Adviesroute",
+      "input": true,
+      "disabled": true,
+      "properties": {
+        "sourceKey": "doc:/rapidReview/adviesRoute"
+      }
+    }
+  ]
+}
