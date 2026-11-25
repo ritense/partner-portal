@@ -30,6 +30,7 @@ import com.ritense.partnerportal.comments.persistence.PpThread
 import com.ritense.partnerportal.comments.persistence.PpThreadRepository
 import com.ritense.partnerportal.config.CurrentUser
 import com.ritense.partnerportal.config.PartnerPortalProperties
+import com.ritense.partnerportal.config.nameOf
 import com.ritense.partnerportal.documents.persistence.PpRoom
 import com.ritense.partnerportal.documents.persistence.PpRoomRepository
 import com.ritense.partnerportal.forms.FormAccess
@@ -200,7 +201,7 @@ class CommentService(
         RoomCommentDto(
             id = id.toString(),
             author = author,
-            authorLabel = props.participants[author]?.name ?: AuthorLabel.derive(author),
+            authorLabel = props.nameOf(author),
             body = body,
             createdOn = createdOn.toString(),
             committedVersion = committedVersion?.toLong(),

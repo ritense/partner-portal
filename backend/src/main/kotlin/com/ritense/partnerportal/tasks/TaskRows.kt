@@ -20,6 +20,7 @@ import com.ritense.partnerportal.api.generated.model.TaskCaseDto
 import com.ritense.partnerportal.api.generated.model.TaskRowDto
 import com.ritense.partnerportal.cases.toCaseRow
 import com.ritense.partnerportal.config.PartnerPortalProperties
+import com.ritense.partnerportal.config.organisationOf
 import com.ritense.partnerportal.forms.FormTaskKey
 import com.ritense.partnerportal.tasks.TaskListFilter.Companion.AFGEROND
 import com.ritense.partnerportal.tasks.TaskListFilter.Companion.OPEN
@@ -77,7 +78,7 @@ internal fun ValtimoTask.toRow(
         beschrijving = description,
         status = OPEN,
         dossier = case,
-        voor = assignedTeam?.title ?: assignee?.takeIf { section }?.let { props.participants[it]?.organisation },
+        voor = assignedTeam?.title ?: assignee?.takeIf { section }?.let { props.organisationOf(it) },
         uiterlijk = uiterlijk?.toString(),
         verlopen = uiterlijk != null && uiterlijk.isBefore(today),
         assignee = assignee,

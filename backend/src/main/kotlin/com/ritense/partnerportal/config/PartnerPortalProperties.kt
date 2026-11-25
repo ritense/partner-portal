@@ -34,9 +34,18 @@ data class PartnerPortalProperties(
     /**
      * Username -> the organisation and role the `Betrokken:` line names. Valtimo's `participants`
      * is a flat array of usernames, so the display labels are mapped here rather than by
-     * reshaping the document definition. A username with no entry renders as itself.
+     * reshaping the document definition. A username with no entry is named by
+     * [ParticipantLabels.derive], which is where the rest of this story is.
      */
     val participants: Map<String, Participant> = emptyMap(),
+    /**
+     * Address domain -> the party every address at it belongs to. What [participants] is for the
+     * people a demo knows by name, this is for everybody else: a definition takes its contacts
+     * from the dossier, so `$.participants` names people no configuration listed in advance, and
+     * `Betrokken:` has to name their party all the same. `name` is unused here — a domain says
+     * which party somebody is from and nothing about what they are called.
+     */
+    val participantDomains: Map<String, Participant> = emptyMap(),
 ) {
     data class Valtimo(
         val baseUrl: String,
@@ -90,7 +99,7 @@ data class PartnerPortalProperties(
     data class Participant(
         val organisation: String,
         val role: String,
-        /** How this person is named on a comment. Left out, `AuthorLabel.derive` guesses one. */
+        /** How this person is named on a comment. Left out, [ParticipantLabels.derive] guesses one. */
         val name: String? = null,
     )
 }

@@ -23,6 +23,11 @@ import com.ritense.partnerportal.config.PartnerPortalProperties
  * that a column key renamed there shows up here.
  */
 fun testProperties(
+    participantDomains: Map<String, PartnerPortalProperties.Participant> =
+        mapOf(
+            "war.test" to PartnerPortalProperties.Participant("Wetenschappelijke Adviesraad (WAR)", ""),
+            "ziekenhuizen.test" to PartnerPortalProperties.Participant("Inkooporganisaties (ziekenhuizen)", ""),
+        ),
     participants: Map<String, PartnerPortalProperties.Participant> =
         mapOf(
             "j.jansen@farmabv.nl" to PartnerPortalProperties.Participant("Farma BV", "farmaceut", "J. Jansen"),
@@ -63,4 +68,5 @@ fun testProperties(
         tasks = PartnerPortalProperties.Tasks(formTaskPrefix = "form-"),
         documents = PartnerPortalProperties.Documents(editableExtensions = listOf("docx", "html", "htm", "txt")),
         participants = participants,
+        participantDomains = participantDomains,
     )

@@ -19,7 +19,10 @@ package com.ritense.partnerportal.cases
 import com.ritense.partnerportal.api.generated.model.CaseDetailDto
 import com.ritense.partnerportal.api.generated.model.CaseTabDto
 import com.ritense.partnerportal.api.generated.model.ParticipantDto
+import com.ritense.partnerportal.config.ParticipantLabels
 import com.ritense.partnerportal.config.PartnerPortalProperties
+import com.ritense.partnerportal.config.organisationOf
+import com.ritense.partnerportal.config.roleOf
 import com.ritense.partnerportal.valtimo.ValtimoCaseRow
 import com.ritense.partnerportal.valtimo.ValtimoClient
 import org.springframework.security.access.AccessDeniedException
@@ -96,12 +99,13 @@ internal fun caseDetailDto(
     )
 }
 
-/** An unmapped username renders as itself with no role, rather than disappearing. */
-private fun String.toParticipantDto(props: PartnerPortalProperties): ParticipantDto {
-    val participant = props.participants[this]
-    return ParticipantDto(
+/**
+ * The party this username is on the case for — their own entry, else their domain's — and never
+ * the address itself; see [ParticipantLabels].
+ */
+private fun String.toParticipantDto(props: PartnerPortalProperties): ParticipantDto =
+    ParticipantDto(
         username = this,
-        organisation = participant?.organisation ?: this,
-        role = participant?.role.orEmpty(),
+        organisation = props.organisationOf(this),
+        role = props.roleOf(this),
     )
-}

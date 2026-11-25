@@ -81,18 +81,25 @@ class CaseDetailServiceTest {
         shouldThrow<AccessDeniedException> { service.detail("case-2") }
     }
 
+    /**
+     * A participant the configuration does not know by name is the ordinary case: a definition
+     * takes its contacts from the dossier. `Betrokken:` names the party each of them is here for —
+     * never the address, which both reads like a mail client and hands one person's address to
+     * every reader of the case.
+     */
     @Test
-    fun `labels each participant from configuration and falls back to the username`() {
+    fun `names the party of each participant, listed by name or by domain`() {
         whenever(valtimo.searchCases()).thenReturn(
-            listOf(row("case-1", listOf("j.jansen@farmabv.nl", "unknown@elsewhere.nl"))),
+            listOf(row("case-1", listOf("j.jansen@farmabv.nl", "h.mulder@ziekenhuizen.test", "i.jansen@onbekend.test"))),
         )
 
         val participants = service.detail("case-1").participants
 
-        participants.map { it.organisation } shouldContainExactly listOf("Farma BV", "unknown@elsewhere.nl")
-        participants.map { it.role } shouldContainExactly listOf("farmaceut", "")
+        participants.map { it.organisation } shouldContainExactly
+            listOf("Farma BV", "Inkooporganisaties (ziekenhuizen)", "I. Jansen")
+        participants.map { it.role } shouldContainExactly listOf("farmaceut", "", "")
         participants.map { it.username } shouldContainExactly
-            listOf("j.jansen@farmabv.nl", "unknown@elsewhere.nl")
+            listOf("j.jansen@farmabv.nl", "h.mulder@ziekenhuizen.test", "i.jansen@onbekend.test")
     }
 
     @Test

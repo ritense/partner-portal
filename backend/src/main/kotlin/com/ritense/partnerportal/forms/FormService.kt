@@ -28,6 +28,8 @@ import com.ritense.partnerportal.comments.CommentService
 import com.ritense.partnerportal.comments.CommentSummary
 import com.ritense.partnerportal.config.CurrentUser
 import com.ritense.partnerportal.config.PartnerPortalProperties
+import com.ritense.partnerportal.config.nameOf
+import com.ritense.partnerportal.config.organisationOf
 import com.ritense.partnerportal.documents.persistence.PpDocUpdateRepository
 import com.ritense.partnerportal.documents.persistence.PpRoom
 import com.ritense.partnerportal.documents.persistence.PpRoomRepository
@@ -204,7 +206,7 @@ class FormService(
                     toDto(form, compartment, granted, room, room.readyOn, room.readyBy)
                 },
             finalisedOn = form.context.finalisedOn?.toString(),
-            finalisedDoor = form.context.finalisedBy?.let { props.participants[it]?.name ?: it },
+            finalisedDoor = form.context.finalisedBy?.let { props.nameOf(it) },
             mayFinalise = access.mayFinalise(form.roles) && form.context.finalisedOn == null,
         )
 
@@ -268,7 +270,7 @@ class FormService(
             velden = if (visible) compartment.velden.map { it.toDto() } else emptyList(),
             waarden = if (visible) form.tab.values[compartment.key]?.toString() ?: EMPTY_WAARDEN else EMPTY_WAARDEN,
             readyOn = readyOn?.toString(),
-            readyDoor = readyBy?.let { props.participants[it]?.name ?: it },
+            readyDoor = readyBy?.let { props.nameOf(it) },
             opmerkingen = summary.total.toLong(),
             ongelezen = summary.unread.toLong(),
         )
@@ -283,14 +285,20 @@ class FormService(
             kolommen = kolommen.map { FormKolomDto(key = it.key, label = it.label, kolomType = it.type) },
         )
 
-    /** A named behandelaar speaks for their organisation; an unclaimed section is held by its team. */
+    /**
+     * A named behandelaar speaks for their organisation; an unclaimed section is held by its team.
+     *
+     * A behandelaar the config does not know is named by the team Valtimo offered the section to —
+     * which is the organisation, said by Valtimo rather than by `application.yml` — and only then
+     * by their own name. Never by their e-mail address: see `ParticipantLabels`.
+     */
     private fun eigenaarOf(
         compartment: FormCompartment,
         context: FormContext,
     ): String? {
         val holder = context.holders[compartment.sectie] ?: return null
-        holder.assignee?.let { return props.participants[it]?.organisation ?: it }
-        return holder.team?.title
+        val assignee = holder.assignee ?: return holder.team?.title
+        return props.participants[assignee]?.organisation ?: holder.team?.title ?: props.organisationOf(assignee)
     }
 
     /** `uq_pp_room_case_compartment` settles the race: two ids for one compartment would be two CRDT logs. */
