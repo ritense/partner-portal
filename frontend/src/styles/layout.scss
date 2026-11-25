@@ -1701,32 +1701,29 @@
   }
 }
 
-// Metroline widget — Valtimo's read-only Carbon progress line; horizontal lines scroll sideways.
+// Metroline widget — Valtimo's read-only Carbon progress line. Steps shrink to fit the card (labels
+// ellipsize) instead of scrolling, and the date sits in flow rather than Carbon's absolute offset.
 .metroline-widget {
-  overflow-x: auto;
+  .cds--progress-step,
+  .cds--progress-line {
+    min-inline-size: 0;
+  }
 
-  .cds--progress-step {
-    min-width: 10rem;
+  .cds--progress-optional {
+    position: static;
+    margin: 0;
   }
 
   .cds--progress-label,
   .cds--progress-optional {
-    max-width: 8.75rem;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
   &--vertical {
-    overflow-x: visible;
-
-    .cds--progress-step {
-      min-width: 0;
-    }
-
     .cds--progress-label,
     .cds--progress-optional {
-      max-width: none;
       overflow: visible;
       white-space: normal;
     }
