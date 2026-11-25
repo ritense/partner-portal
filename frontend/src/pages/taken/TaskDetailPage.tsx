@@ -15,7 +15,6 @@
  */
 import {useCallback, useMemo, useRef, useState} from 'react'
 import {Link, useLocation, useNavigate, useParams} from 'react-router-dom'
-import type {Webform} from '@formio/js'
 import {useTranslation} from 'react-i18next'
 import {ActionableNotification, Button, InlineNotification, SkeletonText, Tag} from '@carbon/react'
 import {ArrowLeft} from '@carbon/react/icons'
@@ -25,6 +24,7 @@ import {EmptyState} from '@/components/EmptyState'
 import {ErrorState} from '@/components/ErrorState'
 import {backLink} from '@/pages/taken/backLink'
 import {TaskForm} from '@/pages/taken/TaskForm'
+import type {FormioInstance} from '@/pages/taken/FormioForm'
 import {createTaskFileService} from '@/pages/taken/taskFileService'
 import {parseTaskForm} from '@/pages/taken/taskFormDefinition'
 import {taskStatus} from '@/pages/taken/taskStatus'
@@ -43,8 +43,8 @@ export function TaskDetailPage() {
     const claim = useClaimTaskAction(taskId, data?.task.dossier.id)
     const submit = useSubmitTaskAction(taskId, data?.task.dossier.id)
     const navigate = useNavigate()
-    const formRef = useRef<Webform | null>(null)
-    const onFormReady = useCallback((form: Webform) => {
+    const formRef = useRef<FormioInstance | null>(null)
+    const onFormReady = useCallback((form: FormioInstance) => {
         formRef.current = form
         // FormIO hands a failed upload to this event as a rejected promise; the row shows it.
         form.on('fileUploadingEnd', (result: Promise<unknown>) => result.catch(() => undefined))
@@ -110,7 +110,7 @@ export function TaskDetailPage() {
 
     const onComplete = async () => {
         const form = formRef.current
-        if (!form || busy || isSyncingFiles(form)) return
+        if (!form || busy) return
         setValidating(true)
         let submission: {data: Record<string, unknown>}
         try {
@@ -259,10 +259,3 @@ function submitError(error: unknown) {
     return 'taken.detail.submitFailed'
 }
 
-function isSyncingFiles(form: Webform) {
-    let syncing = false
-    form.everyComponent((component: {isSyncing?: boolean}) => {
-        if (component.isSyncing) syncing = true
-    })
-    return syncing
-}

@@ -19,8 +19,6 @@
   "dependencies": {
     "@carbon/icons-react": "11.*",
     "@carbon/react": "1.113.0",
-    "@formio/js": "5.7.0",
-    "@formio/react": "6.2.2",
     "@ibm/plex-sans": "1.1.0",
     "@tanstack/react-query": "5.95.2",
     "@tiptap/core": "3.34.0",
@@ -29,6 +27,7 @@
     "@tiptap/react": "3.34.0",
     "@tiptap/starter-kit": "3.34.0",
     "@turbodocx/html-to-docx": "1.23.3",
+    "formiojs": "4.19.5",
     "i18next": "23.16.8",
     "i18next-browser-languagedetector": "8.0.2",
     "mammoth": "1.13.0",

@@ -16,14 +16,13 @@
 
 /**
  * FormIO's own messages in Dutch. Field labels come from the Valtimo form itself; these are the
- * renderer's validation and file-field texts, keyed as in `@formio/js`'s `en` translation (the
+ * renderer's validation and file-field texts, keyed as in formiojs's `en` translation (the
  * file-field strings are keyed by their English text, as the Bootstrap templates look them up).
  */
 export const formioNl: Record<string, string> = {
     error: 'Controleer de onderstaande velden.',
     submitError: 'Controleer het formulier en herstel de fouten.',
     required: '{{field}} is verplicht',
-    invalidOption: '{{field}} heeft een ongeldige waarde.',
     pattern: '{{field}} voldoet niet aan het patroon {{pattern}}',
     minLength: '{{field}} moet minstens {{length}} tekens bevatten.',
     maxLength: '{{field}} mag hoogstens {{length}} tekens bevatten.',
@@ -33,27 +32,26 @@ export const formioNl: Record<string, string> = {
     invalid_url: '{{field}} moet een geldige url zijn.',
     invalid_date: '{{field}} is geen geldige datum.',
     select: '{{field}} bevat een ongeldige keuze',
-    fileTooSmall: 'Het bestand is te klein; het moet minstens {{ size }} zijn',
-    fileTooBig: 'Het bestand is te groot; het mag hoogstens {{ size }} zijn',
-    wrongFileType: 'Dit bestandstype is niet toegestaan; toegestaan is {{ pattern }}',
-    noFilesSelected: 'Geen bestanden gekozen',
-    uploading: 'Bezig met uploaden',
-    remove: 'Verwijderen',
-    yes: 'Ja',
-    no: 'Nee',
-    'Drop files to attach,': 'Sleep bestanden hierheen of',
-    browseFiles: 'kies een bestand',
-    succefullyUploaded: 'Geüpload',
-    waitFileProcessing: 'Bezig met verwerken…',
-    requestAborted: 'Upload afgebroken',
-    fileWithDuplicatedNameLoaded: 'Er is al een bestand met deze naam',
-    fileWithDuplicatedNameInProgress: 'Er is al een bestand met deze naam',
-    removeBtnPressToRemove: 'Verwijder',
-    file: 'bestand',
-    pressToOpen: 'Open',
-    completeStatus: 'voltooid',
-    browseToAttachFileFor: 'Kies een bestand voor',
-    allowedFileTypes: 'Toegestane bestandstypen',
+    'File is too small; it must be at least {{ size }}':
+        'Het bestand is te klein; het moet minstens {{ size }} zijn',
+    'File is too big; it must be at most {{ size }}':
+        'Het bestand is te groot; het mag hoogstens {{ size }} zijn',
+    'File is the wrong type; it must be {{ pattern }}':
+        'Dit bestandstype is niet toegestaan; toegestaan is {{ pattern }}',
+    'File with the same name is already uploaded': 'Er is al een bestand met deze naam',
+    'File with the same name is already being uploaded': 'Er is al een bestand met deze naam',
+    'Starting upload...': 'Bezig met uploaden',
+    'Processing file. Please wait...': 'Bezig met verwerken…',
+    'File processing has been failed.': 'Het verwerken van het bestand is mislukt.',
+    'Drop files to attach,': 'Sleep bestanden hierheen',
+    or: 'of',
+    browse: 'kies een bestand',
+    Complete: 'voltooid',
+    'Remove button. Press to remove ': 'Verwijder ',
+    'Press to open ': 'Open ',
+    'Browse to attach file for ': 'Kies een bestand voor ',
+    'Allowed file types: ': 'Toegestane bestandstypen: ',
     'File Name': 'Bestandsnaam',
     Size: 'Grootte',
+    Type: 'Type',
 }

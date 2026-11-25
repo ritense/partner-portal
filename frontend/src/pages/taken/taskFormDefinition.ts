@@ -13,8 +13,6 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import type {FormType} from '@formio/react'
-
 interface FormComponent {
     type?: string
     components?: FormComponent[]
@@ -42,12 +40,17 @@ function withoutButtons(components: FormComponent[]): FormComponent[] {
         }))
 }
 
+export interface FormDefinition {
+    components: FormComponent[]
+    [key: string]: unknown
+}
+
 /** Parses the definition, or null when it is not a FormIO form. */
-export function parseTaskForm(definition: string): FormType | null {
+export function parseTaskForm(definition: string): FormDefinition | null {
     try {
         const parsed = JSON.parse(definition) as FormComponent
         if (!Array.isArray(parsed.components)) return null
-        return {...parsed, components: withoutButtons(parsed.components)} as FormType
+        return {...parsed, components: withoutButtons(parsed.components)}
     } catch {
         return null
     }
