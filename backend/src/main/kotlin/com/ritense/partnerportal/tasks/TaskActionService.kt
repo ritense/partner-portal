@@ -99,8 +99,8 @@ class TaskActionService(
 
         val submitted = parseObject(json)
         val data = mapper.createObjectNode()
-        fields.inputs.filter { submitted.has(it) }.forEach { data.set(it, submitted.get(it)) }
-        requireStaged(taskId, fields.files.mapNotNull { data.get(it) })
+        fields.inputs.forEach { key -> valueAt(submitted, key)?.let { putAt(data, key, it.deepCopy()) } }
+        requireStaged(taskId, fields.files.mapNotNull { valueAt(data, it) })
 
         val errors =
             try {
@@ -120,6 +120,29 @@ class TaskActionService(
         if (tasks.isSectionTask(task)) throw SectionTaskException(taskId)
         if (task.assignee != CurrentUser.username()) throw TaskNotClaimedException(taskId)
         return task
+    }
+
+    /** FormIO reads a dotted key (`pv.maatregel.titel`) as a path into nested objects. */
+    private fun valueAt(
+        node: JsonNode,
+        key: String,
+    ): JsonNode? =
+        key.split('.').fold(node as JsonNode?) { current, part ->
+            current?.takeIf { it.isObject }?.get(part)
+        }
+
+    private fun putAt(
+        node: ObjectNode,
+        key: String,
+        value: JsonNode,
+    ) {
+        val parts = key.split('.')
+        val parent =
+            parts.dropLast(1).fold(node) { current, part ->
+                current.get(part) as? ObjectNode ?: current.putObject(part)
+            }
+        val existing = parent.get(parts.last())
+        if (existing is ObjectNode && value is ObjectNode) existing.setAll(value) else parent.set(parts.last(), value)
     }
 
     private fun parseObject(json: String): ObjectNode =
