@@ -14,8 +14,7 @@
  * limitations under the License.
  */
 import {useMemo} from 'react'
-import {Form} from '@formio/react'
-import type {Webform} from '@formio/js'
+import {FormioForm, type FormioInstance} from '@/pages/taken/FormioForm'
 import {formioNl} from '@/pages/taken/formioNl'
 import {parseTaskForm} from '@/pages/taken/taskFormDefinition'
 import type {TaskFileService} from '@/pages/taken/taskFileService'
@@ -26,12 +25,12 @@ interface TaskFormProps {
     definition: string
     readOnly: boolean
     /** The live form, for the page's own buttons to validate and submit. */
-    onReady?: (form: Webform) => void
+    onReady?: (form: FormioInstance) => void
     /** Where the form's file fields upload to; absent on a read-only form. */
     fileService?: TaskFileService
 }
 
-/** A task's Valtimo FormIO form, rendered by `@formio/js` in the portal's own styling. */
+/** A task's Valtimo FormIO form, rendered by formiojs in the portal's own styling. */
 export function TaskForm({definition, readOnly, onReady, fileService}: TaskFormProps) {
     const form = useMemo(() => parseTaskForm(definition), [definition])
     // A new options object rebuilds the form, so it changes only with the read-only state.
@@ -43,11 +42,11 @@ export function TaskForm({definition, readOnly, onReady, fileService}: TaskFormP
     if (!form) return null
     return (
         <div className={readOnly ? 'task-form task-form--read-only' : 'task-form'}>
-            <Form
+            <FormioForm
                 key={readOnly ? 'read' : 'edit'}
-                src={form}
+                form={form}
                 options={options}
-                onFormReady={onReady}
+                onReady={onReady}
             />
         </div>
     )
