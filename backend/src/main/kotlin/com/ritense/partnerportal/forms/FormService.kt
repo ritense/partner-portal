@@ -283,12 +283,14 @@ class FormService(
             kolommen = kolommen.map { FormKolomDto(key = it.key, label = it.label, kolomType = it.type) },
         )
 
+    /** A named behandelaar speaks for their organisation; an unclaimed section is held by its team. */
     private fun eigenaarOf(
         compartment: FormCompartment,
         context: FormContext,
     ): String? {
-        val behandelaar = context.behandelaars[compartment.sectie] ?: return null
-        return props.participants[behandelaar]?.organisation ?: behandelaar
+        val holder = context.holders[compartment.sectie] ?: return null
+        holder.assignee?.let { return props.participants[it]?.organisation ?: it }
+        return holder.team?.title
     }
 
     /** `uq_pp_room_case_compartment` settles the race: two ids for one compartment would be two CRDT logs. */

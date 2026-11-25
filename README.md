@@ -95,7 +95,8 @@ is `form-risicoduiding-{fms,zn,farma,patienten}`, all linked to `tsg-instroom-ri
   room sockets alike. A tab nobody may see answers a neutral 404.
 - **When it goes:** once every task of the tab is completed — which is what vaststellen does.
 - **Sections:** a panel with `properties.sectie = s` is active only while task `form-<tab>-s`
-  exists on the case, and `owner` is that task's assignee.
+  exists on the case, and `owner` is whoever holds that task: its assignee if it names one,
+  otherwise every member of the team it is offered to.
 
 The form itself is read from the holder's own task (`GET /api/v2/process-link/task/{id}`), which
 Valtimo prefills with every value on the case. The portal maps it into its own DTOs per compartment

@@ -38,7 +38,7 @@ enum class FormAccess {
 
 data class FormContext(
     val participants: Set<String>,
-    val behandelaars: Map<String, String>,
+    val holders: Map<String, SectionHolder>,
     val sections: Set<String>,
     val finalisedOn: Instant? = null,
     val finalisedBy: String? = null,
@@ -53,18 +53,18 @@ class FormAccessService(
 ) {
     fun requireVisible(caseId: String): ValtimoCaseRow = caseDetail.requireVisible(caseId)
 
-    /** [sections] is sectie -> its form task's assignee: those tasks are what make a section active. */
+    /** [sections] is sectie -> who holds its form task: those tasks are what make a section active. */
     fun contextOf(
         case: ValtimoCaseRow,
         formKey: String,
-        sections: Map<String, String?>,
+        sections: Map<String, SectionHolder>,
     ): FormContext {
         val form =
             runCatching { UUID.fromString(case.id) }.getOrNull()?.let { forms.findById(PpFormId(it, formKey)).orElse(null) }
 
         return FormContext(
             participants = case.columns().strings(props.case.columns.participants).toSet(),
-            behandelaars = sections.mapNotNull { (sectie, assignee) -> assignee?.let { sectie to it } }.toMap(),
+            holders = sections,
             sections = sections.keys,
             finalisedOn = form?.finalisedOn,
             finalisedBy = form?.finalisedBy,
@@ -101,9 +101,20 @@ class FormAccessService(
         roles: Set<String>,
     ): Boolean =
         when {
-            clause == FormAudience.OWNER -> context.behandelaars[compartment.sectie] == username
+            clause == FormAudience.OWNER -> owns(context.holders[compartment.sectie], username)
             clause == FormAudience.PARTICIPANTS -> username in context.participants
             clause.startsWith(FormAudience.ROLE_PREFIX) -> clause.removePrefix(FormAudience.ROLE_PREFIX) in roles
             else -> false
+        }
+
+    /** An assignee narrows the section to one person; otherwise its team holds it. */
+    private fun owns(
+        holder: SectionHolder?,
+        username: String,
+    ): Boolean =
+        when {
+            holder == null -> false
+            holder.assignee != null -> holder.assignee == username
+            else -> holder.offeredToMe
         }
 }

@@ -24,6 +24,7 @@ import com.ritense.partnerportal.forms.persistence.PpFormId
 import com.ritense.partnerportal.forms.persistence.PpFormRepository
 import com.ritense.partnerportal.valtimo.ValtimoCaseItem
 import com.ritense.partnerportal.valtimo.ValtimoCaseRow
+import com.ritense.partnerportal.valtimo.ValtimoTeamRef
 import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.AfterEach
@@ -44,10 +45,12 @@ class FormAccessServiceTest {
     private val service = FormAccessService(caseDetail, testProperties(), forms)
 
     private val farmaceut = "j.jansen@farmabv.nl"
+    private val collega = "k.koster@farmabv.nl"
     private val beroepsvereniging = "m.devries@neurologie.nl"
     private val verzekeraar = "s.bakker@zn.nl"
     private val patienten = "p.willems@hoofdpijnvereniging.nl"
     private val partners = listOf(farmaceut, beroepsvereniging, verzekeraar, patienten)
+    private val farmaTeam = ValtimoTeamRef(key = "farma", title = "Farma BV")
 
     private val coordinator = "r.dekker@zinl.nl"
     private val coordinatorRoles = setOf("ROLE_USER", "ROLE_ZIN_COORDINATOR")
@@ -63,7 +66,7 @@ class FormAccessServiceTest {
                 listOf(
                     ValtimoCaseItem(
                         key = "participants",
-                        value = listOf(farmaceut, beroepsvereniging, verzekeraar, patienten),
+                        value = listOf(farmaceut, collega, beroepsvereniging, verzekeraar, patienten),
                     ),
                 ),
         )
@@ -71,15 +74,31 @@ class FormAccessServiceTest {
     private val behandelaars =
         mapOf("fms" to beroepsvereniging, "zn" to verzekeraar, "farma" to farmaceut, "patienten" to patienten)
 
-    private fun contextOf(sections: List<String>): FormContext =
-        service.contextOf(case, "risicoduiding", sections.associateWith { behandelaars[it] })
+    private fun contextOf(
+        sections: List<String>,
+        holders: Map<String, SectionHolder> = emptyMap(),
+    ): FormContext =
+        service.contextOf(
+            case,
+            "risicoduiding",
+            sections.associateWith {
+                holders[it] ?: SectionHolder(assignee = behandelaars[it], team = null, offeredToMe = false)
+            },
+        )
+
+    /** Farma's section claimed by nobody. `offeredToMe` is caller-relative, so it is graded per caller. */
+    private fun teamHeldFarma(
+        caller: String,
+        members: Set<String> = setOf(farmaceut, collega),
+    ) = mapOf("farma" to SectionHolder(assignee = null, team = farmaTeam, offeredToMe = caller in members))
 
     private fun access(
         compartment: String,
         username: String,
         roles: Set<String> = emptySet(),
         sections: List<String> = secties,
-    ): FormAccess? = service.accessFor(checkNotNull(definition.compartment(compartment)), contextOf(sections), username, roles)
+        holders: Map<String, SectionHolder> = emptyMap(),
+    ): FormAccess? = service.accessFor(checkNotNull(definition.compartment(compartment)), contextOf(sections, holders), username, roles)
 
     @AfterEach
     fun tearDown() = SecurityContextHolder.clearContext()
@@ -107,6 +126,44 @@ class FormAccessServiceTest {
                 withClue("$outsider on $compartment") { access(compartment, outsider) shouldBe FormAccess.NONE }
             }
         }
+    }
+
+    @Test
+    fun `a team-held section is writable by every member of that team`() {
+        setOf(farmaceut, collega).forEach { member ->
+            withClue("$member on the team-held farma") {
+                access("farma", member, holders = teamHeldFarma(member)) shouldBe FormAccess.WRITE
+            }
+        }
+    }
+
+    @Test
+    fun `a team-held section is invisible to the other partners and still read by the coordinator`() {
+        listOf(beroepsvereniging, verzekeraar, patienten).forEach { outsider ->
+            withClue("$outsider on the team-held farma") {
+                access("farma", outsider, holders = teamHeldFarma(outsider)) shouldBe FormAccess.NONE
+            }
+        }
+
+        withClue("the coordinator on the team-held farma") {
+            access("farma", coordinator, coordinatorRoles, holders = teamHeldFarma(coordinator)) shouldBe FormAccess.READ
+        }
+    }
+
+    @Test
+    fun `a task with both a team and an assignee belongs to the assignee alone`() {
+        // offeredToMe is true on purpose: naming someone must win over the team it was offered to.
+        val holders = mapOf("farma" to SectionHolder(assignee = farmaceut, team = farmaTeam, offeredToMe = true))
+
+        access("farma", farmaceut, holders = holders) shouldBe FormAccess.WRITE
+        access("farma", collega, holders = holders) shouldBe FormAccess.NONE
+    }
+
+    @Test
+    fun `a section nobody holds is nobody's`() {
+        val holders = mapOf("farma" to SectionHolder(assignee = null, team = null, offeredToMe = false))
+
+        access("farma", farmaceut, holders = holders) shouldBe FormAccess.NONE
     }
 
     @Test
@@ -189,6 +246,7 @@ class FormAccessServiceTest {
 
         access("fms", beroepsvereniging) shouldBe FormAccess.READ
         access("acties", farmaceut) shouldBe FormAccess.READ
+        access("farma", collega, holders = teamHeldFarma(collega)) shouldBe FormAccess.READ
         access("profiel", coordinator, coordinatorRoles) shouldBe FormAccess.READ
         access("intern", coordinator, coordinatorRoles) shouldBe FormAccess.READ
         access("farma", verzekeraar) shouldBe FormAccess.NONE

@@ -19,6 +19,7 @@ package com.ritense.partnerportal.forms
 import com.ritense.partnerportal.config.PartnerPortalProperties
 import com.ritense.partnerportal.valtimo.ValtimoClient
 import com.ritense.partnerportal.valtimo.ValtimoTask
+import com.ritense.partnerportal.valtimo.ValtimoTeamRef
 import org.springframework.stereotype.Service
 import tools.jackson.databind.JsonNode
 import tools.jackson.databind.node.ObjectNode
@@ -28,15 +29,23 @@ data class FormTab(
     val title: String,
     val definition: FormDefinition,
     val values: Map<String, ObjectNode>,
-    /** Sectie -> its task's assignee, or null while nobody holds it. Only these sections are active. */
-    val sections: Map<String, String?>,
+    /** Sectie -> who holds its task. Only these sections are active. */
+    val sections: Map<String, SectionHolder>,
     val taskIds: List<String>,
+)
+
+/** Who holds a section's task. [offeredToMe] is relative to the caller `resolve()` ran for. */
+data class SectionHolder(
+    val assignee: String?,
+    val team: ValtimoTeamRef?,
+    val offeredToMe: Boolean,
 )
 
 /**
  * A case's form tabs, derived from its open form tasks. Valtimo lets anyone on the case read any
  * of its task forms, so who sees a tab is decided here: the coördinator always, a partner only
- * while holding one of its tasks. Case visibility is the caller's gate.
+ * while one of its tasks names them or is offered to a team of theirs. Case visibility is the
+ * caller's gate.
  */
 @Service
 class FormTabService(
@@ -83,8 +92,16 @@ class FormTabService(
         val coordinator = props.case.coordinatorRole in roles
         val offered by lazy { calls.tasks(props.valtimo.taskFilter).map { it.id }.toSet() }
 
+        // No team means nothing to be offered to, so the second Valtimo call stays skippable.
+        fun holderOf(task: ValtimoTask) =
+            SectionHolder(
+                assignee = task.assignee,
+                team = task.assignedTeam,
+                offeredToMe = task.assignee == null && task.assignedTeam != null && task.id in offered,
+            )
+
         return byTab.toSortedMap().mapNotNull { (tab, tasks) ->
-            val held = tasks.map { it.first }.filter { it.assignee == username || (it.assignee == null && it.id in offered) }
+            val held = tasks.map { it.first }.filter { it.assignee == username || holderOf(it).offeredToMe }
             val source = held.firstOrNull() ?: tasks.first().first.takeIf { coordinator } ?: return@mapNotNull null
             val form = calls.form(source.id) ?: error("Form task ${source.id} on case $caseId has no linked form")
             val definition = FormIoDefinitionMapper.toDefinition(props.case.definitionKey, form)
@@ -93,7 +110,7 @@ class FormTabService(
                 title = FormIoDefinitionMapper.tabTitle(form),
                 definition = definition,
                 values = FormIoDefinitionMapper.values(definition, form),
-                sections = tasks.associate { (task, key) -> key.sectie to task.assignee },
+                sections = tasks.associate { (task, key) -> key.sectie to holderOf(task) },
                 taskIds = tasks.map { it.first.id },
             )
         }

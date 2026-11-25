@@ -21,6 +21,7 @@ import com.ritense.partnerportal.valtimo.ValtimoClient
 import com.ritense.partnerportal.valtimo.ValtimoTask
 import com.ritense.partnerportal.valtimo.ValtimoTaskForm
 import com.ritense.partnerportal.valtimo.ValtimoTaskFormProperties
+import com.ritense.partnerportal.valtimo.ValtimoTeamRef
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
@@ -44,13 +45,21 @@ class FormTabServiceTest {
     private val farma = "j.jansen@farmabv.nl"
     private val partner = setOf("ROLE_USER")
     private val coordinator = setOf("ROLE_USER", "ROLE_ZIN_COORDINATOR")
+    private val farmaTeam = ValtimoTeamRef(key = "farma", title = "Farma BV")
 
     private fun task(
         id: String,
         key: String,
         assignee: String? = null,
         caseId: String = case,
-    ) = ValtimoTask(id = id, caseDocumentId = caseId, taskDefinitionKey = key, assignee = assignee)
+        team: ValtimoTeamRef? = null,
+    ) = ValtimoTask(id = id, caseDocumentId = caseId, taskDefinitionKey = key, assignee = assignee, assignedTeam = team)
+
+    private fun holder(
+        assignee: String? = null,
+        team: ValtimoTeamRef? = null,
+        offeredToMe: Boolean = false,
+    ) = SectionHolder(assignee = assignee, team = team, offeredToMe = offeredToMe)
 
     private fun prefilled(): ObjectNode {
         val form = shippedForm().deepCopy() as ObjectNode
@@ -96,7 +105,7 @@ class FormTabServiceTest {
 
         tab.key shouldBe "risicoduiding"
         tab.title shouldBe "Risicoduiding"
-        tab.sections shouldBe mapOf("fms" to fms, "zn" to zn)
+        tab.sections shouldBe mapOf("fms" to holder(assignee = fms), "zn" to holder(assignee = zn))
         tab.taskIds shouldBe listOf("t-fms", "t-zn")
         tab.definition shouldBe shippedDefinition()
     }
@@ -136,15 +145,58 @@ class FormTabServiceTest {
 
     @Test
     fun `an unassigned task offered to the partner's team counts as theirs`() {
-        whenever(valtimo.tasks("ALL")).thenReturn(listOf(task("t-farma", "form-risicoduiding-farma")))
-        whenever(valtimo.tasks("TEAM")).thenReturn(listOf(task("t-farma", "form-risicoduiding-farma")))
+        val offered = task("t-farma", "form-risicoduiding-farma", team = farmaTeam)
+        whenever(valtimo.tasks("ALL")).thenReturn(listOf(offered))
+        whenever(valtimo.tasks("TEAM")).thenReturn(listOf(offered))
 
-        service.tabs(case, farma, partner).single().sections shouldBe mapOf("farma" to null)
+        service.tabs(case, farma, partner).single().key shouldBe "risicoduiding"
+    }
+
+    @Test
+    fun `a team's task is offered to its member and not to another partner`() {
+        val offered = task("t-farma", "form-risicoduiding-farma", team = farmaTeam)
+        whenever(valtimo.tasks("ALL")).thenReturn(listOf(offered))
+        whenever(valtimo.tasks("TEAM")).thenReturn(listOf(offered))
+
+        service.tabs(case, farma, partner).single().sections shouldBe
+            mapOf("farma" to holder(team = farmaTeam, offeredToMe = true))
+
+        // Valtimo answers filter=TEAM per caller: the same task is in a member's list and not an outsider's.
+        whenever(valtimo.tasks("TEAM")).thenReturn(emptyList())
+
+        service.tabs(case, zn, partner).shouldBeEmpty()
+    }
+
+    @Test
+    fun `an unassigned task with no team is held by nobody, whatever the team filter returns`() {
+        val loose = task("t-farma", "form-risicoduiding-farma")
+        whenever(valtimo.tasks("ALL")).thenReturn(listOf(loose))
+        whenever(valtimo.tasks("TEAM")).thenReturn(listOf(loose))
+
+        service.tabs(case, farma, partner).shouldBeEmpty()
+    }
+
+    @Test
+    fun `a task offered to a team records that team on its section`() {
+        val offered = task("t-farma", "form-risicoduiding-farma", team = farmaTeam)
+        whenever(valtimo.tasks("ALL")).thenReturn(listOf(offered))
+        whenever(valtimo.tasks("TEAM")).thenReturn(listOf(offered))
+
+        service.tabs(case, farma, partner).single().sections shouldBe
+            mapOf("farma" to holder(team = farmaTeam, offeredToMe = true))
+    }
+
+    @Test
+    fun `a section task offered to another team is not offered to this caller`() {
+        whenever(valtimo.tasks("ALL")).thenReturn(listOf(task("t-farma", "form-risicoduiding-farma", team = farmaTeam)))
+
+        service.tabs(case, "r.dekker@zinl.nl", coordinator).single().sections shouldBe
+            mapOf("farma" to holder(team = farmaTeam, offeredToMe = false))
     }
 
     @Test
     fun `an unassigned task offered to another team does not`() {
-        whenever(valtimo.tasks("ALL")).thenReturn(listOf(task("t-farma", "form-risicoduiding-farma")))
+        whenever(valtimo.tasks("ALL")).thenReturn(listOf(task("t-farma", "form-risicoduiding-farma", team = farmaTeam)))
 
         service.tabs(case, fms, partner).shouldBeEmpty()
     }
