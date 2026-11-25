@@ -24,6 +24,8 @@ import {CollectionWidget, type CollectionField} from '@/pages/case-detail/widget
 import {asPage} from '@/pages/case-detail/widgets/page'
 import {TasksTab} from '@/pages/case-detail/TasksTab'
 import type {DisplayProperties} from '@/pages/case-detail/widgets/formatValue'
+import {HighlightWidget} from '@/pages/case-detail/widgets/HighlightWidget'
+import {highlightValue} from '@/pages/case-detail/widgets/highlight'
 
 const SUPPORTED = new Set(['fields', 'table', 'collection', 'text'])
 
@@ -66,6 +68,19 @@ export function CaseWidget({caseId, widget}: {caseId: string; widget: CaseWidget
         return (
             <WidgetCard widget={widget}>
                 <p className="widget-card__notice">{t('caseDetail.widgets.failed')}</p>
+            </WidgetCard>
+        )
+    }
+
+    if (widget.widgetType === 'highlight') {
+        const parsed = parseWidget(widget)
+        const value = parsed
+            ? highlightValue(parsed.data, (yes) => t(yes ? 'caseDetail.widgets.yes' : 'caseDetail.widgets.no'))
+            : undefined
+        if (value !== undefined) return <HighlightWidget widget={widget} value={value} />
+        return (
+            <WidgetCard widget={widget}>
+                <p className="widget-card__notice">{t('caseDetail.widgets.unreadable')}</p>
             </WidgetCard>
         )
     }
