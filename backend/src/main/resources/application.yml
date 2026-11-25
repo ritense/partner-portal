@@ -72,6 +72,9 @@ partnerportal:
         bootstrap-script: ${PP_BOOTSTRAP_SCRIPT:/valtimo-bootstrap/bootstrap.sh}
     valtimo:
         base-url: ${VALTIMO_BASE_URL:http://localhost:8080}
+        # How much of a paged Valtimo endpoint is asked for at a time, not how much is read:
+        # every page is fetched until the reported total is in. See ValtimoClient.everyPage for
+        # why that matters more to the coördinator than to anybody else.
         page-size: 200
         # TEAM = tasks offered to your organisation's team, claimed or not.
         task-filter: TEAM

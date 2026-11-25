@@ -52,22 +52,23 @@ class ValtimoClient(
         client: RestClient,
         bearer: String?,
     ): List<ValtimoCaseRow> =
-        client
-            .post()
-            .uri {
-                it
-                    .path("/api/v1/case/{key}/search")
-                    .queryParam("page", 0)
-                    .queryParam("size", props.valtimo.pageSize)
-                    .build(props.case.definitionKey)
-            }.contentType(MediaType.APPLICATION_JSON)
-            .apply { bearer?.let { token -> headers { headers -> headers.setBearerAuth(token) } } }
-            .body("{}")
-            .retrieve()
-            .body(object : ParameterizedTypeReference<RestPage<ValtimoCaseRow>>() {})!!
-            .content
+        everyPage { page ->
+            client
+                .post()
+                .uri {
+                    it
+                        .path("/api/v1/case/{key}/search")
+                        .queryParam("page", page)
+                        .queryParam("size", props.valtimo.pageSize)
+                        .build(props.case.definitionKey)
+                }.contentType(MediaType.APPLICATION_JSON)
+                .apply { bearer?.let { token -> headers { headers -> headers.setBearerAuth(token) } } }
+                .body("{}")
+                .retrieve()
+                .body(object : ParameterizedTypeReference<RestPage<ValtimoCaseRow>>() {})!!
+        }
 
-    /** `TaskExtended` carries `caseDocumentId`, so one call yields every per-case count. */
+    /** `TaskExtended` carries `caseDocumentId`, so one read yields every per-case count. */
     fun myOpenTasks(): List<ValtimoTask> = tasks(props.valtimo.taskFilter)
 
     /** `TEAM` = offered to my teams; `ALL` = every open task Valtimo lets me see (case-scoped). */
@@ -83,19 +84,20 @@ class ValtimoClient(
         filter: String,
         bearer: String?,
     ): List<ValtimoTask> =
-        client
-            .get()
-            .uri {
-                it
-                    .path("/api/v2/task")
-                    .queryParam("filter", filter)
-                    .queryParam("page", 0)
-                    .queryParam("size", props.valtimo.pageSize)
-                    .build()
-            }.apply { bearer?.let { token -> headers { headers -> headers.setBearerAuth(token) } } }
-            .retrieve()
-            .body(object : ParameterizedTypeReference<RestPage<ValtimoTask>>() {})!!
-            .content
+        everyPage { page ->
+            client
+                .get()
+                .uri {
+                    it
+                        .path("/api/v2/task")
+                        .queryParam("filter", filter)
+                        .queryParam("page", page)
+                        .queryParam("size", props.valtimo.pageSize)
+                        .build()
+                }.apply { bearer?.let { token -> headers { headers -> headers.setBearerAuth(token) } } }
+                .retrieve()
+                .body(object : ParameterizedTypeReference<RestPage<ValtimoTask>>() {})!!
+        }
 
     /** A task's linked form, prefilled from the case; null when the task has none or is out of reach. */
     fun taskForm(taskId: String): ValtimoTaskForm? = taskForm(rest, taskId, bearer = null)
@@ -163,18 +165,18 @@ class ValtimoClient(
 
     /** The case audit's task completions: the only record of a finished task a partner may read. */
     fun completedTasks(caseId: String): List<ValtimoAuditEvent> =
-        rest
-            .get()
-            .uri {
-                it
-                    .path("/api/v1/process-document/instance/document/{id}/audit")
-                    .queryParam("page", 0)
-                    .queryParam("size", props.valtimo.pageSize)
-                    .build(caseId)
-            }.retrieve()
-            .body(object : ParameterizedTypeReference<RestPage<ValtimoAuditRecord>>() {})!!
-            .content
-            .map { it.auditEvent }
+        everyPage { page ->
+            rest
+                .get()
+                .uri {
+                    it
+                        .path("/api/v1/process-document/instance/document/{id}/audit")
+                        .queryParam("page", page)
+                        .queryParam("size", props.valtimo.pageSize)
+                        .build(caseId)
+                }.retrieve()
+                .body(object : ParameterizedTypeReference<RestPage<ValtimoAuditRecord>>() {})!!
+        }.map { it.auditEvent }
             .filter { it.className.endsWith(".TaskCompletedEvent") }
 
     /** The `{}` body is required: bodyless is a 400 and `{}` a 200, the same quirk [attachToCase] has. */
@@ -426,4 +428,29 @@ class ValtimoClient(
             .body(JsonNode::class.java)!!
             .path("userToken")
             .asString()
+
+    /**
+     * Every page of a paged Valtimo endpoint, not the first one.
+     *
+     * `partnerportal.valtimo.page-size` is a transport detail and never an answer: all three paged
+     * reads here are filtered *by the portal* afterwards — the tasks of one case, the audit events
+     * that are task completions, the case row with this id — so a row left on page two is a row
+     * that silently does not exist. The caller it bites first is the coördinator, whose PBAC
+     * carries no condition at all: their `filter=ALL` is every open task of every case, where a
+     * partner's is one team's. That is how a dossier can lose its Risicoduiding tab for the
+     * coördinator while three partners are still holding its sections — `/api/v2/task` answers
+     * newest-first, so it is the *older* dossiers whose tasks fall off the end.
+     *
+     * `totalElements` says when to stop. An empty page stops it too, so a server that reports a
+     * total it will not serve cannot spin this forever.
+     */
+    private fun <T> everyPage(page: (Int) -> RestPage<T>): List<T> {
+        val rows = mutableListOf<T>()
+        var index = 0
+        do {
+            val answer = page(index++)
+            rows += answer.content
+        } while (answer.content.isNotEmpty() && rows.size < answer.totalElements)
+        return rows
+    }
 }
