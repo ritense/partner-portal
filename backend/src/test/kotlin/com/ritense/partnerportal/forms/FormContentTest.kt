@@ -16,6 +16,7 @@
 
 package com.ritense.partnerportal.forms
 
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
@@ -54,10 +55,34 @@ class FormContentTest {
                 ),
         )
 
+    private val bijlagen =
+        FormCompartment(
+            key = "fms",
+            titel = "Sectie beroepsvereniging",
+            sectie = "fms",
+            audience = FormAudience(write = listOf(FormAudience.OWNER)),
+            velden =
+                listOf(
+                    FormVeld(
+                        key = "bijlagen",
+                        pointer = "/secties/fms/bijlagen",
+                        label = "Bijlagen",
+                        type = FormVeld.TYPE_BESTANDEN,
+                        extensies = listOf("pdf"),
+                    ),
+                ),
+        )
+
+    private val onCase =
+        mapOf(
+            "f1" to FormFile(resourceId = "f1", naam = "Richtlijn.pdf", grootte = 2048, type = ""),
+        )
+
     private fun contentOf(
         compartment: FormCompartment,
         waarden: String,
-    ) = FormContent.partialContent(compartment, mapper.readTree(waarden), mapper).toString()
+        onCase: Map<String, FormFile> = emptyMap(),
+    ) = FormContent.partialContent(compartment, mapper.readTree(waarden), mapper, onCase).toString()
 
     @Test
     fun `a compartment's pointers become one nested partial object`() {
@@ -99,6 +124,32 @@ class FormContentTest {
     @Test
     fun `a rijen field with nothing in it becomes an empty array`() {
         contentOf(acties, """{"controlActions": "niet eens een lijst"}""") shouldBe """{"controlActions":[]}"""
+    }
+
+    @Test
+    fun `a bestanden field becomes FormIO's own file shape, named by the registry`() {
+        contentOf(
+            bijlagen,
+            """{"bijlagen": [{"resourceId": "f1", "naam": "wat de browser zei.pdf", "grootte": 7, "type": "application/pdf"}]}""",
+            onCase,
+        ) shouldBe
+            """{"secties":{"fms":{"bijlagen":[{"name":"Richtlijn.pdf","originalName":"Richtlijn.pdf","size":2048,""" +
+            """"type":"application/pdf","storage":"url","data":{"resourceId":"f1"}}]}}}"""
+    }
+
+    @Test
+    fun `a file that is not on this case is refused rather than written`() {
+        val failure =
+            shouldThrow<IllegalArgumentException> {
+                contentOf(bijlagen, """{"bijlagen": [{"resourceId": "elders"}]}""", onCase)
+            }
+
+        failure.message shouldBe "Bijlage 'elders' is niet aan dit dossier gekoppeld"
+    }
+
+    @Test
+    fun `a bestanden field with nothing in it becomes an empty array`() {
+        contentOf(bijlagen, """{"bijlagen": null}""", onCase) shouldBe """{"secties":{"fms":{"bijlagen":[]}}}"""
     }
 
     // Array-index removals do survive Valtimo's patch filter, so a shared array would truncate.

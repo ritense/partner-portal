@@ -1,6 +1,7 @@
 {
   "app": {
     "title": "Partnerportaal",
+    "logo": "Rijksoverheid",
     "logout": "Uitloggen",
     "notifications": "Meldingen"
   },
@@ -127,6 +128,16 @@
       "rows": {
         "add": "Regel toevoegen",
         "remove": "Regel verwijderen"
+      },
+      "files": {
+        "add": "Bestand toevoegen",
+        "empty": "Nog geen bijlagen.",
+        "download": "{{naam}} downloaden",
+        "remove": "{{naam}} uit dit veld halen",
+        "uploading": "Bezig met toevoegen…",
+        "tooLarge": "Dit bestand is groter dan {{max}} MB en kan niet worden toegevoegd.",
+        "failed": "Het bestand kon niet worden toegevoegd.",
+        "note": "Een bijlage komt ook op het dossier te staan en is zichtbaar bij Documenten. Uit dit veld halen haalt hem niet van het dossier af."
       },
       "ready": {
         "mark": "Markeer als gereed",

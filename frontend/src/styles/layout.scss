@@ -29,11 +29,13 @@
   border-bottom: 4px solid var(--pp-navy);
 }
 
+// `display: block` and `height: auto`: the mark is a navy block with the wapen at its foot and
+// whitespace above it, so it is the aspect ratio that must survive, not a box we choose.
 .pp-header__logo {
+  display: block;
   width: 3.25rem;
-  height: 4.75rem;
+  height: auto;
   margin: 0 auto;
-  background-color: var(--pp-navy);
 }
 
 .pp-header__bar {
@@ -990,6 +992,60 @@
   &__actions {
     width: 2.5rem;
     padding-right: 0;
+  }
+}
+
+// A `bestanden` field: Carbon's own label type over a plain list of what is attached.
+.files-field {
+  &__label {
+    display: block;
+    margin-bottom: 0.5rem;
+    font-size: 0.75rem;
+    font-weight: 400;
+    color: var(--pp-text-muted);
+  }
+
+  &__empty {
+    margin: 0 0 0.25rem;
+    font-size: 0.875rem;
+    color: var(--pp-text-muted);
+  }
+
+  &__list {
+    list-style: none;
+    margin: 0 0 0.25rem;
+    padding: 0;
+  }
+
+  &__item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.125rem 0;
+  }
+
+  &__name {
+    font-size: 0.875rem;
+    overflow-wrap: anywhere;
+  }
+
+  &__size {
+    margin-right: auto;
+    font-size: 0.75rem;
+    color: var(--pp-text-muted);
+    white-space: nowrap;
+  }
+
+  &__note {
+    margin: 0.375rem 0 0;
+    font-size: 0.75rem;
+    color: var(--pp-text-muted);
+  }
+
+  &__error {
+    margin: 0.25rem 0 0;
+    font-size: 0.875rem;
+    color: #a2191f;
   }
 }
 

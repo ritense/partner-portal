@@ -25,6 +25,22 @@ import {
 import type {CaseFormDto} from '@/api/generated/models/caseFormDto'
 import type {CompartmentStateDto} from '@/api/generated/models/compartmentStateDto'
 import type {FormCompartmentDto} from '@/api/generated/models/formCompartmentDto'
+import {customFetch} from '@/api/mutator'
+
+/**
+ * One file on a `bestanden` field. Hand-written, like the call that returns it: multipart cannot
+ * be expressed in the contract, so there is no generated model to import.
+ *
+ * This is also the shape that lives in the room's shared value and travels to `gereedmelden` and
+ * `vaststellen` — the backend composes Valtimo's nested file shape out of it at the moment of
+ * writing, and re-reads `naam` and `grootte` from the registry while it does.
+ */
+export interface FormFile {
+    resourceId: string
+    naam: string
+    grootte: number
+    type: string
+}
 
 export interface CaseFormResult {
     data: CaseFormDto | undefined
@@ -79,6 +95,30 @@ export async function withdrawReady(
     sectionKey: string,
 ): Promise<FormCompartmentDto> {
     return unwrap(await withdrawSectionReady(caseId, formKey, sectionKey))
+}
+
+/**
+ * The upload, by hand: multipart cannot be expressed in the contract, as for the Documenten tab.
+ * The file is on the case the moment this returns — stored, registered and attached — and the
+ * caller's job is to put the answer into the shared value, which is what shows it to everyone
+ * else in the section.
+ */
+export async function uploadFormFile(
+    caseId: string,
+    formKey: string,
+    sectionKey: string,
+    veldKey: string,
+    file: File,
+): Promise<FormFile> {
+    const body = new FormData()
+    body.append('file', file)
+
+    const {data} = await customFetch<{data: FormFile}>(
+        `/api/v1/cases/${encodeURIComponent(caseId)}/forms/${encodeURIComponent(formKey)}` +
+            `/sections/${encodeURIComponent(sectionKey)}/fields/${encodeURIComponent(veldKey)}/files`,
+        {method: 'POST', body},
+    )
+    return data
 }
 
 export async function finaliseCaseForm(

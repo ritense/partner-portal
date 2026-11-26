@@ -68,6 +68,49 @@ class FormIoDefinitionMapperTest {
     }
 
     @Test
+    fun `a file component becomes a bestanden field whose filePattern is its allowlist`() {
+        val veld = shippedDefinition().compartment("fms")!!.velden.single { it.key == "bijlagen" }
+
+        veld.type shouldBe FormVeld.TYPE_BESTANDEN
+        veld.pointer shouldBe "/secties/fms/bijlagen"
+        veld.extensies shouldBe listOf("pdf", "doc", "docx", "xls", "xlsx", "png", "jpg", "jpeg")
+        veld.accepts("Richtlijn.PDF") shouldBe true
+        veld.accepts("macro.xlsm") shouldBe false
+        veld.accepts("geen-extensie") shouldBe false
+    }
+
+    @Test
+    fun `a file component without a filePattern accepts anything`() {
+        val file = """{"type": "file", "key": "bijlagen", "label": "B", "properties": {"sourceKey": "doc:/doelgroep"}}"""
+
+        val veld =
+            map(form(panel(components = file)))
+                .compartment("profiel")!!
+                .velden
+                .single()
+
+        veld.extensies shouldBe emptyList()
+        veld.accepts("wat.dan.ook") shouldBe true
+    }
+
+    @Test
+    fun `a bestanden field's prefill is flattened, and an entry naming no resource is dropped`() {
+        val file =
+            """{"type": "file", "key": "bijlagen", "label": "B", "properties": {"sourceKey": "doc:/doelgroep"},
+                "defaultValue": [
+                  {"name": "n.pdf", "originalName": "Richtlijn.pdf", "size": 2048, "type": "application/pdf",
+                   "storage": "url", "data": {"resourceId": "f1"}},
+                  {"name": "kwijt.pdf", "storage": "url"}
+                ]}"""
+        val form = mapper.readTree(form(panel(components = file)))
+
+        val waarden = FormIoDefinitionMapper.values(FormIoDefinitionMapper.toDefinition("tsg-instroom", form), form)
+
+        waarden.getValue("profiel").toString() shouldBe
+            """{"bijlagen":[{"resourceId":"f1","naam":"Richtlijn.pdf","grootte":2048,"type":"application/pdf"}]}"""
+    }
+
+    @Test
     fun `a prefilled form maps to the same definition, carrying no value`() {
         val prefilled = shippedForm().deepCopy()
         prefill(prefilled)

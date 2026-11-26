@@ -23,7 +23,13 @@ import tools.jackson.databind.node.ObjectNode
 object FormIoDefinitionMapper {
     private const val SOURCE_PREFIX = "doc:"
 
-    private val veldTypes = mapOf("textarea" to "textarea", "textfield" to "text", "datagrid" to FormVeld.TYPE_RIJEN)
+    private val veldTypes =
+        mapOf(
+            "textarea" to "textarea",
+            "textfield" to "text",
+            "datagrid" to FormVeld.TYPE_RIJEN,
+            "file" to FormVeld.TYPE_BESTANDEN,
+        )
     private val kolomTypes = mapOf("textfield" to FormKolom.TYPE_TEKST, "day" to FormKolom.TYPE_DATUM)
 
     fun toDefinition(
@@ -70,14 +76,30 @@ object FormIoDefinitionMapper {
             val waarden = JsonNodeFactory.instance.objectNode()
             compartment.velden.forEach { veld ->
                 val prefill = fields[veld.key]?.path("defaultValue")
-                if (veld.rijen) {
-                    val rows = waarden.putArray(veld.key)
-                    prefill?.takeIf { it.isArray }?.componentList()?.forEach { row ->
-                        val out = rows.addObject()
-                        veld.kolommen.forEach { kolom -> out.put(kolom.key, row.path(kolom.key).scalarOrEmpty()) }
+                when {
+                    veld.rijen -> {
+                        val rows = waarden.putArray(veld.key)
+                        prefill?.takeIf { it.isArray }?.componentList()?.forEach { row ->
+                            val out = rows.addObject()
+                            veld.kolommen.forEach { kolom -> out.put(kolom.key, row.path(kolom.key).scalarOrEmpty()) }
+                        }
                     }
-                } else {
-                    waarden.put(veld.key, prefill?.scalarOrEmpty().orEmpty())
+                    veld.bestanden -> {
+                        val files = waarden.putArray(veld.key)
+                        prefill?.takeIf { it.isArray }?.componentList()?.forEach { file ->
+                            // Valtimo's nested shape, flattened. An entry naming no resource is
+                            // one nothing can be done with — not shown, not downloaded, not
+                            // written back — so it is dropped rather than carried as a stub.
+                            val resourceId = file.path("data").stringOrNull("resourceId") ?: return@forEach
+                            files.addObject().apply {
+                                put("resourceId", resourceId)
+                                put("naam", file.stringOrNull("originalName") ?: file.stringOrNull("name").orEmpty())
+                                put("grootte", file.path("size").asLong(0))
+                                put("type", file.stringOrNull("type").orEmpty())
+                            }
+                        }
+                    }
+                    else -> waarden.put(veld.key, prefill?.scalarOrEmpty().orEmpty())
                 }
             }
             compartment.key to waarden
@@ -113,8 +135,22 @@ object FormIoDefinitionMapper {
             label = component.requiredString("label"),
             type = veldTypes[type] ?: throw IllegalArgumentException("Field $key has an unsupported component type '$type'"),
             kolommen = if (type == "datagrid") component.path("components").componentList().map(::kolom) else emptyList(),
+            extensies = if (type == "file") extensions(component) else emptyList(),
         )
     }
+
+    /**
+     * A `file` component's `filePattern`, which FormIO writes as `.pdf,.docx` and the portal keeps
+     * as `pdf`, `docx`. The renderer treats it as a hint for the picker; here it is the allowlist
+     * the upload is checked against, so the one place a form says what it accepts is the form.
+     */
+    private fun extensions(component: JsonNode): List<String> =
+        component
+            .stringOrNull("filePattern")
+            .orEmpty()
+            .split(',')
+            .map { it.trim().removePrefix(".").lowercase() }
+            .filter { it.isNotEmpty() && it != "*" }
 
     private fun kolom(component: JsonNode): FormKolom {
         val key = component.requiredString("key")

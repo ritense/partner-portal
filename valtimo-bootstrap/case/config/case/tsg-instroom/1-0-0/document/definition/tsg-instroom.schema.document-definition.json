@@ -243,6 +243,12 @@
             },
             "aandachtspunten": {
               "type": "string"
+            },
+            "bijlagen": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              }
             }
           }
         },
@@ -260,6 +266,12 @@
             },
             "aandachtspunten": {
               "type": "string"
+            },
+            "bijlagen": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              }
             }
           }
         },
@@ -277,6 +289,12 @@
             },
             "aandachtspunten": {
               "type": "string"
+            },
+            "bijlagen": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              }
             }
           }
         },
@@ -294,6 +312,12 @@
             },
             "aandachtspunten": {
               "type": "string"
+            },
+            "bijlagen": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              }
             }
           }
         }

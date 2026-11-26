@@ -558,9 +558,11 @@ sys.exit(0 if any(d["resourceId"] == sys.argv[1] for d in docs) else 1)' "$new_i
     # endpoints the configuration granted, as whoever the user token names.
     # -----------------------------------------------------------------------------------------
 
-    # plugin_data <persona> <method> <path> [body JSON] — HTTP status out, answer in last.json.
+    # plugin_data <persona> <method> <path> [body JSON] [query JSON] — HTTP status out, answer in
+    # last.json. `query` is its own field rather than a query string on the path: that is what the
+    # SDK sends and so what the plugin's handlers read.
     plugin_data() {
-        local user=$1 method=$2 path=$3 body=${4:-}
+        local user=$1 method=$2 path=$3 body=${4:-} query=${5:-}
         curl -sS -o "$jar_dir/last.json" -w '%{http_code}' -X POST -b "$jar_dir/$user.jar" \
             -H "X-XSRF-TOKEN: $(csrf "$user")" -H 'Content-Type: application/json' \
             --data-binary "$(python3 -c '
@@ -568,7 +570,9 @@ import json, sys
 request = {"method": sys.argv[1], "path": sys.argv[2]}
 if sys.argv[3]:
     request["body"] = sys.argv[3]
-print(json.dumps(request))' "$method" "$path" "$body")" \
+if sys.argv[4]:
+    request["query"] = sys.argv[4]
+print(json.dumps(request))' "$method" "$path" "$body" "$query")" \
             "$PP/api/v1/cases/$CASE_ID/plugin-tabs/gesprek/data"
     }
 
@@ -599,6 +603,24 @@ sys.exit(0 if answer["status"] == 200
         echo "✓ $OTHER_MEMBER — reads that same message back: one shared conversation"
     else
         echo "✗ $OTHER_MEMBER — did not read '$NONCE' back ($read_back)"
+        failures=$((failures + 1))
+    fi
+
+    # The `@` picker, which is the one call in the conversation that leaves the case behind: the
+    # plugin asks Valtimo for users as the partner themselves. Two things are asserted, and the
+    # second is the point — `via: "gebruiker"` says the partner's own token found the coordinator,
+    # where `via: "plugin"` would mean the plugin fell back to its service token and the
+    # permission row this needs is missing. An empty `200` from Valtimo is not a refusal, so
+    # without that row this answers 200 with nobody in it and nothing else looks wrong.
+    mentions=$(plugin_data "$MEMBER" GET /gebruikers '' '{"q":"dekker"}')
+    if [ "$mentions" = "200" ] && python3 -c 'import sys, json
+answer = json.load(open(sys.argv[1]))
+body = json.loads(answer["body"])
+sys.exit(0 if answer["status"] == 200 and body.get("via") == "gebruiker"
+         and any(u.get("naam") for u in body.get("gebruikers", [])) else 1)' "$jar_dir/last.json"; then
+        echo "✓ $MEMBER — the @ picker finds the coordinator, as themselves rather than as the plugin"
+    else
+        echo "✗ $MEMBER — the @ picker found nobody ($mentions, $(head -c 200 "$jar_dir/last.json"))"
         failures=$((failures + 1))
     fi
 
@@ -1479,6 +1501,124 @@ print(d.get("readyOn") or "-", (d.get("readyDoor") or "-").replace(" ", "_"))' "
         else
             echo "✗ withdrawing without the CSRF header returned $no_csrf_ready, expected 403"
             failures=$((failures + 1))
+        fi
+
+        # -------------------------------------------------------------------------------------
+        # A file on the section's `bijlagen` field.
+        #
+        # The chain is the Documenten tab's — sign, PUT, register, attach — reached through the
+        # form instead, so the proof that matters is that both ends agree: the file is on the
+        # *case* the moment it is uploaded (which is what lets a co-editor open it), and the
+        # field holds nothing but a resource id until a gereedmelding turns it into FormIO's own
+        # file shape on the document. The browser's `naam` is deliberately a lie below, because
+        # the write is supposed to take that from Valtimo's registry and not from the caller.
+        # -------------------------------------------------------------------------------------
+
+        printf '%%PDF-1.4 smoke\n' > "$jar_dir/bijlage.pdf"
+        cp "$jar_dir/upload.txt" "$jar_dir/bijlage.txt"
+
+        # <persona> <path> — status out, the answer in field-file.json.
+        upload_field_file() {
+            curl -sS -o "$jar_dir/field-file.json" -w '%{http_code}' -X POST \
+                -b "$jar_dir/$1.jar" -H "X-XSRF-TOKEN: $(csrf "$1")" -F "file=@$2" \
+                "$PP/api/v1/cases/$CASE_ID/forms/risicoduiding/sections/$SECTION/fields/bijlagen/files"
+        }
+
+        # <persona> <bijlagen JSON array> — withdraws first, because a ready over an already-ready
+        # section answers 200 and writes nothing.
+        mark_ready_with_bijlagen() {
+            local user=$1 bijlagen=$2 waarden
+            withdraw_ready "$user" > /dev/null
+            waarden=$(as "$user" "$PP/api/v1/cases/$CASE_ID/forms/risicoduiding" | python3 -c '
+import sys, json
+c = next(x for x in json.load(sys.stdin)["compartments"] if x["key"] == sys.argv[1])
+w = json.loads(c["waarden"])
+w["bijlagen"] = json.loads(sys.argv[2])
+print(json.dumps({"waarden": json.dumps(w), "baseline": ""}))' "$SECTION" "$bijlagen")
+            curl -sS -o "$jar_dir/ready.json" -w '%{http_code}' -X POST \
+                -b "$jar_dir/$user.jar" -H "X-XSRF-TOKEN: $(csrf "$user")" \
+                -H 'Content-Type: application/json' --data-binary "$waarden" \
+                "$PP/api/v1/cases/$CASE_ID/forms/risicoduiding/sections/$SECTION/ready"
+        }
+
+        attached=$(upload_field_file "$SECTION_OWNER" "$jar_dir/bijlage.pdf")
+        BIJLAGE_ID=$(python3 -c '
+import json, sys
+print(json.load(open(sys.argv[1])).get("resourceId", ""))' "$jar_dir/field-file.json" 2>/dev/null || echo "")
+
+        if [ "$attached" = "201" ] && [ -n "$BIJLAGE_ID" ]; then
+            echo "✓ $SECTION_OWNER — attaches a file to the $SECTION section's bijlagen field ($attached)"
+        else
+            echo "✗ $SECTION_OWNER — the field upload returned $attached ($(head -c 200 "$jar_dir/field-file.json"))"
+            failures=$((failures + 1))
+        fi
+
+        # On the case, not merely staged for the form: this is what makes it downloadable, and it
+        # is the difference between this upload and the task form's.
+        if [ -n "$BIJLAGE_ID" ] && as "$SECTION_OWNER" "$PP/api/v1/cases/$CASE_ID/documents" \
+             | python3 -c 'import sys, json
+docs = json.load(sys.stdin)["documents"]
+sys.exit(0 if any(d["resourceId"] == sys.argv[1] for d in docs) else 1)' "$BIJLAGE_ID"; then
+            echo "✓ the field's file is on the case, so the Documenten tab lists it and it downloads"
+        else
+            echo "✗ the file uploaded on the form field never reached the case's documents"
+            failures=$((failures + 1))
+        fi
+
+        # The form's own `filePattern` is the allowlist, and it is enforced here rather than only
+        # offered to the file picker.
+        wrong_type=$(upload_field_file "$SECTION_OWNER" "$jar_dir/bijlage.txt")
+        if [ "$wrong_type" = "415" ]; then
+            echo "✓ an extension the field does not declare is refused ($wrong_type)"
+        else
+            echo "✗ uploading a .txt to a .pdf field returned $wrong_type, expected 415"
+            failures=$((failures + 1))
+        fi
+
+        # Writing the section is what the upload is authorized against — the same predicate the
+        # gereedmelding uses, asked before a single byte is stored.
+        foreign_upload=$(upload_field_file "$MEMBER" "$jar_dir/bijlage.pdf")
+        if [ "$foreign_upload" = "403" ]; then
+            echo "✓ $MEMBER — cannot put a file on a section they do not write ($foreign_upload)"
+        else
+            echo "✗ $MEMBER — the field upload returned $foreign_upload, expected 403"
+            failures=$((failures + 1))
+        fi
+
+        if [ -n "$BIJLAGE_ID" ]; then
+            named=$(mark_ready_with_bijlagen "$SECTION_OWNER" \
+                "$(python3 -c '
+import json, sys
+print(json.dumps([{"resourceId": sys.argv[1], "naam": "niet waar.pdf", "grootte": 1,
+                   "type": "application/pdf"}]))' "$BIJLAGE_ID")")
+            read -r landed_id landed_name <<<"$(as "$SECTION_OWNER" "$PP/api/v1/cases/$CASE_ID/forms/risicoduiding" \
+                | python3 -c '
+import sys, json
+c = next(x for x in json.load(sys.stdin)["compartments"] if x["key"] == sys.argv[1])
+files = json.loads(c["waarden"]).get("bijlagen") or [{}]
+print(files[0].get("resourceId", "-"), (files[0].get("naam") or "-").replace(" ", "_"))' "$SECTION")"
+
+            if [ "$named" = "200" ] && [ "$landed_id" = "$BIJLAGE_ID" ] && [ "$landed_name" = "bijlage.pdf" ]; then
+                echo "✓ gereedmelden writes the file onto the case, named by the registry rather than by the browser"
+            else
+                echo "✗ the bijlage did not round-trip ($named, id '$landed_id', name '${landed_name//_/ }')"
+                failures=$((failures + 1))
+            fi
+
+            # A resource id the case does not have is refused rather than written: the field names
+            # files, and naming one is not the same as having it.
+            elsewhere=$(mark_ready_with_bijlagen "$SECTION_OWNER" \
+                '[{"resourceId": "11111111-2222-3333-4444-555555555555", "naam": "elders.pdf", "grootte": 1, "type": "application/pdf"}]')
+            if [ "$elsewhere" = "400" ]; then
+                echo "✓ a file that is not on this case cannot be named by the field ($elsewhere)"
+            else
+                echo "✗ naming a foreign resource returned $elsewhere, expected 400"
+                failures=$((failures + 1))
+            fi
+
+            # Leave the field empty again. The bytes stay on the case, as they do after the
+            # Documenten upload above — nothing in this stack sweeps the registry.
+            mark_ready_with_bijlagen "$SECTION_OWNER" '[]' > /dev/null
         fi
 
         # Put the seed's own text back and leave the section unmarked, so a demo after this script
