@@ -199,6 +199,9 @@ class SecurityConfig(
                     // SessionAuthorizationRequestRepository for the sign-in this fixes.
                     .authorizationEndpoint { it.authorizationRequestRepository(SessionAuthorizationRequestRepository()) }
                     .defaultSuccessUrl(publicUrl, true)
+                    // A failed callback says why in the log and tries once more, rather than
+                    // leaving Spring's generated page to call everything "Invalid credentials".
+                    .failureHandler(LoginFailureHandler(AUTHORIZATION_URI, FAILURE_URL))
             }.logout { logout -> logout.logoutSuccessHandler(oidcLogoutSuccessHandler()) }
             // An expired session on an XHR must be a 401 the SPA can act on, not a 302 to
             // Keycloak that fetch() would silently follow and fail to parse.
@@ -212,4 +215,12 @@ class SecurityConfig(
     private fun oidcLogoutSuccessHandler() =
         OidcClientInitiatedLogoutSuccessHandler(clientRegistrationRepository)
             .apply { setPostLogoutRedirectUri(publicUrl) }
+
+    companion object {
+        /** Where the SPA sends a 401 and where a failed sign-in is retried: one path, written once. */
+        const val AUTHORIZATION_URI = "/oauth2/authorization/keycloak"
+
+        /** Spring's own generated page, which is only ever reached by a failure that repeated. */
+        const val FAILURE_URL = "/login?error"
+    }
 }
