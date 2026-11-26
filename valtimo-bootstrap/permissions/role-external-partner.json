@@ -46,5 +46,7 @@
   { "resourceType": "com.ritense.case.domain.CaseTab",
     "actions": ["view"], "conditions": [] },
   { "resourceType": "com.ritense.case_.domain.tab.CaseWidgetTabWidget",
-    "actions": ["view"], "conditions": [] }
+    "actions": ["view"], "conditions": [] },
+  { "resourceType": "com.ritense.valtimo.contract.authentication.User",
+    "actions": ["view", "view_list"], "conditions": [] }
 ]

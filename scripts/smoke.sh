@@ -558,9 +558,11 @@ sys.exit(0 if any(d["resourceId"] == sys.argv[1] for d in docs) else 1)' "$new_i
     # endpoints the configuration granted, as whoever the user token names.
     # -----------------------------------------------------------------------------------------
 
-    # plugin_data <persona> <method> <path> [body JSON] — HTTP status out, answer in last.json.
+    # plugin_data <persona> <method> <path> [body JSON] [query JSON] — HTTP status out, answer in
+    # last.json. `query` is its own field rather than a query string on the path: that is what the
+    # SDK sends and so what the plugin's handlers read.
     plugin_data() {
-        local user=$1 method=$2 path=$3 body=${4:-}
+        local user=$1 method=$2 path=$3 body=${4:-} query=${5:-}
         curl -sS -o "$jar_dir/last.json" -w '%{http_code}' -X POST -b "$jar_dir/$user.jar" \
             -H "X-XSRF-TOKEN: $(csrf "$user")" -H 'Content-Type: application/json' \
             --data-binary "$(python3 -c '
@@ -568,7 +570,9 @@ import json, sys
 request = {"method": sys.argv[1], "path": sys.argv[2]}
 if sys.argv[3]:
     request["body"] = sys.argv[3]
-print(json.dumps(request))' "$method" "$path" "$body")" \
+if sys.argv[4]:
+    request["query"] = sys.argv[4]
+print(json.dumps(request))' "$method" "$path" "$body" "$query")" \
             "$PP/api/v1/cases/$CASE_ID/plugin-tabs/gesprek/data"
     }
 
@@ -599,6 +603,24 @@ sys.exit(0 if answer["status"] == 200
         echo "✓ $OTHER_MEMBER — reads that same message back: one shared conversation"
     else
         echo "✗ $OTHER_MEMBER — did not read '$NONCE' back ($read_back)"
+        failures=$((failures + 1))
+    fi
+
+    # The `@` picker, which is the one call in the conversation that leaves the case behind: the
+    # plugin asks Valtimo for users as the partner themselves. Two things are asserted, and the
+    # second is the point — `via: "gebruiker"` says the partner's own token found the coordinator,
+    # where `via: "plugin"` would mean the plugin fell back to its service token and the
+    # permission row this needs is missing. An empty `200` from Valtimo is not a refusal, so
+    # without that row this answers 200 with nobody in it and nothing else looks wrong.
+    mentions=$(plugin_data "$MEMBER" GET /gebruikers '' '{"q":"dekker"}')
+    if [ "$mentions" = "200" ] && python3 -c 'import sys, json
+answer = json.load(open(sys.argv[1]))
+body = json.loads(answer["body"])
+sys.exit(0 if answer["status"] == 200 and body.get("via") == "gebruiker"
+         and any(u.get("naam") for u in body.get("gebruikers", [])) else 1)' "$jar_dir/last.json"; then
+        echo "✓ $MEMBER — the @ picker finds the coordinator, as themselves rather than as the plugin"
+    else
+        echo "✗ $MEMBER — the @ picker found nobody ($mentions, $(head -c 200 "$jar_dir/last.json"))"
         failures=$((failures + 1))
     fi
 

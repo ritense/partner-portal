@@ -294,6 +294,20 @@ done
 #    teams. `assignable` resolves ${currentUserTeams} for the acting user, not the assignee, so
 #    a team member could also hand a team task to anyone; the portal only ever self-claims.
 #    `complete` is scoped to the assignee: Valtimo's form submission checks nothing else.
+#
+#    `view_list` on com.ritense.valtimo.contract.authentication.User is what makes Ruggespraak's
+#    `@` picker find anybody. GET /api/v1/users has no @PreAuthorize at all: 13.53.0's
+#    KeycloakUserManagementService.queryUsers searches Keycloak with the *service* account and then
+#    drops every hit the caller has no `view_list` on — so without this row a partner and the
+#    coordinator both get a 200 with an empty page, which is not a refusal, so the plugin's
+#    service-token fallback (it only fires on a non-2xx) never runs either. `view` rides along for
+#    the by-id and by-e-mail reads of the same resource.
+#
+#    What it costs: both roles can now search the realm's user directory — name and e-mail —
+#    through Valtimo's API, the stock `admin` / `developer` / `user` accounts included. That is a
+#    real decision about who may list the staff directory and not a formality; it is the price of
+#    a mention picker, and PBAC cannot narrow it here, because the registry declares no fields on
+#    this resource (GET /api/management/v1/pbac/registry) and so no field condition applies.
 echo "→ pushing permissions"
 api -X PUT -H 'Content-Type: application/json' \
     --data-binary @permissions/role-external-partner.json \
