@@ -1,6 +1,7 @@
 {
   "app": {
     "title": "Partnerportaal",
+    "logo": "Rijksoverheid",
     "logout": "Uitloggen",
     "notifications": "Meldingen"
   },

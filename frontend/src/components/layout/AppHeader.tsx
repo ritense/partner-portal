@@ -24,8 +24,8 @@ import {readCsrfToken} from '@/api/mutator'
  * centred logo and a navy rule under it. Fighting the shell's styling costs more than not
  * using it, and nothing else in the slice depends on it.
  *
- * Contents: logo, "Partnerportaal", a notification bell with deliberately no badge, the
- * signed-in partner's name and organisation, and "Uitloggen".
+ * Contents: the Rijksoverheid logo, "Partnerportaal", a notification bell with deliberately no
+ * badge, the signed-in partner's name and organisation, and "Uitloggen".
  *
  * The prototype's global search box is deliberately absent, as is a count on the bell: neither
  * is built in this slice, and a control that does nothing is a question asked in the demo room
@@ -61,9 +61,10 @@ export function AppHeader() {
 
     return (
         <header className="pp-header">
-            {/* Decorative logo placeholder, not real branding — kept empty (not localised
-                copy) so it carries no visible English text. */}
-            <div className="pp-header__logo" aria-hidden="true" />
+            {/* The Rijksoverheid beeldmerk, served from `public/` rather than imported, so the
+                one file a deployment would swap for another organisation's mark is a file on
+                disk and not a hashed build artefact. */}
+            <img className="pp-header__logo" src="/rijksoverheid-logo.png" alt={t('app.logo')} />
 
             <div className="pp-header__bar">
                 <a className="pp-header__title" href="/dossiers">
