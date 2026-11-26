@@ -12,4 +12,5 @@ export interface FormVeldDto {
     veldType: string
     pointer: string
     kolommen: FormKolomDto[]
+    extensies: string[]
 }

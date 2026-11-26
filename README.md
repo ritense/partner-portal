@@ -82,6 +82,16 @@ parent, posted to the BFF, and relayed with a short-lived user token the BFF min
 under the caller's own session. Inside the sandbox the plugin reads and writes the case as that
 user, so Valtimo's PBAC is still the only thing deciding access.
 
+That is also why its `@` picker is a permission and not a feature. The picker is
+`GET /api/v1/users` made inside the sandbox *as the partner*, and 13.53.0 answers it by searching
+Keycloak with its own service account and then dropping every hit the caller holds no `view_list`
+on — so a role without that grant gets a 200 with an empty page, which is not a refusal, so the
+plugin's service-token fallback never fires either. Both portal roles therefore hold `view_list`
+(and `view`) on `com.ritense.valtimo.contract.authentication.User` in
+`valtimo-bootstrap/permissions/`. It is a real widening: it lets either role search the realm's
+directory by name or e-mail. There is no narrower row to write — `GET /api/management/v1/pbac/registry`
+declares no fields on that resource, so no field condition applies to it.
+
 ## Form tabs: tasks that share one form
 
 A collaborative form is a set of user tasks, not a tab in Valtimo's configuration. A user task whose
@@ -110,10 +120,22 @@ and never forwards it. The contract:
 | panel `properties.write` / `properties.read` | comma-separated clauses: `owner`, `participants`, `role:<realm role>` |
 | `textarea`, `textfield` | a field; `properties.sourceKey` `doc:/…` is where its value lives |
 | `datagrid` | a rijen field; its `textfield` / `day` children are text / date columns |
+| `file` | a bestanden field; its `filePattern` is the allowlist the upload is checked against |
 
 Field keys must be unique across the whole form, because Valtimo prefills by key and a repeated key
 reads back empty: name them `<panel>_<field>` (the portal strips the prefix). The mapper refuses a
 form that repeats one.
+
+A `file` field is the one that puts bytes somewhere. The upload
+(`POST …/forms/{form}/sections/{sectie}/fields/{veld}/files`) is authorized by the same predicate
+the gereedmelding uses — may this user write this section — and then takes the Documenten tab's own
+chain: sign, PUT, register, **attach to the case**. Attaching immediately rather than at
+vaststellen is what lets a co-editor open the file the moment it appears in the field, since the
+portal's download refuses a resource that is not on the case; the cost is that taking a file back
+out of a field leaves it on the case, which is the wart the task form has too. In the room the
+field holds a list of `{resourceId, naam, grootte, type}`; the write composes FormIO's nested file
+shape out of it, reading each file's name and size from Valtimo's registry rather than from the
+browser, and refusing a resource id the case does not have.
 
 A case can run several form tabs at once — Teprotumumab has Risicoduiding and an Uitvoeringsplan,
 whose `form-uitvoeringsplan-*` tasks a third BPMN branch creates from `/formConfig/uitvoeringsplan`.
@@ -160,10 +182,11 @@ personas and then asserts, end to end against the running stack:
 | the Documenten tab | the seeded files are listed, download byte for byte, and a resource id is refused through a case it is not attached to |
 | upload | a partner uploads, a *second* partner sees the row in their own session, the same POST without `X-XSRF-TOKEN` is refused, and a non-participant cannot upload at all |
 | the editor | `POST .../session` is get-or-create (twice is one id, two partners is one room), a non-participant is 403, an unauthenticated WebSocket handshake is 401, and one from a foreign origin is 403 |
+| a form's bijlagen | the section's holder attaches a file to a `file` field and it lands on the case itself; an extension the form does not declare is 415, a partner who does not write the section is 403, gereedmelden writes the file under the registry's own name, and a resource id the case does not have is 400 |
 | versions | committing writes a read-only snapshot onto the case and moves the live row off `concept` onto the number it just committed; a non-participant cannot commit |
 | comments | one partner's comment reaches another's thread, attributed to the username rather than to Keycloak's `sub`, with an unread count that is a fact about one reader; a non-participant can neither read nor write |
 | tasks | each persona's Mijn taken holds only their own organisation's tasks and matches the Dossiers badge, two partners share no task, a case's Taken tab spans organisations, a non-participant gets a neutral 404; claiming another organisation's task or without `X-XSRF-TOKEN` is refused, a file not uploaded for the task cannot be attached, and claim → upload → submit completes the task: one fewer open, one more afgerond, one more document |
-| the plugin tab | the case detail carries `gesprek` as an `external_plugin` tab on the ruggespraak bundle, a participant gets a bundle URL on the plugin host and a non-participant a neutral 404; and the conversation round-trips through the relay — one partner posts, a *second* partner reads the same message back, a non-participant is 404 and a call without `X-XSRF-TOKEN` is 403 |
+| the plugin tab | the case detail carries `gesprek` as an `external_plugin` tab on the ruggespraak bundle, a participant gets a bundle URL on the plugin host and a non-participant a neutral 404; and the conversation round-trips through the relay — one partner posts, a *second* partner reads the same message back, the `@` picker finds the coordinator under the partner's own token, a non-participant is 404 and a call without `X-XSRF-TOKEN` is 403 |
 
 `check-files.sh` is the narrower one: it proves `pre-signed URL → PUT → register → attach →
 relatedFiles` round-trips through Valtimo against the object store, in both directions and for a

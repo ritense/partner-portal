@@ -96,6 +96,19 @@
           "properties": {
             "sourceKey": "doc:/secties/fms/aandachtspunten"
           }
+        },
+        {
+          "type": "file",
+          "key": "fms_bijlagen",
+          "label": "Bijlagen",
+          "input": true,
+          "multiple": true,
+          "storage": "url",
+          "properties": {
+            "sourceKey": "doc:/secties/fms/bijlagen"
+          },
+          "filePattern": ".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg",
+          "fileMaxSize": "25MB"
         }
       ]
     },
@@ -136,6 +149,19 @@
           "properties": {
             "sourceKey": "doc:/secties/zn/aandachtspunten"
           }
+        },
+        {
+          "type": "file",
+          "key": "zn_bijlagen",
+          "label": "Bijlagen",
+          "input": true,
+          "multiple": true,
+          "storage": "url",
+          "properties": {
+            "sourceKey": "doc:/secties/zn/bijlagen"
+          },
+          "filePattern": ".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg",
+          "fileMaxSize": "25MB"
         }
       ]
     },
@@ -176,6 +202,19 @@
           "properties": {
             "sourceKey": "doc:/secties/farma/aandachtspunten"
           }
+        },
+        {
+          "type": "file",
+          "key": "farma_bijlagen",
+          "label": "Bijlagen",
+          "input": true,
+          "multiple": true,
+          "storage": "url",
+          "properties": {
+            "sourceKey": "doc:/secties/farma/bijlagen"
+          },
+          "filePattern": ".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg",
+          "fileMaxSize": "25MB"
         }
       ]
     },
@@ -216,6 +255,19 @@
           "properties": {
             "sourceKey": "doc:/secties/patienten/aandachtspunten"
           }
+        },
+        {
+          "type": "file",
+          "key": "patienten_bijlagen",
+          "label": "Bijlagen",
+          "input": true,
+          "multiple": true,
+          "storage": "url",
+          "properties": {
+            "sourceKey": "doc:/secties/patienten/bijlagen"
+          },
+          "filePattern": ".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg",
+          "fileMaxSize": "25MB"
         }
       ]
     },

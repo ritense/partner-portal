@@ -41,6 +41,7 @@ import com.ritense.partnerportal.api.generated.endpoint.WithdrawSectionReady
 import com.ritense.partnerportal.collab.CollabWebSocketConfig
 import com.ritense.partnerportal.documents.DocumentBinaryController
 import com.ritense.partnerportal.documents.DocumentVersionBinaryController
+import com.ritense.partnerportal.forms.FormFileController
 import com.ritense.partnerportal.tasks.TaskFileController
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Bean
@@ -146,6 +147,11 @@ class SecurityConfig(
                     .requestMatchers(HttpMethod.DELETE, WithdrawSectionReady.Handler.pathTemplate)
                     .authenticated()
                     .requestMatchers(HttpMethod.POST, FinaliseForm.Handler.pathTemplate)
+                    .authenticated()
+                    // A file put on a form tab's `bestanden` field. Multipart, so hand-written
+                    // like the two uploads above it; whether this user may write *this* section is
+                    // FormService's answer, asked with the same predicate as the gereedmelding.
+                    .requestMatchers(HttpMethod.POST, FormFileController.UPLOAD_PATH)
                     .authenticated()
                     // The download has no generated handler to take a path template from —
                     // Wirespec cannot express a binary response — so the constant lives on the

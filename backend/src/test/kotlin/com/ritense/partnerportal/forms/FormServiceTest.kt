@@ -23,6 +23,7 @@ import com.ritense.partnerportal.collab.DocumentRoomRegistry
 import com.ritense.partnerportal.collab.DocumentUpdateStore
 import com.ritense.partnerportal.comments.CommentService
 import com.ritense.partnerportal.comments.CommentSummary
+import com.ritense.partnerportal.documents.DocumentUploadService
 import com.ritense.partnerportal.documents.persistence.PpDocUpdateRepository
 import com.ritense.partnerportal.documents.persistence.PpRoom
 import com.ritense.partnerportal.documents.persistence.PpRoomRepository
@@ -30,9 +31,11 @@ import com.ritense.partnerportal.exceptions.CaseNotFoundException
 import com.ritense.partnerportal.forms.persistence.PpForm
 import com.ritense.partnerportal.forms.persistence.PpFormId
 import com.ritense.partnerportal.forms.persistence.PpFormRepository
+import com.ritense.partnerportal.tasks.UnsupportedAttachmentTypeException
 import com.ritense.partnerportal.valtimo.ValtimoCaseItem
 import com.ritense.partnerportal.valtimo.ValtimoCaseRow
 import com.ritense.partnerportal.valtimo.ValtimoClient
+import com.ritense.partnerportal.valtimo.ValtimoRelatedFile
 import com.ritense.partnerportal.valtimo.ValtimoTeamRef
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -52,6 +55,7 @@ import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.springframework.dao.DataIntegrityViolationException
+import org.springframework.mock.web.MockMultipartFile
 import org.springframework.security.access.AccessDeniedException
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
 import org.springframework.security.core.context.SecurityContextHolder
@@ -76,6 +80,7 @@ class FormServiceTest {
     private val valtimo: ValtimoClient = mock()
     private val caseDetail: CaseDetailService = mock()
     private val comments: CommentService = mock()
+    private val uploads: DocumentUploadService = mock()
     private val mapper = ObjectMapper()
     private lateinit var service: FormService
 
@@ -152,6 +157,34 @@ class FormServiceTest {
                 },
         )
 
+    /** `profiel` is the compartment this partner may write, so the file field goes on that one. */
+    private fun withBijlagen(from: FormDefinition = definition) =
+        from.copy(
+            compartments =
+                from.compartments.map { compartment ->
+                    if (compartment.key == "profiel") {
+                        compartment.copy(
+                            velden =
+                                compartment.velden +
+                                    FormVeld(
+                                        key = "bijlagen",
+                                        pointer = "/rapidReview/bijlagen",
+                                        label = "Bijlagen",
+                                        type = FormVeld.TYPE_BESTANDEN,
+                                        extensies = listOf("pdf"),
+                                    ),
+                        )
+                    } else {
+                        compartment
+                    }
+                },
+        )
+
+    private fun upload(
+        name: String = "Richtlijn.pdf",
+        type: String = "application/pdf",
+    ) = MockMultipartFile("file", name, type, "pdf-bytes".toByteArray())
+
     private fun room(
         compartmentKey: String = "profiel",
         seededOn: Instant? = null,
@@ -188,6 +221,7 @@ class FormServiceTest {
                 props,
                 mapper,
                 comments,
+                uploads,
             )
         whenever(comments.summaryOf(any())).thenReturn(CommentSummary.NONE)
         whenever(caseDetail.requireVisible(caseId.toString())).thenReturn(caseRow)
@@ -397,6 +431,93 @@ class FormServiceTest {
             """{"rapidReview":{"risicoprofiel":"","adviesRoute":""},"instroomroute":"Extramuraal"}"""
         ready.readyOn shouldNotBe null
         ready.readyDoor shouldBe "J. Jansen"
+    }
+
+    @Test
+    fun `a form of nothing but text never asks Valtimo which files are on the case`() {
+        service.markReady(caseId.toString(), FORM, "profiel", "{}", BASELINE)
+
+        verify(valtimo, never()).caseFiles(any())
+    }
+
+    @Test
+    fun `marking a section ready writes its files in Valtimo's own shape`() {
+        givenTab(tabOf(withBijlagen()))
+        whenever(valtimo.caseFiles(caseId.toString()))
+            .thenReturn(listOf(ValtimoRelatedFile(fileId = "f1", fileName = "Richtlijn.pdf", sizeInBytes = 2048)))
+
+        service.markReady(
+            caseId.toString(),
+            FORM,
+            "profiel",
+            """{"bijlagen": [{"resourceId": "f1", "naam": "verzonnen.pdf", "grootte": 1, "type": "application/pdf"}]}""",
+            BASELINE,
+        )
+
+        val content = argumentCaptor<JsonNode>()
+        verify(valtimo).modifyDocument(eq(caseId.toString()), content.capture())
+        content.firstValue
+            .path("rapidReview")
+            .path("bijlagen")
+            .toString() shouldBe
+            """[{"name":"Richtlijn.pdf","originalName":"Richtlijn.pdf","size":2048,""" +
+            """"type":"application/pdf","storage":"url","data":{"resourceId":"f1"}}]"""
+    }
+
+    @Test
+    fun `a file that is not on the case leaves the section unwritten and not ready`() {
+        givenTab(tabOf(withBijlagen()))
+        whenever(valtimo.caseFiles(caseId.toString())).thenReturn(emptyList())
+
+        shouldThrow<IllegalArgumentException> {
+            service.markReady(caseId.toString(), FORM, "profiel", """{"bijlagen": [{"resourceId": "elders"}]}""", BASELINE)
+        }
+
+        verify(valtimo, never()).modifyDocument(any(), any())
+        verify(rooms, never()).setReady(any(), any(), any(), any(), any())
+    }
+
+    @Test
+    fun `a file uploaded on a section is put on the case and handed back as its entry`() {
+        givenTab(tabOf(withBijlagen()))
+        whenever(uploads.store(eq(caseId.toString()), eq("Richtlijn.pdf"), any())).thenReturn("f1")
+
+        val file = service.uploadFile(caseId.toString(), FORM, "profiel", "bijlagen", upload())
+
+        file shouldBe FormFile(resourceId = "f1", naam = "Richtlijn.pdf", grootte = 9, type = "application/pdf")
+    }
+
+    @Test
+    fun `an extension the field does not declare is refused before anything is stored`() {
+        givenTab(tabOf(withBijlagen()))
+
+        shouldThrow<UnsupportedAttachmentTypeException> {
+            service.uploadFile(caseId.toString(), FORM, "profiel", "bijlagen", upload(name = "macro.xlsm"))
+        }
+
+        verify(uploads, never()).store(any(), any(), any())
+    }
+
+    @Test
+    fun `a field that takes no files is a neutral 404, not a place to put one`() {
+        givenTab(tabOf(withBijlagen()))
+
+        shouldThrow<CaseNotFoundException> {
+            service.uploadFile(caseId.toString(), FORM, "profiel", "instroomroute", upload())
+        }
+
+        verify(uploads, never()).store(any(), any(), any())
+    }
+
+    @Test
+    fun `a read-only holder cannot upload to a section either`() {
+        givenTab(tabOf(withBijlagen(readOnlyProfiel)))
+
+        shouldThrow<AccessDeniedException> {
+            service.uploadFile(caseId.toString(), FORM, "profiel", "bijlagen", upload())
+        }
+
+        verify(uploads, never()).store(any(), any(), any())
     }
 
     @Test

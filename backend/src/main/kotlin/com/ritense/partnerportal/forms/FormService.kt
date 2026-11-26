@@ -30,6 +30,8 @@ import com.ritense.partnerportal.config.CurrentUser
 import com.ritense.partnerportal.config.PartnerPortalProperties
 import com.ritense.partnerportal.config.nameOf
 import com.ritense.partnerportal.config.organisationOf
+import com.ritense.partnerportal.documents.DocumentUploadService
+import com.ritense.partnerportal.documents.displayName
 import com.ritense.partnerportal.documents.persistence.PpDocUpdateRepository
 import com.ritense.partnerportal.documents.persistence.PpRoom
 import com.ritense.partnerportal.documents.persistence.PpRoomRepository
@@ -37,12 +39,15 @@ import com.ritense.partnerportal.exceptions.CaseNotFoundException
 import com.ritense.partnerportal.forms.persistence.PpForm
 import com.ritense.partnerportal.forms.persistence.PpFormId
 import com.ritense.partnerportal.forms.persistence.PpFormRepository
+import com.ritense.partnerportal.tasks.UnsupportedAttachmentTypeException
 import com.ritense.partnerportal.valtimo.ValtimoClient
 import io.github.oshai.kotlinlogging.KotlinLogging
 import org.springframework.dao.DataIntegrityViolationException
+import org.springframework.http.MediaType
 import org.springframework.security.access.AccessDeniedException
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import org.springframework.web.multipart.MultipartFile
 import org.springframework.web.socket.CloseStatus
 import tools.jackson.databind.ObjectMapper
 import java.time.Instant
@@ -63,6 +68,7 @@ class FormService(
     private val props: PartnerPortalProperties,
     private val mapper: ObjectMapper,
     private val comments: CommentService,
+    private val uploads: DocumentUploadService,
 ) {
     @Transactional
     fun form(
@@ -83,7 +89,10 @@ class FormService(
         if (room.readyOn != null) return toDto(form, compartment, FormAccess.WRITE, room, room.readyOn, room.readyBy)
 
         val now = Instant.now()
-        valtimo.modifyDocument(caseId, FormContent.partialContent(compartment, mapper.readTree(waarden), mapper))
+        valtimo.modifyDocument(
+            caseId,
+            FormContent.partialContent(compartment, mapper.readTree(waarden), mapper, filesOnCase(caseId, listOf(compartment))),
+        )
         rooms.setReady(room.id, readyOn = now, readyBy = form.username, updatedBy = form.username, updatedOn = now)
         compact(room.id, baseline)
         notify(room.id)
@@ -150,8 +159,61 @@ class FormService(
         posted: Map<String, CompartmentStateDto>,
     ) {
         val content = mapper.createObjectNode()
-        writable.forEach { FormContent.addTo(content, it, mapper.readTree(posted.getValue(it.key).waarden), mapper) }
+        val onCase = filesOnCase(form.caseId, writable)
+        writable.forEach { FormContent.addTo(content, it, mapper.readTree(posted.getValue(it.key).waarden), mapper, onCase) }
         if (!content.isEmpty) valtimo.modifyDocument(form.caseId, content)
+    }
+
+    /**
+     * The case's files by resource id, read once per write and only when something is going to be
+     * written that names one. A form of nothing but text fields — which is every form this bundle
+     * ships but Risicoduiding — should not pay a Valtimo round trip for a lookup nobody does.
+     */
+    private fun filesOnCase(
+        caseId: String,
+        compartments: List<FormCompartment>,
+    ): Map<String, FormFile> {
+        if (compartments.none { compartment -> compartment.velden.any { it.bestanden } }) return emptyMap()
+        return valtimo.caseFiles(caseId).associate {
+            it.fileId to FormFile(resourceId = it.fileId, naam = it.fileName, grootte = it.sizeInBytes, type = "")
+        }
+    }
+
+    /**
+     * A file for one `bestanden` field: stored, registered and attached to the case in one go, the
+     * way the Documenten tab's upload does it, because a co-editor has to be able to open it the
+     * moment it appears in the field — and the portal's download refuses a resource that is not on
+     * the case. The field itself is only the record of *which* of the case's files answer this
+     * question; the bytes belong to the case either way.
+     *
+     * Nothing is written into the room here. The browser puts the returned entry into the shared
+     * value, which is what makes it appear for everyone else, and `vaststellen` writes the list
+     * through [FormContent] — where a resource id that is not on this case is refused.
+     */
+    @Transactional
+    fun uploadFile(
+        caseId: String,
+        formKey: String,
+        sectionKey: String,
+        veldKey: String,
+        file: MultipartFile,
+    ): FormFile {
+        val (_, compartment, _) = writableCompartment(caseId, formKey, sectionKey)
+        val veld =
+            compartment.velden.firstOrNull { it.key == veldKey && it.bestanden }
+                ?: throw CaseNotFoundException(caseId)
+
+        val name = file.displayName()
+        if (!veld.accepts(name)) throw UnsupportedAttachmentTypeException(name)
+
+        val bytes = file.bytes
+        val resourceId = uploads.store(caseId, name, bytes)
+        return FormFile(
+            resourceId = resourceId,
+            naam = name,
+            grootte = bytes.size.toLong(),
+            type = file.contentType ?: MediaType.APPLICATION_OCTET_STREAM_VALUE,
+        )
     }
 
     /**
@@ -283,6 +345,7 @@ class FormService(
             veldType = type,
             pointer = pointer,
             kolommen = kolommen.map { FormKolomDto(key = it.key, label = it.label, kolomType = it.type) },
+            extensies = extensies,
         )
 
     /**

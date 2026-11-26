@@ -22,6 +22,7 @@ import {markReady, withdrawReady} from '@/api/forms'
 import type {FormCompartmentDto} from '@/api/generated/models/formCompartmentDto'
 import type {FormVeldDto} from '@/api/generated/models/formVeldDto'
 import {baselineOf} from '@/pages/case-detail/baseline'
+import {FilesField} from '@/pages/case-detail/FilesField'
 import {FormField} from '@/pages/case-detail/FormField'
 import {RowsField} from '@/pages/case-detail/RowsField'
 import {SectionReadyPanel} from '@/pages/case-detail/SectionReadyPanel'
@@ -120,15 +121,32 @@ export function FormCompartment({
 
             <div className="form-compartment__fields">
                 {values &&
-                    compartment.velden.map((veld) =>
-                        veld.veldType === 'rijen' ? (
-                            <RowsField
-                                key={veld.key}
-                                veld={veld}
-                                values={values}
-                                readOnly={!writable}
-                            />
-                        ) : (
+                    compartment.velden.map((veld) => {
+                        if (veld.veldType === 'rijen') {
+                            return (
+                                <RowsField
+                                    key={veld.key}
+                                    veld={veld}
+                                    values={values}
+                                    readOnly={!writable}
+                                />
+                            )
+                        }
+                        if (veld.veldType === 'bestanden') {
+                            return (
+                                <FilesField
+                                    key={veld.key}
+                                    caseId={caseId}
+                                    formKey={formKey}
+                                    compartmentKey={compartment.key}
+                                    veld={veld}
+                                    values={values}
+                                    fallback={stored[veld.key]}
+                                    readOnly={!writable}
+                                />
+                            )
+                        }
+                        return (
                             <FormField
                                 key={veld.key}
                                 veld={veld}
@@ -138,8 +156,8 @@ export function FormCompartment({
                                 peers={peers}
                                 onFocus={focus}
                             />
-                        ),
-                    )}
+                        )
+                    })}
             </div>
 
             {compartment.access === 'write' && values && (
@@ -231,10 +249,50 @@ function useSeed(
             cancelled = true
         }
     }, [compartment, values, synced, writable])
+
+    useLateFields(compartment, values, synced, writable)
+}
+
+/**
+ * A field added to the form after this room was seeded has no entry in the shared map, and the
+ * seed above runs only for an empty room. A text field survives that — writing it creates the
+ * entry — but a `rijen` or `bestanden` field has no array to write into, so it would draw as
+ * permanently empty until the case was reset. The first writer to arrive fills the gap.
+ *
+ * Only genuinely absent keys: a writer who emptied a field leaves an empty array behind, not a
+ * missing one, so nothing here undoes a deletion.
+ */
+function useLateFields(
+    compartment: FormCompartmentDto,
+    values: Y.Map<unknown> | undefined,
+    synced: boolean,
+    writable: boolean,
+) {
+    useEffect(() => {
+        if (!values || !synced || !writable || values.size === 0) return
+
+        const missing = compartment.velden.filter((veld) => !values.has(veld.key))
+        if (missing.length === 0) return
+
+        const waarden = JSON.parse(compartment.waarden) as Record<string, unknown>
+        values.doc?.transact(() => {
+            missing.forEach((veld) => {
+                if (!values.has(veld.key)) values.set(veld.key, seedValue(veld, waarden[veld.key]))
+            })
+        })
+    }, [compartment, values, synced, writable])
 }
 
 /** A one-liner stays a plain string, where last-write-wins is the honest behaviour. */
 function seedValue(veld: FormVeldDto, value: unknown): unknown {
+    // Plain objects in a sequence: a file is added or removed, never edited in place, and two
+    // writers attaching at once should end with two files rather than one of them winning.
+    if (veld.veldType === 'bestanden') {
+        const files = new Y.Array<Record<string, unknown>>()
+        files.push((Array.isArray(value) ? (value as Record<string, unknown>[]) : []).map((file) => ({...file})))
+        return files
+    }
+
     if (veld.veldType === 'rijen') {
         const rows = new Y.Array<Y.Map<unknown>>()
         rows.push(

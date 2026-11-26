@@ -5,6 +5,7 @@
    waarden   field key -> value as text, a String because Wirespec has no map type
    access    `write`, `read` or `none`; a `none` compartment arrives with no velden and no waarden
    baseline  base64 of the room's full `Y.encodeStateAsUpdate`, never a diff
+   extensies a `bestanden` field's accepted extensions, without the dot; empty accepts anything
 */
 
 type FormKolomDto {
@@ -18,7 +19,8 @@ type FormVeldDto {
     label: String,
     veldType: String,
     pointer: String,
-    kolommen: FormKolomDto[]
+    kolommen: FormKolomDto[],
+    extensies: String[]
 }
 
 type FormCompartmentDto {

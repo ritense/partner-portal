@@ -504,28 +504,35 @@ with 🙏 🎉 ❓ behind the picker, **Bewerken** and **Verwijderen** on your o
 one leaves *Dit bericht is verwijderd.* rather than a hole — and **Vastleggen als notitie**, which
 writes the thread into the case as a Valtimo note under your own name.
 
-### Two things to say before anyone notices them
+### The thing to say before anyone notices it
 
-1. **It looks like a different product, and that is the honest cost of embedding one.** The bundle
-   brings its own 15 KB of CSS and is drawn for Valtimo's shell: its own spacing, its own card
-   treatment, none of the portal's navy. It self-hosts IBM Plex, which the portal does too, so the
-   seam is chrome rather than type. Styling it from outside is not merely unimplemented — the
-   frame is at an opaque origin, so the portal cannot reach in to set a single custom property.
-   The alternative was rebuilding threads, mentions, reactions and read markers natively against
-   a merge-patch write protocol two writers share, which is a poor trade for a seam.
-2. **The `@` picker finds nobody, for partners and coordinators alike.** Type `@` and two letters
-   and it says *Geen collega's gevonden*. Valtimo answers `GET /api/v1/users` with an empty page
-   for anyone who is not an administrator, so the plugin's own fallback never fires either — it
-   retries with a service token only when the call is *refused*, and an empty `200` is not a
-   refusal. The practical effect is that mentions are a production concern rather than a demo
-   beat: making the picker work means widening what a non-admin role may list in Valtimo, which
-   is a decision about the staff directory and not about this plugin. Messages, threads,
-   reactions, edit, delete and notes are unaffected.
+**It looks like a different product, and that is the honest cost of embedding one.** The bundle
+brings its own 15 KB of CSS and is drawn for Valtimo's shell: its own spacing, its own card
+treatment, none of the portal's navy. It self-hosts IBM Plex, which the portal does too, so the
+seam is chrome rather than type. Styling it from outside is not merely unimplemented — the frame
+is at an opaque origin, so the portal cannot reach in to set a single custom property. The
+alternative was rebuilding threads, mentions, reactions and read markers natively against a
+merge-patch write protocol two writers share, which is a poor trade for a seam.
+
+### Mentions
+
+Type `@` and two letters — `@de` — and the picker offers Ruben Dekker; pick him and send. The
+mention is styled in the message for every reader, and the name is written into the message when
+it is sent rather than looked up when it is read.
+
+That picker is `GET /api/v1/users` inside the sandbox, as the partner. It used to find nobody for
+anyone below administrator, and the fix is one permission row rather than anything in the plugin:
+both portal roles now hold `view_list` on `com.ritense.valtimo.contract.authentication.User`
+(`valtimo-bootstrap/permissions/`). Valtimo searched Keycloak with its own service account all
+along and then dropped every hit the caller had no `view_list` on, which is why the refusal
+arrived as an empty `200` — and why the plugin's service-token fallback, which only fires on a
+non-2xx, never ran. Say so if asked: it is a real decision about who may list the staff directory,
+and it is the whole of what mentions cost.
 
 The package also ships a second surface — a cross-case *Mijn vermeldingen* inbox, which Valtimo
 already offers under its own menu because the configuration exists. The portal's **Gesprekken**
-nav entry is still a placeholder: with the mention picker empty there would be nothing in the
-inbox to show, and wiring it up is the same component with a different bundle key once there is.
+nav entry is still a placeholder: it is the same iframe with a different bundle key and no
+`documentId`, and whether its rows can navigate back into a portal case page is the open question.
 
 ---
 
@@ -555,6 +562,12 @@ Pick one and do it live:
   properties `sectie`, `write` and `read` decide who writes it. The tab itself is there because
   the case has open `form-risicoduiding-*` tasks linked to that form (§12): a new form tab is a
   new set of such tasks, not portal code.
+- **Ask a section for a file.** Each partner section already ends in **Bijlagen**, a Form.io `file`
+  component on `doc:/secties/<sectie>/bijlagen`. Add one to another panel the same way — drag in a
+  *File*, give it a `sourceKey` and a `filePattern` — and the portal draws an upload beside the
+  text fields, enforces that pattern, and puts whatever is chosen on the case. Worth doing live
+  with Jansen's *Sectie farmaceut*: the file appears in De Vries's copy of the section as it does
+  for Jansen, and under **Documenten** for everyone on the case.
 
 > "Nothing was rebuilt and nothing was redeployed. A functional administrator at ZIN does this,
 > not a developer, and not in a release."
@@ -766,17 +779,30 @@ Say these before you're caught by them. Each was a decision, not an omission.
   left behind by *Annuleren* — stays in Valtimo's registry, attached to nothing.
 - **File sizes in the form read in English** ("25.00 kB"): that label is the form renderer's own.
 
+**On a form tab's bijlagen**
+
+- **A bijlage is on the case the moment it is chosen,** before any gereedmelding — which is what
+  lets the other partners in the section open it, and why it is in the Documenten tab too. The
+  field itself only records *which* of the case's files answer that question.
+- **Taking one out of the field does not take it off the case.** Same wart as the task form, one
+  step more visible: the row stays under Documenten. Nothing in this stack deletes from Valtimo's
+  registry.
+- **No preview and no rename.** A file in a field is a name, a size and a download.
+- **The accepted types are the form's, not the portal's.** A `file` component's `filePattern` is
+  what the picker offers *and* what the upload is checked against; its `fileMaxSize` is not read at
+  all — the ceiling is the 25 MB multipart limit, which answers 413.
+
 **On Ruggespraak**
 
 - **The panel is styled by the plugin, not by the portal.** Said twice on purpose — section 11 and
   the questions list. The frame is at an opaque origin, so there is no mechanism to restyle it
   from outside, and the alternative was two implementations of one conversation.
-- **The `@` picker finds nobody below administrator.** Valtimo answers `GET /api/v1/users` with an
-  empty page for a partner *and* for a coordinator, and the plugin's service-token fallback only
-  fires on a refusal, which an empty `200` is not. Mentions render where they already exist —
-  names are denormalised into the message when it is written — but no new one can be completed
-  from the picker. Making it work is a decision about who may list the staff directory, which is
-  a wider change than this slice.
+- **The `@` picker lists the whole realm, not a curated directory.** Both portal roles hold
+  `view_list` on Valtimo's `User` resource, which is what makes the picker find anybody at all;
+  it is also all it takes to search every account in the realm by name or e-mail, the stock
+  `admin` / `developer` / `user` ones included. Narrowing it is not a PBAC condition away: the
+  registry declares no fields on that resource, so there is nothing to condition on. Who may list
+  the staff directory is the question to answer in a real deployment.
 - **No private channel for ZIN on a case.** There is one conversation and its audience is the
   case's audience: whoever can open the case can read and write every message in it. Internal
   deliberation belongs in a case note or outside the dossier. There is no per-message
@@ -787,8 +813,8 @@ Say these before you're caught by them. Each was a decision, not an omission.
 - **Gesprekken in the nav is still a placeholder.** The package ships a second surface, a
   cross-case *Mijn vermeldingen* inbox, and Valtimo already offers it from the same configuration.
   It is a follow-on rather than a feature: it is the same iframe with a different bundle key and
-  no `documentId`, and with the picker empty it would have nothing to list. Whether its rows can
-  navigate back into a portal case page is the unknown that kept it out of this slice.
+  no `documentId`. Whether its rows can navigate back into a portal case page is the unknown that
+  kept it out of this slice.
 - **A direct `gzac` call from a plugin is refused, not proxied.** The bridge answers such a
   request with `501` rather than leaving it unanswered. Ruggespraak never makes one; a future
   bundle that did would need a deliberate decision about what the portal is willing to forward on

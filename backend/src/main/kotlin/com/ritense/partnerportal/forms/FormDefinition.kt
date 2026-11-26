@@ -89,18 +89,45 @@ data class FormVeld(
     val label: String,
     val type: String,
     val kolommen: List<FormKolom> = emptyList(),
+    /** A `bestanden` field's `filePattern`, lower-cased and without the dot. Empty accepts anything. */
+    val extensies: List<String> = emptyList(),
 ) {
     val rijen: Boolean get() = type == TYPE_RIJEN
+
+    val bestanden: Boolean get() = type == TYPE_BESTANDEN
 
     init {
         require(pointer.startsWith("/")) { "Field $key's pointer must be a JSON Pointer, not '$pointer'" }
         require(rijen == kolommen.isNotEmpty()) { "Field $key is '$type' but ${kolommen.size} kolom(men) were declared" }
+        require(bestanden || extensies.isEmpty()) { "Field $key is '$type' and cannot declare a filePattern" }
     }
+
+    /** Advisory in the browser, decided here: an upload whose extension is not declared is refused. */
+    fun accepts(fileName: String): Boolean = extensies.isEmpty() || fileName.substringAfterLast('.', "").lowercase() in extensies
 
     companion object {
         const val TYPE_RIJEN = "rijen"
+
+        // A FormIO `file`. The values are Valtimo resource ids: the bytes are on the case, in the
+        // same registry the Documenten tab lists, and the field records which of them answer it.
+        const val TYPE_BESTANDEN = "bestanden"
     }
 }
+
+/**
+ * One file on a `bestanden` field, flat, as the portal carries it in a room and over the wire.
+ *
+ * Valtimo's own shape is nested (`{name, originalName, size, type, storage, data: {resourceId}}`)
+ * and is composed in [FormContent] at the moment of writing, from the registry rather than from
+ * the browser — [naam] and [grootte] are facts about the resource, and only [type] is the
+ * uploader's word.
+ */
+data class FormFile(
+    val resourceId: String,
+    val naam: String,
+    val grootte: Long,
+    val type: String,
+)
 
 @JsonIgnoreProperties(ignoreUnknown = true)
 data class FormKolom(
