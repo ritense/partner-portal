@@ -1672,6 +1672,8 @@
 }
 
 .widget-card {
+  // A query container, so what is inside can lay out for the card's width rather than the window's.
+  container-type: inline-size;
   background-color: var(--pp-card-bg);
   border-radius: 4px;
   box-shadow: 0 1px 3px rgba(16, 24, 40, 0.08);
@@ -1810,6 +1812,12 @@
   gap: 1.5rem;
 
   @media (max-width: 672px) {
+    grid-auto-flow: row;
+  }
+
+  // A half-width widget on a wide screen is as narrow as a phone: two columns side by side there
+  // leave a value an eighth of the page, and it breaks mid-word. Stack them by the card's width.
+  @container (max-width: 40rem) {
     grid-auto-flow: row;
   }
 
