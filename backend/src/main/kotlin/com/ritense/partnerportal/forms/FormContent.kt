@@ -49,6 +49,7 @@ object FormContent {
                 when {
                     veld.rijen -> rows(veld, value, mapper)
                     veld.bestanden -> files(value, mapper, onCase)
+                    veld.keuze -> choice(veld, value)
                     else -> text(value)
                 }
             place(content, veld.pointer, written)
@@ -89,6 +90,12 @@ object FormContent {
 
     /** Clearing writes `""`: null fails the draft-07 `"type": "string"`, and Valtimo's patch filter drops removals. */
     private fun text(value: JsonNode): JsonNode = StringNode.valueOf(value.asStringOrEmpty())
+
+    /** A value that is not one of the field's options is written as nothing rather than passed on. */
+    private fun choice(
+        veld: FormVeld,
+        value: JsonNode,
+    ): JsonNode = StringNode.valueOf(value.asStringOrEmpty().takeIf(veld::allows).orEmpty())
 
     private fun rows(
         veld: FormVeld,

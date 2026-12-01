@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 import {useEffect, useState} from 'react'
-import {TextArea, TextInput} from '@carbon/react'
+import {RadioButton, RadioButtonGroup, Select, SelectItem, TextArea, TextInput} from '@carbon/react'
 import * as Y from 'yjs'
 import type {FormVeldDto} from '@/api/generated/models/formVeldDto'
 import {FieldPresence} from '@/pages/case-detail/FieldPresence'
@@ -59,7 +59,33 @@ export function FormField({veld, values, fallback, readOnly, peers, onFocus}: Fo
 
     return (
         <div className="form-field">
-            {long ? <TextArea {...shared} rows={4} /> : <TextInput {...shared} />}
+            {veld.veldType === 'keuze' ? (
+                // A plain value, like a text field: the room holds the option's value, never its label.
+                <Select {...shared}>
+                    <SelectItem value="" text="Maak een keuze" />
+                    {veld.opties.map((optie) => (
+                        <SelectItem key={optie.waarde} value={optie.waarde} text={optie.label} />
+                    ))}
+                </Select>
+            ) : veld.veldType === 'keuzerondjes' ? (
+                <RadioButtonGroup
+                    name={id}
+                    legendText={veld.label}
+                    valueSelected={value}
+                    readOnly={readOnly}
+                    onChange={(next) => change(String(next ?? ''))}
+                    onFocus={() => onFocus(veld.key)}
+                    onBlur={() => onFocus(undefined)}
+                >
+                    {veld.opties.map((optie) => (
+                        <RadioButton key={optie.waarde} id={`${id}-${optie.waarde}`} value={optie.waarde} labelText={optie.label} />
+                    ))}
+                </RadioButtonGroup>
+            ) : long ? (
+                <TextArea {...shared} rows={4} />
+            ) : (
+                <TextInput {...shared} />
+            )}
             <FieldPresence people={peers.filter((person) => person.field === veld.key)} />
         </div>
     )
