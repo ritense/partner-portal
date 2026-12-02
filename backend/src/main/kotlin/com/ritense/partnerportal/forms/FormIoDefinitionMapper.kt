@@ -29,6 +29,8 @@ object FormIoDefinitionMapper {
             "textfield" to "text",
             "datagrid" to FormVeld.TYPE_RIJEN,
             "file" to FormVeld.TYPE_BESTANDEN,
+            "select" to FormVeld.TYPE_KEUZE,
+            "radio" to FormVeld.TYPE_KEUZERONDJES,
         )
     private val kolomTypes = mapOf("textfield" to FormKolom.TYPE_TEKST, "day" to FormKolom.TYPE_DATUM)
 
@@ -136,7 +138,31 @@ object FormIoDefinitionMapper {
             type = veldTypes[type] ?: throw IllegalArgumentException("Field $key has an unsupported component type '$type'"),
             kolommen = if (type == "datagrid") component.path("components").componentList().map(::kolom) else emptyList(),
             extensies = if (type == "file") extensions(component) else emptyList(),
+            opties = if (type == "select" || type == "radio") options(component, key) else emptyList(),
         )
+    }
+
+    /**
+     * A `select`'s `data.values` or a `radio`'s `values`, as `{label, value}` pairs. Only a fixed
+     * list: an option list fetched from a URL or computed in JavaScript is something the portal
+     * would have to run, and a form that relies on it fails here rather than drawing an empty choice.
+     */
+    private fun options(
+        component: JsonNode,
+        key: String,
+    ): List<FormOptie> {
+        val type = component.path("type").asString()
+        val source = component.stringOrNull("dataSrc") ?: "values"
+        require(type == "radio" || source == "values") { "Field $key takes its options from '$source'; only fixed values are supported" }
+        val values = if (type == "select") component.path("data").path("values") else component.path("values")
+        return values
+            .componentList()
+            .map {
+                FormOptie(
+                    waarde = it.path("value").scalarOrEmpty(),
+                    label = it.stringOrNull("label") ?: it.path("value").scalarOrEmpty(),
+                )
+            }.filter { it.waarde.isNotEmpty() }
     }
 
     /**

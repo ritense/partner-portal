@@ -73,6 +73,24 @@ class FormContentTest {
                 ),
         )
 
+    private val opinie =
+        FormCompartment(
+            key = "fms",
+            titel = "Sectie beroepsvereniging",
+            sectie = "fms",
+            audience = FormAudience(write = listOf(FormAudience.OWNER)),
+            velden =
+                listOf(
+                    FormVeld(
+                        key = "soortOpinie",
+                        pointer = "/secties/fms/soortOpinie",
+                        label = "Soort opinie",
+                        type = FormVeld.TYPE_KEUZE,
+                        opties = listOf(FormOptie("wetenschappelijk", "Wetenschappelijk"), FormOptie("belangen", "Belangen")),
+                    ),
+                ),
+        )
+
     private val onCase =
         mapOf(
             "f1" to FormFile(resourceId = "f1", naam = "Richtlijn.pdf", grootte = 2048, type = ""),
@@ -94,6 +112,16 @@ class FormContentTest {
 
         content shouldBe
             """{"secties":{"fms":{"plaatsbepaling":"Tweedelijns, na platinum","ervaring":"Drie centra"}}}"""
+    }
+
+    @Test
+    fun `a keuze field writes the option's value`() {
+        contentOf(opinie, """{"soortOpinie": "belangen"}""") shouldBe """{"secties":{"fms":{"soortOpinie":"belangen"}}}"""
+    }
+
+    @Test
+    fun `a keuze value that is not one of its options is written as nothing`() {
+        contentOf(opinie, """{"soortOpinie": "Belangen"}""") shouldBe """{"secties":{"fms":{"soortOpinie":""}}}"""
     }
 
     @Test

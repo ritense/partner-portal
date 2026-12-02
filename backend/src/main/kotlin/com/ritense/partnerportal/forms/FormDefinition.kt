@@ -91,16 +91,26 @@ data class FormVeld(
     val kolommen: List<FormKolom> = emptyList(),
     /** A `bestanden` field's `filePattern`, lower-cased and without the dot. Empty accepts anything. */
     val extensies: List<String> = emptyList(),
+    /** A `keuze` or `keuzerondjes` field's options, in the form's order. */
+    val opties: List<FormOptie> = emptyList(),
 ) {
     val rijen: Boolean get() = type == TYPE_RIJEN
 
     val bestanden: Boolean get() = type == TYPE_BESTANDEN
 
+    /** One of a fixed set of values: a FormIO `select` (drawn as a dropdown) or `radio`. */
+    val keuze: Boolean get() = type == TYPE_KEUZE || type == TYPE_KEUZERONDJES
+
     init {
         require(pointer.startsWith("/")) { "Field $key's pointer must be a JSON Pointer, not '$pointer'" }
         require(rijen == kolommen.isNotEmpty()) { "Field $key is '$type' but ${kolommen.size} kolom(men) were declared" }
         require(bestanden || extensies.isEmpty()) { "Field $key is '$type' and cannot declare a filePattern" }
+        require(keuze == opties.isNotEmpty()) { "Field $key is '$type' but ${opties.size} optie(s) were declared" }
+        require(opties.map { it.waarde }.toSet().size == opties.size) { "Field $key repeats an option value" }
     }
+
+    /** What a `keuze` field may be written as: one of its options, or nothing. */
+    fun allows(waarde: String): Boolean = waarde.isEmpty() || opties.any { it.waarde == waarde }
 
     /** Advisory in the browser, decided here: an upload whose extension is not declared is refused. */
     fun accepts(fileName: String): Boolean = extensies.isEmpty() || fileName.substringAfterLast('.', "").lowercase() in extensies
@@ -111,8 +121,19 @@ data class FormVeld(
         // A FormIO `file`. The values are Valtimo resource ids: the bytes are on the case, in the
         // same registry the Documenten tab lists, and the field records which of them answer it.
         const val TYPE_BESTANDEN = "bestanden"
+
+        // A FormIO `select` and `radio` with fixed `values`: the value stored is the option's
+        // value, the label is only shown. The two differ in how they are drawn, not in what they hold.
+        const val TYPE_KEUZE = "keuze"
+        const val TYPE_KEUZERONDJES = "keuzerondjes"
     }
 }
+
+/** One option of a `keuze` field: the value written to the case, and the text shown for it. */
+data class FormOptie(
+    val waarde: String,
+    val label: String,
+)
 
 /**
  * One file on a `bestanden` field, flat, as the portal carries it in a room and over the wire.

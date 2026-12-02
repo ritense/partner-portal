@@ -14,13 +14,19 @@ type FormKolomDto {
     kolomType: String
 }
 
+type FormOptieDto {
+    waarde: String,
+    label: String
+}
+
 type FormVeldDto {
     key: String,
     label: String,
     veldType: String,
     pointer: String,
     kolommen: FormKolomDto[],
-    extensies: String[]
+    extensies: String[],
+    opties: FormOptieDto[]
 }
 
 type FormCompartmentDto {

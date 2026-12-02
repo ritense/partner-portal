@@ -158,7 +158,46 @@ class FormIoDefinitionMapperTest {
 
     @Test
     fun `a field type the portal cannot render is rejected`() {
-        shouldThrow<IllegalArgumentException> { map(form(panel(components = textarea(type = "select")))) }
+        shouldThrow<IllegalArgumentException> { map(form(panel(components = textarea(type = "checkbox")))) }
+    }
+
+    @Test
+    fun `a select becomes a keuze field with its options in the form's order`() {
+        val select =
+            """{"type": "select", "key": "soortOpinie", "label": "Soort opinie", "properties": {"sourceKey": "doc:/opinie"},
+               "dataSrc": "values", "data": {"values": [{"label": "Wetenschappelijk", "value": "wetenschappelijk"},
+               {"label": "Belangen", "value": "belangen"}]}}"""
+
+        val veld = map(form(panel(components = select))).compartment("profiel")!!.velden.single()
+
+        veld.type shouldBe FormVeld.TYPE_KEUZE
+        veld.opties shouldBe listOf(FormOptie("wetenschappelijk", "Wetenschappelijk"), FormOptie("belangen", "Belangen"))
+        veld.allows("belangen") shouldBe true
+        veld.allows("") shouldBe true
+        veld.allows("Belangen") shouldBe false
+    }
+
+    @Test
+    fun `a radio becomes a keuzerondjes field with its options`() {
+        val radio =
+            """{"type": "radio", "key": "gesignaleerd", "label": "Risico", "properties": {"sourceKey": "doc:/risico"},
+               "values": [{"label": "Ja", "value": "ja"}, {"label": "Nee", "value": "nee"}]}"""
+
+        val veld = map(form(panel(components = radio))).compartment("profiel")!!.velden.single()
+
+        veld.type shouldBe FormVeld.TYPE_KEUZERONDJES
+        veld.opties.map { it.waarde } shouldBe listOf("ja", "nee")
+    }
+
+    @Test
+    fun `a select without fixed options is rejected rather than drawn empty`() {
+        val leeg = """{"type": "select", "key": "k", "label": "K", "properties": {"sourceKey": "doc:/k"}, "data": {"values": []}}"""
+        val url =
+            """{"type": "select", "key": "k", "label": "K", "properties": {"sourceKey": "doc:/k"}, "dataSrc": "url",
+               "data": {"url": "https://example.org/opties"}}"""
+
+        shouldThrow<IllegalArgumentException> { map(form(panel(components = leeg))) }
+        shouldThrow<IllegalArgumentException> { map(form(panel(components = url))) }
     }
 
     @Test

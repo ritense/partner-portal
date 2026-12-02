@@ -20,6 +20,7 @@ import com.ritense.partnerportal.api.generated.model.CaseFormDto
 import com.ritense.partnerportal.api.generated.model.CompartmentStateDto
 import com.ritense.partnerportal.api.generated.model.FormCompartmentDto
 import com.ritense.partnerportal.api.generated.model.FormKolomDto
+import com.ritense.partnerportal.api.generated.model.FormOptieDto
 import com.ritense.partnerportal.api.generated.model.FormVeldDto
 import com.ritense.partnerportal.collab.DocumentRoomRegistry
 import com.ritense.partnerportal.collab.DocumentUpdateStore
@@ -346,6 +347,7 @@ class FormService(
             pointer = pointer,
             kolommen = kolommen.map { FormKolomDto(key = it.key, label = it.label, kolomType = it.type) },
             extensies = extensies,
+            opties = opties.map { FormOptieDto(waarde = it.waarde, label = it.label) },
         )
 
     /**
