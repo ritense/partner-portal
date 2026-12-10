@@ -87,7 +87,7 @@ Then:
 - Open two browser profiles side by side: **Jansen** (Farma BV) and **Bakker** (Zorgverzekeraars
   Nederland). Not two tabs — two profiles, so both sessions are live at once and the two people in
   the document are genuinely two people.
-- Have a third window on Valtimo at `http://localhost:4200`, logged in as `admin`.
+- Have a third window on Valtimo at `http://localhost:4200`, logged in as the Valtimo administrator.
 - **Use Chrome or Firefox, not Safari.** Section 11's plugin bundle is served by the plugin host
   under `plugin-host.localhost:8091` — one name that resolves to the container from inside Docker
   and to loopback from a browser, which is what lets Valtimo hand the same URL to both. Chrome and
@@ -99,20 +99,22 @@ Then:
 - Have a terminal open. Section 10 uses it to show a task's answers in Valtimo's database, section
   11 does the same for the conversation, and section 6 has an optional API call for the files.
 
-| | URL | Login |
-|---|---|---|
-| Partnerportaal | http://localhost:3000 | personas below, password `demo` |
-| Valtimo (ZIN's side) | http://localhost:4200 | `admin` / `admin` |
-| Keycloak | http://localhost:8081/auth | `admin` / `admin` |
-| Plugin host | http://localhost:8091/health | none — `{"status":"UP"}`, and no UI of its own |
+| | URL |
+|---|---|
+| Partnerportaal | http://localhost:3000 |
+| Valtimo (ZIN's side) | http://localhost:4200 |
+| Keycloak | http://localhost:8081/auth |
+| Plugin host | http://localhost:8091/health (`{"status":"UP"}`, and no UI of its own) |
+
+Logins are not listed here; ask the team for the demo credentials.
 
 | Persona | Organisatie | Rol | Dossiers |
 |---|---|---|---|
-| `j.jansen@farmabv.nl` | Farma BV | farmaceut | 3 |
-| `m.devries@neurologie.nl` | Beroepsvereniging Neurologie | beroepsgroep | 3 |
-| `s.bakker@zn.nl` | Zorgverzekeraars Nederland | zorgverzekeraars | 3 |
-| `p.willems@hoofdpijnvereniging.nl` | Patiëntenvereniging Hoofdpijn | patiëntenorganisatie | 3 |
-| `r.dekker@zinl.nl` | Zorginstituut Nederland | coördinator | 4 |
+| Jansen | Farma BV | farmaceut | 3 |
+| De Vries | Beroepsvereniging Neurologie | beroepsgroep | 3 |
+| Bakker | Zorgverzekeraars Nederland | zorgverzekeraars | 3 |
+| Willems | Patiëntenvereniging Hoofdpijn | patiëntenorganisatie | 3 |
+| Dekker | Zorginstituut Nederland | coördinator | 4 |
 
 The case everything below happens on is **Velatrimab – niet-kleincellig longcarcinoom**. Jansen,
 De Vries and Bakker are on it; Willems is not, which is what makes section 3 land.
@@ -251,11 +253,12 @@ Now the Valtimo window: open the same case and its **Documenten** tab. *Gerelate
 lists the file Jansen just added, next to the seeded ones, with Jansen's username under *Created by*.
 That is Valtimo's own documents component on the same registry — not a copy, not a sync.
 
-If you would rather show it without a screen, the same list is one API call:
+If you would rather show it without a screen, the same list is one API call (set
+`VALTIMO_ADMIN_USER` and `VALTIMO_ADMIN_PASSWORD` to the Valtimo administrator's login first):
 
 ```bash
 TOKEN=$(curl -s -d client_id=valtimo-console -d grant_type=password \
-         -d username=admin -d password=admin \
+         -d username="$VALTIMO_ADMIN_USER" -d password="$VALTIMO_ADMIN_PASSWORD" \
          http://localhost:8081/auth/realms/valtimo/protocol/openid-connect/token \
        | python3 -c 'import sys,json;print(json.load(sys.stdin)["access_token"])')
 
@@ -376,7 +379,7 @@ task opens read-only too, with a button to the Risicoduiding tab where it is act
 
 **Back to Jansen: open *Productinformatie aanvullen*.** The form is Valtimo's, prefilled and
 read-only — Jansen has not taken it yet. **Taak oppakken.** The form becomes editable, the header
-says *Opgepakt door j.jansen@farmabv.nl*, and in the Valtimo window, after a refresh, the task's
+says *Opgepakt door* followed by Jansen's username, and in the Valtimo window, after a refresh, the task's
 **Behandelaar** is *Jeroen Jansen*. One claim, seen from both sides.
 
 Point at **Reden van de vertraging**, required with a red star. It is there because the task is
@@ -429,10 +432,10 @@ the message is there, signed *J Jansen*. Reply from Valtimo. Back in Jansen's wi
 within ten seconds and without a reload: the tab re-reads the conversation on a ten-second timer
 whenever it is the visible tab, so nothing in the portal has to tell it that something changed.
 
-One wrinkle worth deciding before the room: the Valtimo window is logged in as `admin`, so a reply
+One wrinkle worth deciding before the room: the Valtimo window is logged in as the administrator, so a reply
 sent from it is signed *Admin* rather than by a person at ZIN. Either say so — it is Valtimo's
 administrator account, not a persona — or send the reply from a private window logged in as
-`r.dekker@zinl.nl` / `demo`, which signs it *R Dekker*. Do not switch the main Valtimo window to
+Dekker, which signs it *R Dekker*. Do not switch the main Valtimo window to
 Dekker: the coordinator has no admin rights, and sections 12 and 13 need them.
 
 Let that sit before explaining it, the way section 1 does.
@@ -483,7 +486,7 @@ docker exec pp-valtimo-database psql -U valtimo -d valtimo -Atc \
             "id": "m20261124084443682bxoi",
             "tijd": "2026-11-24T08:44:43.682Z",
             "tekst": "Kun je hier even naar kijken?",
-            "auteur": {"id": "j.jansen@farmabv.nl", "naam": "J Jansen"},
+            "auteur": {"id": "<Jansen's username>", "naam": "J Jansen"},
             "vermeld": {}, "reacties": {}, "antwoordOp": null
         }
     }

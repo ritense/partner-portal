@@ -196,12 +196,14 @@ suspecting the portal.
 Read `docs/demo.md` before giving the demo — it is the runbook, including what to do twenty
 minutes beforehand and the list of things this build deliberately does not do.
 
-| | URL | Login |
-|---|---|---|
-| Partnerportaal | http://localhost:3000 | see Personas below |
-| Valtimo (ZIN) | http://localhost:4200 | `admin` / `admin` |
-| Keycloak | http://localhost:8081/auth | `admin` / `admin` |
-| Plugin host | http://localhost:8091/health | none — no UI of its own |
+| | URL |
+|---|---|
+| Partnerportaal | http://localhost:3000 |
+| Valtimo (ZIN) | http://localhost:4200 |
+| Keycloak | http://localhost:8081/auth |
+| Plugin host | http://localhost:8091/health (no UI of its own) |
+
+Logins are not listed here; ask the team for the demo credentials.
 
 Chrome and Firefox resolve `plugin-host.localhost` to loopback by themselves, which is what makes
 the Ruggespraak tab draw. Safari does not: it needs `127.0.0.1 plugin-host.localhost` in
@@ -210,13 +212,13 @@ for one browser.
 
 ## Personas
 
-| Login | Organisatie | Team | Dossiers | Open taken |
+| Persona | Organisatie | Team | Dossiers | Open taken |
 |---|---|---|---|---|
-| `j.jansen@farmabv.nl` | Farma BV | `farma` | 3 | 8 (4 formuliertaken) |
-| `m.devries@neurologie.nl` | Beroepsvereniging Neurologie | `fms` | 3 | 6 (3 formuliertaken) |
-| `s.bakker@zn.nl` | Zorgverzekeraars Nederland | `zn` | 3 | 7 (4 formuliertaken) |
-| `p.willems@hoofdpijnvereniging.nl` | Patiëntenvereniging Hoofdpijn | `patienten` | 3 | 4 (2 formuliertaken) |
-| `r.dekker@zinl.nl` | Zorginstituut Nederland (coördinator) | — | 4 | 0 |
+| Jansen | Farma BV | `farma` | 3 | 8 (4 formuliertaken) |
+| De Vries | Beroepsvereniging Neurologie | `fms` | 3 | 6 (3 formuliertaken) |
+| Bakker | Zorgverzekeraars Nederland | `zn` | 3 | 7 (4 formuliertaken) |
+| Willems | Patiëntenvereniging Hoofdpijn | `patienten` | 3 | 4 (2 formuliertaken) |
+| Dekker | Zorginstituut Nederland (coördinator) | — | 4 | 0 |
 
 Each organisation is a Valtimo team (`valtimo-bootstrap/teams.json`); a task offered to the
 team can be claimed by any of its members. The open-task counts are after a reset; Jansen also
@@ -233,7 +235,7 @@ page with its Valtimo FormIO form, read-only until the persona claims it with **
 **Taak afronden** submits the form to Valtimo, which completes the task and writes the answers
 into the case; attachments in the form become ordinary case files, visible on the Documenten tab.
 
-Password for all five: `demo`. The coördinator is on no case's `participants`: they see every case
+The coördinator is on no case's `participants`: they see every case
 of the definition through a second Valtimo role whose permissions carry no condition at all, which
 is why their list is a superset of everyone else's rather than another slice of it.
 
@@ -274,5 +276,4 @@ personas, the case definition and the seed cases under `valtimo-bootstrap/` are 
 The Kotlin sources carry EUPL-1.2 headers, enforced by `spotlessCheck`, and the TypeScript ones
 carry the same header enforced by `eslint-plugin-header` — matching Valtimo's own licence. Every
 third-party dependency added for the editor is permissive (Yjs, Tiptap's core, mammoth: MIT or
-BSD-2-Clause); nothing here needs a subscription or a hosted service. The repository itself is
-private and unreleased; nothing here is published.
+BSD-2-Clause); nothing here needs a subscription or a hosted service.
