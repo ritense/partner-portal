@@ -92,13 +92,13 @@
     </bpmn:userTask>
     <bpmn:userTask id="aanvullendeVragen" name="Aanvullende vragen beantwoorden" operaton:candidateGroups="farma"
         operaton:dueDate="${documentDelegateService.findValueByJsonPointer('/deadlines/aanvullendeVragen', execution)}">
-      <bpmn:documentation>Beantwoord de aanvullende vragen van het Zorginstituut over de onderbouwing van de meerwaarde.</bpmn:documentation>
+      <bpmn:documentation>Beantwoord de aanvullende vragen van het Pakketinstituut over de onderbouwing van de meerwaarde.</bpmn:documentation>
       <bpmn:incoming>flow-split-to-aanvullendeVragen</bpmn:incoming>
       <bpmn:outgoing>flow-aanvullendeVragen-to-join</bpmn:outgoing>
     </bpmn:userTask>
     <bpmn:userTask id="aanvullendeInformatie" name="Aanvullende informatie aanleveren" operaton:candidateGroups="farma"
         operaton:dueDate="${documentDelegateService.findValueByJsonPointer('/deadlines/aanvullendeInformatie', execution)}">
-      <bpmn:documentation>Lever de aanvullende informatie aan waar het Zorginstituut om heeft gevraagd.</bpmn:documentation>
+      <bpmn:documentation>Lever de aanvullende informatie aan waar het Pakketinstituut om heeft gevraagd.</bpmn:documentation>
       <bpmn:incoming>flow-split-to-aanvullendeInformatie</bpmn:incoming>
       <bpmn:outgoing>flow-aanvullendeInformatie-to-join</bpmn:outgoing>
     </bpmn:userTask>

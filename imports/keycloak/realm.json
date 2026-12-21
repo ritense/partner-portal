@@ -197,8 +197,8 @@
         "composites": { "realm": ["ROLE_USER"] }
       },
       {
-        "name": "ROLE_ZIN_COORDINATOR",
-        "description": "Zorginstituut coordinator in the Partner Portal",
+        "name": "ROLE_COORDINATOR",
+        "description": "Pakketinstituut coordinator in the Partner Portal",
         "composite": true,
         "composites": { "realm": ["ROLE_USER"] }
       }
@@ -1016,15 +1016,15 @@
       ]
     },
     {
-      "username": "r.dekker@zinl.nl",
-      "email": "r.dekker@zinl.nl",
+      "username": "r.dekker@pakketinstituut.test",
+      "email": "r.dekker@pakketinstituut.test",
       "firstName": "Ruben",
       "lastName": "Dekker",
       "emailVerified": true,
       "enabled": true,
       "attributes": {
         "organisatie": [
-          "Zorginstituut Nederland"
+          "Pakketinstituut"
         ]
       },
       "credentials": [
@@ -1035,7 +1035,7 @@
         }
       ],
       "realmRoles": [
-        "ROLE_ZIN_COORDINATOR",
+        "ROLE_COORDINATOR",
         "ROLE_USER",
         "default-roles-valtimo"
       ]

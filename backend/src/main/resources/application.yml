@@ -111,8 +111,8 @@ partnerportal:
             # REST representation, and the column really does come back as a JSON array.
             participants: ${PP_CASE_COLUMN_PARTICIPANTS:participants}
         # Who sees every form tab and may vaststellen it, completing its form tasks. A realm
-        # role rather than a username: the Zorginstituut is on no case's participants at all.
-        coordinator-role: ROLE_ZIN_COORDINATOR
+        # role rather than a username: the Pakketinstituut is on no case's participants at all.
+        coordinator-role: ROLE_COORDINATOR
     tasks:
         form-task-prefix: "form-"
     object-store:
@@ -167,12 +167,12 @@ partnerportal:
         # Not on any case's `$.participants` — a coordinator sees every case of the definition
         # through their role instead, so this entry only ever names them, in the presence bar and
         # in a gereedmelding. The `Betrokken:` line is unaffected: it reads the document.
-        "[r.dekker@zinl.nl]":
-            { organisation: "Zorginstituut Nederland", role: "coördinator", name: "R. Dekker" }
+        "[r.dekker@pakketinstituut.test]":
+            { organisation: "Pakketinstituut", role: "coördinator", name: "R. Dekker" }
     # The same display question for everybody the map above cannot list: a definition takes its
-    # contacts from the dossier (`tsg.partijcontacten.<partij>.behandelaar`), so involving the WAR
-    # puts `w.hendriks@war.test` on `$.participants` and `Betrokken:` has to say *Wetenschappelijke
-    # Adviesraad (WAR)* rather than *W. Hendriks* — the line names parties, not people. A contact
+    # contacts from the dossier (`tsg.partijcontacten.<partij>.behandelaar`), so involving the WR
+    # puts `w.hendriks@wr.test` on `$.participants` and `Betrokken:` has to say *Wetenschappelijke
+    # Raad (WR)* rather than *W. Hendriks* — the line names parties, not people. A contact
     # who holds no section task has no team on the case for the portal to read their party off;
     # their address domain is what has it, and one entry per party covers every contact that party
     # ever sends. `role` is left out where the title already says what the party is.
@@ -183,9 +183,9 @@ partnerportal:
         "[hoofdpijnvereniging.nl]":
             { organisation: "Patiëntenvereniging Hoofdpijn", role: "patiëntenorganisatie" }
         "[ziekenhuizen.test]": { organisation: "Inkooporganisaties (ziekenhuizen)", role: "" }
-        "[war.test]": { organisation: "Wetenschappelijke Adviesraad (WAR)", role: "" }
-        "[acp.test]": { organisation: "Adviescommissie Pakket (ACP)", role: "" }
-        "[zinl.nl]": { organisation: "Zorginstituut Nederland", role: "coördinator" }
+        "[wr.test]": { organisation: "Wetenschappelijke Raad (WR)", role: "" }
+        "[pc.test]": { organisation: "Pakketcommissie (PC)", role: "" }
+        "[pakketinstituut.test]": { organisation: "Pakketinstituut", role: "coördinator" }
 
 management:
     endpoints:

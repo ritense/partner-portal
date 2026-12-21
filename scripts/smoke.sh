@@ -29,7 +29,7 @@ PERSONAS=(
     "m.devries@neurologie.nl:3"
     "s.bakker@zn.nl:3"
     "p.willems@hoofdpijnvereniging.nl:3"
-    "r.dekker@zinl.nl:4"
+    "r.dekker@pakketinstituut.test:4"
 )
 PASSWORD=demo
 
@@ -43,8 +43,8 @@ CASE_NAME="Velatrimab"
 MEMBER=j.jansen@farmabv.nl
 OTHER_MEMBER=m.devries@neurologie.nl
 OUTSIDER=p.willems@hoofdpijnvereniging.nl
-# On no case's participants at all — the Zorginstituut reaches every one of them by role.
-COORDINATOR=r.dekker@zinl.nl
+# On no case's participants at all — the Pakketinstituut reaches every one of them by role.
+COORDINATOR=r.dekker@pakketinstituut.test
 
 # as <persona> <curl args...>  — a request with that persona's session cookie, body on stdout.
 as() { local user=$1; shift; curl -fsS -b "$jar_dir/$user.jar" "$@"; }
@@ -171,9 +171,9 @@ rows_for() {
 # any one of them, so a coordinator who could only see some partner's slice fails this.
 superset=$(python3 -c '
 import sys
-zin, *partners = (set(a.split(",")) - {""} for a in sys.argv[1:])
+coord, *partners = (set(a.split(",")) - {""} for a in sys.argv[1:])
 union = set().union(*partners)
-print("yes" if zin >= union and all(zin > p for p in partners) and len({frozenset(p) for p in partners}) > 1 else "no")' \
+print("yes" if coord >= union and all(coord > p for p in partners) and len({frozenset(p) for p in partners}) > 1 else "no")' \
     "$(rows_for "$COORDINATOR")" \
     "$(rows_for j.jansen@farmabv.nl)" "$(rows_for m.devries@neurologie.nl)" \
     "$(rows_for s.bakker@zn.nl)" "$(rows_for p.willems@hoofdpijnvereniging.nl)")
@@ -1298,11 +1298,11 @@ print(json.dumps({"body": sys.argv[1]}))' "${4:-mag ik meelezen?}")" \
         failures=$((failures + 1))
     fi
 
-    zin_farma_thread=$(comments_status "$COORDINATOR" "$farma_room" list)
-    if [ "$zin_farma_thread" = "200" ]; then
-        echo "✓ $COORDINATOR — reads the farma thread the insurer cannot ($zin_farma_thread)"
+    coord_farma_thread=$(comments_status "$COORDINATOR" "$farma_room" list)
+    if [ "$coord_farma_thread" = "200" ]; then
+        echo "✓ $COORDINATOR — reads the farma thread the insurer cannot ($coord_farma_thread)"
     else
-        echo "✗ $COORDINATOR — the farma thread answered $zin_farma_thread, expected 200"
+        echo "✗ $COORDINATOR — the farma thread answered $coord_farma_thread, expected 200"
         failures=$((failures + 1))
     fi
 
@@ -1317,15 +1317,15 @@ print(json.dumps({"body": sys.argv[1]}))' "${4:-mag ik meelezen?}")" \
     # -----------------------------------------------------------------------------------------
 
     coordinator_form=$(as "$COORDINATOR" "$PP/api/v1/cases/$CASE_ID/forms/risicoduiding" || true)
-    read -r zin_intern zin_profiel zin_fms <<<"$(printf '%s' "$coordinator_form" | python3 -c '
+    read -r coord_intern coord_profiel coord_fms <<<"$(printf '%s' "$coordinator_form" | python3 -c '
 import sys, json
 c = {x["key"]: x for x in json.load(sys.stdin)["compartments"]}
 print(c["intern"]["access"], c["profiel"]["access"], c["fms"]["access"])' || true)"
 
-    if [ "${zin_intern:-}" = "write" ] && [ "${zin_profiel:-}" = "write" ] && [ "${zin_fms:-}" = "read" ]; then
+    if [ "${coord_intern:-}" = "write" ] && [ "${coord_profiel:-}" = "write" ] && [ "${coord_fms:-}" = "read" ]; then
         echo "✓ $COORDINATOR — writes intern and the product profile, reads the fms section"
     else
-        echo "✗ $COORDINATOR — intern '${zin_intern:-}', profiel '${zin_profiel:-}', fms '${zin_fms:-}'," \
+        echo "✗ $COORDINATOR — intern '${coord_intern:-}', profiel '${coord_profiel:-}', fms '${coord_fms:-}'," \
              "expected write, write and read"
         failures=$((failures + 1))
     fi

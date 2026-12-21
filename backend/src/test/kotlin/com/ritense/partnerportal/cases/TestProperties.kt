@@ -25,7 +25,7 @@ import com.ritense.partnerportal.config.PartnerPortalProperties
 fun testProperties(
     participantDomains: Map<String, PartnerPortalProperties.Participant> =
         mapOf(
-            "war.test" to PartnerPortalProperties.Participant("Wetenschappelijke Adviesraad (WAR)", ""),
+            "wr.test" to PartnerPortalProperties.Participant("Wetenschappelijke Raad (WR)", ""),
             "ziekenhuizen.test" to PartnerPortalProperties.Participant("Inkooporganisaties (ziekenhuizen)", ""),
         ),
     participants: Map<String, PartnerPortalProperties.Participant> =
@@ -63,7 +63,7 @@ fun testProperties(
                         modifiedOn = "modifiedOn",
                         participants = "participants",
                     ),
-                coordinatorRole = "ROLE_ZIN_COORDINATOR",
+                coordinatorRole = "ROLE_COORDINATOR",
             ),
         tasks = PartnerPortalProperties.Tasks(formTaskPrefix = "form-"),
         documents = PartnerPortalProperties.Documents(editableExtensions = listOf("docx", "html", "htm", "txt")),

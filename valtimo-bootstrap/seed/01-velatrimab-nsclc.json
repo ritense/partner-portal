@@ -40,8 +40,8 @@
         {"actie": "Uitkomstenregistratie inrichten", "eigenaar": "Zorgverzekeraars Nederland", "status": "Gepland", "deadline": "2027-04-30"}
       ],
       "controlActionsIntern": [
-        {"actie": "Financieel arrangement verkennen", "eigenaar": "Zorginstituut Nederland", "status": "Lopend", "deadline": "2027-01-31"},
-        {"actie": "Onderhandelingsmandaat voorbereiden", "eigenaar": "Zorginstituut Nederland", "status": "Lopend", "deadline": "2027-01-15"}
+        {"actie": "Financieel arrangement verkennen", "eigenaar": "Pakketinstituut", "status": "Lopend", "deadline": "2027-01-31"},
+        {"actie": "Onderhandelingsmandaat voorbereiden", "eigenaar": "Pakketinstituut", "status": "Lopend", "deadline": "2027-01-15"}
       ],
       "startStatus": "beoordeling",
       "participants": [

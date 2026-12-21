@@ -145,8 +145,8 @@ class FormContentTest {
     fun `a rijen field becomes an array of objects holding only its own columns`() {
         contentOf(
             acties,
-            """{"controlActions": [{"actie": "Start- en stopcriteria", "eigenaar": "ZIN", "nonsens": 1}]}""",
-        ) shouldBe """{"controlActions":[{"actie":"Start- en stopcriteria","eigenaar":"ZIN"}]}"""
+            """{"controlActions": [{"actie": "Start- en stopcriteria", "eigenaar": "PI", "nonsens": 1}]}""",
+        ) shouldBe """{"controlActions":[{"actie":"Start- en stopcriteria","eigenaar":"PI"}]}"""
     }
 
     @Test

@@ -41,7 +41,7 @@ class ParticipantLabelsTest {
     @Test
     fun `a username that is not an address is left exactly as it is`() {
         ParticipantLabels.derive("admin") shouldBe "admin"
-        ParticipantLabels.derive("@zinl.nl") shouldBe "@zinl.nl"
+        ParticipantLabels.derive("@pakketinstituut.test") shouldBe "@pakketinstituut.test"
     }
 
     @Test
@@ -51,25 +51,25 @@ class ParticipantLabelsTest {
     }
 
     /**
-     * `Betrokken:` names parties, so a contact the config cannot list in advance — the WAR sends
+     * `Betrokken:` names parties, so a contact the config cannot list in advance — the WR sends
      * whoever it sends — is still read off their domain rather than printed as a person.
      */
     @Test
     fun `a contact nobody listed is named by the party their domain belongs to`() {
-        props.organisationOf("w.hendriks@war.test") shouldBe "Wetenschappelijke Adviesraad (WAR)"
+        props.organisationOf("w.hendriks@wr.test") shouldBe "Wetenschappelijke Raad (WR)"
         props.organisationOf("h.mulder@ziekenhuizen.test") shouldBe "Inkooporganisaties (ziekenhuizen)"
-        props.roleOf("w.hendriks@war.test") shouldBe ""
+        props.roleOf("w.hendriks@wr.test") shouldBe ""
     }
 
     @Test
     fun `a domain is matched however the address is cased`() {
-        props.organisationOf("W.Hendriks@WAR.test") shouldBe "Wetenschappelijke Adviesraad (WAR)"
+        props.organisationOf("W.Hendriks@WR.test") shouldBe "Wetenschappelijke Raad (WR)"
     }
 
     /** A comment is written by a person, not by a party: `name` never becomes an organisation. */
     @Test
     fun `naming a person is still naming a person`() {
-        props.nameOf("w.hendriks@war.test") shouldBe "W. Hendriks"
+        props.nameOf("w.hendriks@wr.test") shouldBe "W. Hendriks"
         props.nameOf("h.mulder@ziekenhuizen.test") shouldBe "H. Mulder"
     }
 

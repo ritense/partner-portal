@@ -44,7 +44,7 @@ class FormTabServiceTest {
     private val zn = "s.bakker@zn.nl"
     private val farma = "j.jansen@farmabv.nl"
     private val partner = setOf("ROLE_USER")
-    private val coordinator = setOf("ROLE_USER", "ROLE_ZIN_COORDINATOR")
+    private val coordinator = setOf("ROLE_USER", "ROLE_COORDINATOR")
     private val farmaTeam = ValtimoTeamRef(key = "farma", title = "Farma BV")
 
     private fun task(
@@ -190,7 +190,7 @@ class FormTabServiceTest {
     fun `a section task offered to another team is not offered to this caller`() {
         whenever(valtimo.tasks("ALL")).thenReturn(listOf(task("t-farma", "form-risicoduiding-farma", team = farmaTeam)))
 
-        service.tabs(case, "r.dekker@zinl.nl", coordinator).single().sections shouldBe
+        service.tabs(case, "r.dekker@pakketinstituut.test", coordinator).single().sections shouldBe
             mapOf("farma" to holder(team = farmaTeam, offeredToMe = false))
     }
 
@@ -203,14 +203,14 @@ class FormTabServiceTest {
 
     @Test
     fun `the coordinator sees the tab without holding a task`() {
-        service.tabs(case, "r.dekker@zinl.nl", coordinator).single().key shouldBe "risicoduiding"
+        service.tabs(case, "r.dekker@pakketinstituut.test", coordinator).single().key shouldBe "risicoduiding"
     }
 
     @Test
     fun `with every form task completed the tab is gone, for the coordinator too`() {
         whenever(valtimo.tasks("ALL")).thenReturn(listOf(task("t-other", "bijsluiter")))
 
-        service.tabs(case, "r.dekker@zinl.nl", coordinator).shouldBeEmpty()
+        service.tabs(case, "r.dekker@pakketinstituut.test", coordinator).shouldBeEmpty()
     }
 
     @Test

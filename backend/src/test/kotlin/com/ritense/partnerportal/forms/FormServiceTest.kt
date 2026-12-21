@@ -722,7 +722,7 @@ class FormServiceTest {
             mapOf(
                 "sub" to "7f1d9b2c-0a4e-4c2a-9c62-1d7e3b4f5a60",
                 "preferred_username" to partner,
-                "realm_access" to mapOf("roles" to listOf("ROLE_USER", "ROLE_ZIN_COORDINATOR")),
+                "realm_access" to mapOf("roles" to listOf("ROLE_USER", "ROLE_COORDINATOR")),
             )
         val token = OidcIdToken("token", Instant.now(), Instant.now().plusSeconds(300), claims)
         SecurityContextHolder.getContext().authentication =

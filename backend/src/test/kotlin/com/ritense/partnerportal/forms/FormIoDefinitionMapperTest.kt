@@ -32,7 +32,7 @@ class FormIoDefinitionMapperTest {
 
     private fun panel(
         key: String = "profiel",
-        properties: String = """{"write": "role:ROLE_ZIN_COORDINATOR", "read": "participants"}""",
+        properties: String = """{"write": "role:ROLE_COORDINATOR", "read": "participants"}""",
         components: String = textarea(),
         type: String = "panel",
     ) = """{"type": "$type", "key": "$key", "title": "Titel", "properties": $properties, "components": [$components]}"""
@@ -49,13 +49,13 @@ class FormIoDefinitionMapperTest {
         definition.compartments.map { it.key } shouldBe listOf("profiel", "fms", "zn", "farma", "patienten", "acties", "intern")
         with(definition.compartment("fms")!!) {
             sectie shouldBe "fms"
-            audience shouldBe FormAudience(write = listOf("owner"), read = listOf("role:ROLE_ZIN_COORDINATOR"))
+            audience shouldBe FormAudience(write = listOf("owner"), read = listOf("role:ROLE_COORDINATOR"))
             velden.first().pointer shouldBe "/secties/fms/plaatsbepaling"
             velden.first().type shouldBe "textarea"
         }
         with(definition.compartment("acties")!!) {
             sectie shouldBe null
-            audience shouldBe FormAudience(write = listOf("participants", "role:ROLE_ZIN_COORDINATOR"))
+            audience shouldBe FormAudience(write = listOf("participants", "role:ROLE_COORDINATOR"))
             velden.single().type shouldBe FormVeld.TYPE_RIJEN
             velden.single().kolommen.map { it.key to it.type } shouldBe
                 listOf("actie" to "tekst", "eigenaar" to "tekst", "status" to "tekst", "deadline" to "datum")

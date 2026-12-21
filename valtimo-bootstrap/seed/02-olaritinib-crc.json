@@ -29,7 +29,7 @@
         {"actie": "Doelmatigheidsanalyse opvragen", "eigenaar": "Zorgverzekeraars Nederland", "status": "Lopend", "deadline": "2027-02-15"}
       ],
       "controlActionsIntern": [
-        {"actie": "Scenario's voor een prijsafspraak doorrekenen", "eigenaar": "Zorginstituut Nederland", "status": "Lopend", "deadline": "2027-02-28"}
+        {"actie": "Scenario's voor een prijsafspraak doorrekenen", "eigenaar": "Pakketinstituut", "status": "Lopend", "deadline": "2027-02-28"}
       ],
       "startStatus": "intake",
       "participants": [

@@ -29,8 +29,8 @@
         {"actie": "Patiënteninformatie opstellen", "eigenaar": "Patiëntenvereniging Hoofdpijn", "status": "Gepland", "deadline": "2027-03-15"}
       ],
       "controlActionsIntern": [
-        {"actie": "Financieel arrangement verkennen", "eigenaar": "Zorginstituut Nederland", "status": "Gepland", "deadline": "2027-02-01"},
-        {"actie": "Standpunt over pakketopname voorbereiden", "eigenaar": "Zorginstituut Nederland", "status": "Lopend", "deadline": "2027-01-20"}
+        {"actie": "Financieel arrangement verkennen", "eigenaar": "Pakketinstituut", "status": "Gepland", "deadline": "2027-02-01"},
+        {"actie": "Standpunt over pakketopname voorbereiden", "eigenaar": "Pakketinstituut", "status": "Lopend", "deadline": "2027-01-20"}
       ],
       "startStatus": "aanvullende-informatie",
       "participants": [
