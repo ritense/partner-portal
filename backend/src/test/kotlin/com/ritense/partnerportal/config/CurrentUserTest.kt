@@ -33,9 +33,9 @@ class CurrentUserTest {
 
     @Test
     fun `realm roles are read off realm_access roles`() {
-        signIn(mapOf("realm_access" to mapOf("roles" to listOf("ROLE_USER", "ROLE_ZIN_COORDINATOR"))))
+        signIn(mapOf("realm_access" to mapOf("roles" to listOf("ROLE_USER", "ROLE_COORDINATOR"))))
 
-        CurrentUser.realmRoles() shouldBe setOf("ROLE_USER", "ROLE_ZIN_COORDINATOR")
+        CurrentUser.realmRoles() shouldBe setOf("ROLE_USER", "ROLE_COORDINATOR")
     }
 
     @Test
@@ -72,7 +72,7 @@ class CurrentUserTest {
                 "token",
                 Instant.now(),
                 Instant.now().plusSeconds(300),
-                claims + mapOf("sub" to "7f1d9b2c-0a4e-4c2a-9c62-1d7e3b4f5a60", "preferred_username" to "r.dekker@zinl.nl"),
+                claims + mapOf("sub" to "7f1d9b2c-0a4e-4c2a-9c62-1d7e3b4f5a60", "preferred_username" to "r.dekker@pakketinstituut.test"),
             )
         SecurityContextHolder.getContext().authentication =
             UsernamePasswordAuthenticationToken(DefaultOidcUser(emptyList(), token, "sub"), "n/a", emptyList())

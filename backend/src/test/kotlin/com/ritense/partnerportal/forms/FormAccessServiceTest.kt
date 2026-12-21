@@ -52,8 +52,8 @@ class FormAccessServiceTest {
     private val partners = listOf(farmaceut, beroepsvereniging, verzekeraar, patienten)
     private val farmaTeam = ValtimoTeamRef(key = "farma", title = "Farma BV")
 
-    private val coordinator = "r.dekker@zinl.nl"
-    private val coordinatorRoles = setOf("ROLE_USER", "ROLE_ZIN_COORDINATOR")
+    private val coordinator = "r.dekker@pakketinstituut.test"
+    private val coordinatorRoles = setOf("ROLE_USER", "ROLE_COORDINATOR")
     private val secties = listOf("fms", "zn", "farma", "patienten")
 
     private val definition =

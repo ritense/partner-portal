@@ -1,7 +1,7 @@
 -- "Gereed" is a signal, not a state transition.
 --
 -- A party marking their section ready is saying "we are done for now", and the form is finished
--- only when the Zorginstituut finalises the whole of it. So this flag is set and cleared as often
+-- only when the Pakketinstituut finalises the whole of it. So this flag is set and cleared as often
 -- as the parties need: it is an ordinary UPDATE with no conditional WHERE and no uniqueness to
 -- defend, unlike seeded_on and committed_version beside it. Setting an already-ready section is a
 -- 200, not a conflict.

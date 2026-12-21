@@ -8,7 +8,7 @@
       "input": false,
       "properties": {
         "tabTitle": "Risicoduiding",
-        "write": "role:ROLE_ZIN_COORDINATOR",
+        "write": "role:ROLE_COORDINATOR",
         "read": "participants"
       },
       "components": [
@@ -67,7 +67,7 @@
       "properties": {
         "sectie": "fms",
         "write": "owner",
-        "read": "role:ROLE_ZIN_COORDINATOR"
+        "read": "role:ROLE_COORDINATOR"
       },
       "components": [
         {
@@ -120,7 +120,7 @@
       "properties": {
         "sectie": "zn",
         "write": "owner",
-        "read": "role:ROLE_ZIN_COORDINATOR"
+        "read": "role:ROLE_COORDINATOR"
       },
       "components": [
         {
@@ -173,7 +173,7 @@
       "properties": {
         "sectie": "farma",
         "write": "owner",
-        "read": "role:ROLE_ZIN_COORDINATOR"
+        "read": "role:ROLE_COORDINATOR"
       },
       "components": [
         {
@@ -226,7 +226,7 @@
       "properties": {
         "sectie": "patienten",
         "write": "owner",
-        "read": "role:ROLE_ZIN_COORDINATOR"
+        "read": "role:ROLE_COORDINATOR"
       },
       "components": [
         {
@@ -277,7 +277,7 @@
       "title": "Beheersacties",
       "input": false,
       "properties": {
-        "write": "participants,role:ROLE_ZIN_COORDINATOR",
+        "write": "participants,role:ROLE_COORDINATOR",
         "read": ""
       },
       "components": [
@@ -324,7 +324,7 @@
       "title": "Beheersacties intern",
       "input": false,
       "properties": {
-        "write": "role:ROLE_ZIN_COORDINATOR",
+        "write": "role:ROLE_COORDINATOR",
         "read": ""
       },
       "components": [

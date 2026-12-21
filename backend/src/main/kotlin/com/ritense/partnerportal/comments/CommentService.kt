@@ -49,7 +49,7 @@ import java.util.UUID
  * case. A compartment room asks the second question too, so a remark about a confidential section
  * is refused to exactly the people its values are.
  *
- * `@Zorginstituut` is plain text styled by the browser; mentions notify nobody. Comments are not
+ * `@Pakketinstituut` is plain text styled by the browser; mentions notify nobody. Comments are not
  * editable or versioned, only tagged with the document version they were written against.
  */
 @Service

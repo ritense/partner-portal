@@ -263,10 +263,10 @@ print("   %s" % json.dumps(answer["caseDefinitionId"]))'
 #
 #    Two of them, and they answer the case-visibility question differently: a partner sees the
 #    cases that name them, a coordinator sees every case of the definition. That difference is
-#    the empty `conditions` in role-zin-coordinator.json, and it is the first thing in this stack
+#    the empty `conditions` in role-coordinator.json, and it is the first thing in this stack
 #    that $.participants does not decide.
 echo "→ creating the portal roles"
-for role in ROLE_EXTERNAL_PARTNER ROLE_ZIN_COORDINATOR; do
+for role in ROLE_EXTERNAL_PARTNER ROLE_COORDINATOR; do
   api -X POST -H 'Content-Type: application/json' \
       -d "{\"roleKey\":\"$role\"}" \
       "$VALTIMO/api/management/v1/roles" > /dev/null || true
@@ -313,8 +313,8 @@ api -X PUT -H 'Content-Type: application/json' \
     --data-binary @permissions/role-external-partner.json \
     "$VALTIMO/api/management/v1/roles/ROLE_EXTERNAL_PARTNER/permissions" > /dev/null
 api -X PUT -H 'Content-Type: application/json' \
-    --data-binary @permissions/role-zin-coordinator.json \
-    "$VALTIMO/api/management/v1/roles/ROLE_ZIN_COORDINATOR/permissions" > /dev/null
+    --data-binary @permissions/role-coordinator.json \
+    "$VALTIMO/api/management/v1/roles/ROLE_COORDINATOR/permissions" > /dev/null
 
 # 3b. The Keycloak side: the personas, their realm roles, and the claim that carries them.
 #
@@ -349,13 +349,13 @@ kc_create() {
   esac
 }
 
-kc_create "ROLE_ZIN_COORDINATOR" "$KEYCLOAK/admin/realms/valtimo/roles" \
-  '{"name":"ROLE_ZIN_COORDINATOR","description":"Zorginstituut coordinator in the Partner Portal"}'
+kc_create "ROLE_COORDINATOR" "$KEYCLOAK/admin/realms/valtimo/roles" \
+  '{"name":"ROLE_COORDINATOR","description":"Pakketinstituut coordinator in the Partner Portal"}'
 
 kc_create "the coordinator persona" "$KEYCLOAK/admin/realms/valtimo/users" \
-  '{"username":"r.dekker@zinl.nl","email":"r.dekker@zinl.nl","firstName":"Ruben",
+  '{"username":"r.dekker@pakketinstituut.test","email":"r.dekker@pakketinstituut.test","firstName":"Ruben",
     "lastName":"Dekker","enabled":true,"emailVerified":true,
-    "attributes":{"organisatie":["Zorginstituut Nederland"]},
+    "attributes":{"organisatie":["Pakketinstituut"]},
     "credentials":[{"type":"password","value":"demo","temporary":false}]}'
 
 # The portal reads a coordinator's role off the ID token, because that is the only token it holds
@@ -374,7 +374,7 @@ kc_create "the realm-roles id-token mapper" \
 
 ROLE_USER_JSON=$(kc "$KEYCLOAK/admin/realms/valtimo/roles/ROLE_USER")
 ROLE_EXTERNAL_PARTNER_JSON=$(kc "$KEYCLOAK/admin/realms/valtimo/roles/ROLE_EXTERNAL_PARTNER")
-ROLE_ZIN_COORDINATOR_JSON=$(kc "$KEYCLOAK/admin/realms/valtimo/roles/ROLE_ZIN_COORDINATOR")
+ROLE_COORDINATOR_JSON=$(kc "$KEYCLOAK/admin/realms/valtimo/roles/ROLE_COORDINATOR")
 kc "$KEYCLOAK/admin/realms/valtimo/users?max=200" \
   | python3 -c 'import sys,json
 for u in json.load(sys.stdin):
@@ -383,8 +383,8 @@ for u in json.load(sys.stdin):
       case "$username" in
         *@farmabv.nl|*@neurologie.nl|*@zn.nl|*@hoofdpijnvereniging.nl)
           portal_role=$ROLE_EXTERNAL_PARTNER_JSON ;;
-        *@zinl.nl)
-          portal_role=$ROLE_ZIN_COORDINATOR_JSON ;;
+        *@pakketinstituut.test)
+          portal_role=$ROLE_COORDINATOR_JSON ;;
         *) continue ;;
       esac
       # Idempotent: Keycloak answers 204 whether or not the mappings were already there.

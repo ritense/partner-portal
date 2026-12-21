@@ -8,7 +8,7 @@
       "input": false,
       "properties": {
         "tabTitle": "Uitvoeringsplan",
-        "write": "role:ROLE_ZIN_COORDINATOR",
+        "write": "role:ROLE_COORDINATOR",
         "read": "participants"
       },
       "components": [
@@ -49,7 +49,7 @@
       "properties": {
         "sectie": "zn",
         "write": "owner",
-        "read": "role:ROLE_ZIN_COORDINATOR"
+        "read": "role:ROLE_COORDINATOR"
       },
       "components": [
         {
@@ -80,7 +80,7 @@
       "properties": {
         "sectie": "farma",
         "write": "owner",
-        "read": "role:ROLE_ZIN_COORDINATOR"
+        "read": "role:ROLE_COORDINATOR"
       },
       "components": [
         {

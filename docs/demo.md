@@ -18,7 +18,7 @@ The second is what that architecture turns out to allow:
 The third is what it costs to add a feature neither side wrote:
 
 > The conversation on a case is a plugin — TypeScript compiled to WebAssembly, running in a
-> sandbox beside Valtimo, drawn inside the portal's own case page. ZIN installs it the way they
+> sandbox beside Valtimo, drawn inside the portal's own case page. The Pakketinstituut installs it the way it
 > configure anything else, and its messages land in the case document like any other field.
 > Neither application was rebuilt to make the tab appear.
 
@@ -102,7 +102,7 @@ Then:
 | | URL |
 |---|---|
 | Partnerportaal | http://localhost:3000 |
-| Valtimo (ZIN's side) | http://localhost:4200 |
+| Valtimo (the Pakketinstituut's side) | http://localhost:4200 |
 | Keycloak | http://localhost:8081/auth |
 | Plugin host | http://localhost:8091/health (`{"status":"UP"}`, and no UI of its own) |
 
@@ -114,7 +114,7 @@ Logins are not listed here; ask the team for the demo credentials.
 | De Vries | Beroepsvereniging Neurologie | beroepsgroep | 3 |
 | Bakker | Zorgverzekeraars Nederland | zorgverzekeraars | 3 |
 | Willems | Patiëntenvereniging Hoofdpijn | patiëntenorganisatie | 3 |
-| Dekker | Zorginstituut Nederland | coördinator | 4 |
+| Dekker | Pakketinstituut | coördinator | 4 |
 
 The case everything below happens on is **Velatrimab – niet-kleincellig longcarcinoom**. Jansen,
 De Vries and Bakker are on it; Willems is not, which is what makes section 3 land.
@@ -154,7 +154,7 @@ a read-only *Kenmerken* form and a table of beheersacties. None of that layout i
 widths, every label and every date format are Valtimo widget configuration; the portal asks Valtimo
 for the case's widgets and their values, and draws what comes back.
 
-> "The portal has never heard of an ATC-code or a budget impact. Somebody at ZIN put those fields
+> "The portal has never heard of an ATC-code or a budget impact. Somebody at the Pakketinstituut put those fields
 > on this screen, in Valtimo, and the portal renders whatever they configure."
 
 Now the access point, on the detail page this time. Open **Semaglutide** in Jansen's window, copy
@@ -276,7 +276,7 @@ for f in json.load(sys.stdin)["relatedFiles"]:
     print(f["fileName"], "·", f["createdBy"], "·", f["createdOn"])'
 ```
 
-That is ZIN's side of the stack listing the file a partner just uploaded, attributed to the
+That is the Pakketinstituut's side of the stack listing the file a partner just uploaded, attributed to the
 partner's own username rather than to a service account. `scripts/check-files.sh` asserts the same
 round trip in both directions if you would rather point at a green check than read JSON.
 
@@ -329,7 +329,7 @@ Still in the editor, as Jansen: **Versie vastleggen** → **Vastleggen**.
   **`Alleen lezen`** row — the snapshot, which is a file on the case like any other.
 
 > "A version is the moment the agreed text leaves the portal's private space and becomes a file
-> ZIN holds. The browser serialised it, the portal registered it with Valtimo under Jansen's own
+> the Pakketinstituut holds. The browser serialised it, the portal registered it with Valtimo under Jansen's own
 > token, and Valtimo's permission rules decided whether to accept it. A partner who had just been
 > taken off this case could keep typing for a few minutes — and this is where that typing would
 > stop."
@@ -433,7 +433,7 @@ within ten seconds and without a reload: the tab re-reads the conversation on a 
 whenever it is the visible tab, so nothing in the portal has to tell it that something changed.
 
 One wrinkle worth deciding before the room: the Valtimo window is logged in as the administrator, so a reply
-sent from it is signed *Admin* rather than by a person at ZIN. Either say so — it is Valtimo's
+sent from it is signed *Admin* rather than by a person at the Pakketinstituut. Either say so — it is Valtimo's
 administrator account, not a persona — or send the reply from a private window logged in as
 Dekker, which signs it *R Dekker*. Do not switch the main Valtimo window to
 Dekker: the coordinator has no admin rights, and sections 12 and 13 need them.
@@ -441,8 +441,8 @@ Dekker: the coordinator has no admin rights, and sections 12 and 13 need them.
 Let that sit before explaining it, the way section 1 does.
 
 > "Neither of those two screens is something we wrote. The conversation is a plugin — a `.zip`
-> holding a manifest, a 2.4 MB `plugin.wasm` and two frontend bundles, one megabyte in total. ZIN
-> uploads it, grants it what it may call, and points a case tab at it. Valtimo draws it in an
+> holding a manifest, a 2.4 MB `plugin.wasm` and two frontend bundles, one megabyte in total. The
+> Pakketinstituut uploads it, grants it what it may call, and points a case tab at it. Valtimo draws it in an
 > iframe; the portal draws the same bundle from the same host over the same conversation. Two
 > products, one implementation, and no release on either side."
 
@@ -495,7 +495,7 @@ docker exec pp-valtimo-database psql -U valtimo -d valtimo -Atc \
 
 > "A message is a property of the case, in the same JSON document as the ATC-code and the budget
 > impact. It exports with the case, it is governed by the case's permissions, and when the case
-> goes the conversation goes with it. The one thing ZIN had to change to allow that was a single
+> goes the conversation goes with it. The one thing the Pakketinstituut had to change to allow that was a single
 > property in the case's schema — `overleg`, typed as an object, because the plugin owns the shape
 > inside it."
 
@@ -572,7 +572,7 @@ Pick one and do it live:
   with Jansen's *Sectie farmaceut*: the file appears in De Vries's copy of the section as it does
   for Jansen, and under **Documenten** for everyone on the case.
 
-> "Nothing was rebuilt and nothing was redeployed. A functional administrator at ZIN does this,
+> "Nothing was rebuilt and nothing was redeployed. A functional administrator at the Pakketinstituut does this,
 > not a developer, and not in a release."
 
 ## 13. The process
@@ -634,7 +634,7 @@ Section 12, done live — a list column, a field on the case page, or a whole ta
 adds a field to a task form. Configuration, by
 an administrator, without a release.
 
-**"What if ZIN's process changes?"**
+**"What if the Pakketinstituut's process changes?"**
 Section 13, with the versioning caveat stated before they find it.
 
 **"Could we add our own thing to this — not a field, a whole feature?"**
@@ -750,7 +750,7 @@ Say these before you're caught by them. Each was a decision, not an omission.
 - **No `Iets melden` button.** Same rule. What it was reaching for now exists as the Ruggespraak
   tab (section 11), which is a conversation on the case rather than a button that files something.
 - **No virus-scan claim.** The prototype's footer promised that every new file is scanned and then
-  visible only to you and Zorginstituut. Neither half is true here: sharing follows the case, and
+  visible only to you and the Pakketinstituut. Neither half is true here: sharing follows the case, and
   scanning belongs to whoever owns the store — which is Valtimo, not the portal. The copy now says
   what is true: *"U ziet de documenten die bij dit dossier horen."*
 - **Only four kinds of tab render.** The tab bar is Valtimo's case-tab configuration, so the portal
@@ -806,7 +806,7 @@ Say these before you're caught by them. Each was a decision, not an omission.
   `admin` / `developer` / `user` ones included. Narrowing it is not a PBAC condition away: the
   registry declares no fields on that resource, so there is nothing to condition on. Who may list
   the staff directory is the question to answer in a real deployment.
-- **No private channel for ZIN on a case.** There is one conversation and its audience is the
+- **No private channel for the Pakketinstituut on a case.** There is one conversation and its audience is the
   case's audience: whoever can open the case can read and write every message in it. Internal
   deliberation belongs in a case note or outside the dossier. There is no per-message
   addressing, no read-only participant and no invite.
@@ -829,13 +829,13 @@ Say these before you're caught by them. Each was a decision, not an omission.
 
 - **Valtimo's Taken tab is empty.** In Valtimo's own UI the Taken tab says *"Het maatwerkcomponent
   dat voor deze widget is geconfigureerd, is niet beschikbaar"*: the custom widget is drawn by the
-  portal only, and the stock Valtimo image has no component for it. ZIN sees tasks under **Taken**
+  portal only, and the stock Valtimo image has no component for it. The Pakketinstituut sees tasks under **Taken**
   in Valtimo's main menu instead.
 - **No notifications.** The bell has no count, on purpose — a fake number is a question you can't
   answer.
 - **No persona switcher.** Two browser profiles instead, which shows two partners at once rather
   than alternating.
-- **No new case from the portal.** Cases start at ZIN in this slice.
+- **No new case from the portal.** Cases start at the Pakketinstituut in this slice.
 - **Paging.** The list fetches up to 200 cases, so the footer count is exact at demo scale.
 - **Nothing sweeps the object store.** Resetting the demo deletes the cases and clears the portal's
   tables, but the bytes of every file those cases referenced stay in the bucket. It is invisible in

@@ -70,7 +70,7 @@ fun PartnerPortalProperties.nameOf(username: String): String = participants[user
  *
  * The domain is what makes this hold for people no configuration can list in advance. A case
  * definition pulls its contacts out of the dossier — `tsg.partijcontacten.<partij>.behandelaar` —
- * so involving the WAR puts `w.hendriks@war.test` on `$.participants`, and nothing on the case
+ * so involving the WR puts `w.hendriks@wr.test` on `$.participants`, and nothing on the case
  * says which party that is: a contact who holds no section task has no team for the portal to read
  * it off. Their domain does, and one entry per party covers every contact the party ever sends.
  */

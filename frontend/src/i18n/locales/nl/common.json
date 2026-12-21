@@ -229,7 +229,7 @@
     "errors": {
       "notFound": "Dit dossier is niet gevonden.",
       "deniedTitle": "U heeft geen toegang tot dit dossier.",
-      "deniedBody": "U bent geen betrokkene bij dit dossier. Neem contact op met Zorginstituut Nederland als dit niet klopt.",
+      "deniedBody": "U bent geen betrokkene bij dit dossier. Neem contact op met het Pakketinstituut als dit niet klopt.",
       "loadTitle": "Er ging iets mis bij het laden van dit dossier.",
       "loadBody": "Probeer het later opnieuw."
     }
